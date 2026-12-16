@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Positionnement sur une campagne</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#f8fafc}
+a{color:#4338ca}a:hover{color:#312e81}
+.inp{height:38px;border:1px solid #cbd5e1;border-radius:6px;padding:0 10px;font:inherit;font-size:14px;color:#0f172a;background:#fff;box-sizing:border-box}
+.btn{height:38px;padding:0 14px;border-radius:6px;font:inherit;font-size:14px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;border:1px solid #cbd5e1;background:#fff;color:#334155;text-decoration:none;box-sizing:border-box;white-space:nowrap}
+.ibtn{width:32px;height:32px;border-radius:6px;border:1px solid #e2e8f0;background:#fff;color:#475569;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px}
+.ibtn:disabled{opacity:.35;cursor:not-allowed}
+.tag{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;white-space:nowrap}
+.t-ok{background:#dcfce7;color:#166534}.t-info{background:#e0f2fe;color:#075985}.t-err{background:#fee2e2;color:#991b1b}.t-sec{background:#f1f5f9;color:#334155}.t-pri{background:#e0e7ff;color:#3730a3}.t-inc{background:#ede9fe;color:#5b21b6}.t-warn{background:#ffedd5;color:#9a3412}
+.nav{display:flex;align-items:center;gap:10px;padding:0 12px;height:40px;border-radius:6px;color:#334155;text-decoration:none;font-size:14px}
+.nav:hover{background:#f1f5f9;color:#0f172a}
+.navh{font-size:12px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.04em;padding:16px 12px 6px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:18px 22px;display:flex;flex-direction:column;gap:12px}
+.h2{margin:0;font-size:16px;font-weight:700;color:#0f172a}
+.help{margin:0;font-size:13px;color:#64748b;line-height:1.5}
+.lbl{font-size:13px;font-weight:500;color:#334155}
+.val{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border:1px solid #e2e8f0;border-radius:8px;background:#fff}
+.pill:disabled{cursor:not-allowed;opacity:.6}
+.camp{width:100%;text-align:left;border:1px solid #e2e8f0;border-radius:10px;background:#fff;padding:14px 16px;cursor:pointer;font:inherit;display:flex;flex-direction:column;gap:6px}
+.kv{display:flex;flex-direction:column;gap:2px}.kv span:first-child{font-size:12px;color:#64748b}.kv span:last-child{font-size:14px;font-weight:600;color:#0f172a}
+.pill{height:30px;padding:0 12px;border-radius:15px;border:1px solid #cbd5e1;background:#fff;font:inherit;font-size:13px;color:#334155;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height: 2000px; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; color: #0f172a; background: #f8fafc">
+  <nav aria-label="Menu principal" style="flex: 1 1 240px; max-width: 100%; background: #ffffff; border-right: 1px solid #e2e8f0; padding: 20px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 12px 16px">
+      <div style="width: 32px; height: 32px; border-radius: 8px; background: {{accent}}; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px">TS</div>
+      <div style="font-weight: 700; font-size: 15px">Tuteurs de stage</div>
+    </div>
+    <a class="nav" href="Positionnement.dc.html">Accueil</a>
+    <div class="navh">Espace tuteur</div>
+    <a class="nav" href="Positionnement.dc.html" aria-current="page" style="background: #eef2ff; color: #3730a3; font-weight: 600">Mes campagnes</a>
+    <a class="nav" href="Positionnement.dc.html">Mes sujets affectés</a>
+    <a class="nav" href="Positionnement.dc.html">Mes demandes</a>
+  </nav>
+  <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <header style="height: 64px; background: #ffffff; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; padding: 0 32px; gap: 16px">
+      <div style="font-size: 14px; color: #64748b">Espace tuteur / <span style="color: #0f172a; font-weight: 500">Mes campagnes</span></div>
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span class="tag t-info">Enseignant tuteur</span>
+        <div style="width: 36px; height: 36px; border-radius: 50%; background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: #334155">KB</div>
+      </div>
+    </header>
+    <main style="padding: 32px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+      <aside aria-label="Campagnes" style="flex: 1 1 260px; max-width: 320px; display: flex; flex-direction: column; gap: 10px">
+        <h1 style="margin: 0 0 4px; font-size: 22px; font-weight: 700">Mes campagnes</h1>
+        <p class="help" style="margin-bottom: 6px">Vos préférences sont saisies pour chaque campagne : il n’y a pas de préférences par défaut.</p>
+        <sc-for list="{{camps}}" as="c" hint-placeholder-count="3">
+          <button class="camp" type="button" onClick="{{c.pick}}" aria-pressed="{{c.selected}}" style="border-color: {{c.border}}; box-shadow: {{c.shadow}}">
+            <span style="font-size: 14px; font-weight: 600; color: #0f172a">{{c.title}}</span>
+            <span style="display: flex; gap: 6px; flex-wrap: wrap"><span class="tag {{c.phaseCls}}">{{c.phase}}</span><span class="tag {{c.posCls}}">{{c.pos}}</span></span>
+            <span style="font-size: 12px; color: #64748b">{{c.hint}}</span>
+          </button>
+        </sc-for>
+      </aside>
+
+      <section aria-label="Positionnement" style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+        <div class="card">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-start">
+            <div><h2 style="margin: 0; font-size: 20px; font-weight: 700">{{cur.title}}</h2><p class="help" style="margin-top: 4px">{{cur.level}} · {{cur.period}}</p></div>
+            <span class="tag {{cur.phaseCls}}">{{cur.phase}}</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+            <div class="kv"><span>Soumission des sujets</span><span>{{cur.sub}}</span></div>
+            <div class="kv"><span>Positionnement modifiable jusqu’au</span><span>{{cur.launch}}</span></div>
+            <div class="kv"><span>Validation des tuteurs</span><span>{{cur.valid}}</span></div>
+          </div>
+        </div>
+
+        <sc-if value="{{showStart}}" hint-placeholder-val="{{ false }}">
+          <div class="card" style="align-items: flex-start">
+            <h2 class="h2">Vous n’êtes pas encore positionné sur cette campagne</h2>
+            <p class="help">Vous partirez d’un formulaire vide : indiquez votre capacité, puis traitez chaque critère (choisir des valeurs ou vous déclarer indifférent). Votre positionnement ne compte qu’une fois validé.</p>
+            <button class="btn" type="button" onClick="{{start}}" style="background: {{accent}}; border-color: {{accent}}; color: #ffffff">Me positionner sur cette campagne</button>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{showForm}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-direction: column; gap: 16px">
+            <sc-if value="{{locked}}" hint-placeholder-val="{{ false }}">
+              <div role="status" style="background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 16px; font-size: 14px; color: #334155">🔒 Positionnement figé depuis le lancement de l’affectation ({{cur.launch}}) : consultation seule.</div>
+            </sc-if>
+
+            <div class="card" style="gap: 10px">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+                <h2 class="h2">Avancement du positionnement</h2>
+                <span class="tag {{statusCls}}">{{statusTxt}}</span>
+              </div>
+              <div style="height: 8px; border-radius: 4px; background: #e2e8f0; overflow: hidden"><div style="height: 8px; width: {{progressPct}}; background: {{accent}}"></div></div>
+              <p class="help">{{progressTxt}}</p>
+            </div>
+
+            <div class="card">
+              <h2 class="h2">Capacité et disponibilité *</h2>
+              <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+                <div style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Nombre maximal de sujets *</span>
+                  <div style="display: flex; align-items: center; gap: 8px"><button class="ibtn" type="button" aria-label="Diminuer" onClick="{{capMinus}}" disabled="{{capMinDis}}">−</button><span style="min-width: 32px; text-align: center; font-size: 18px; font-weight: 700">{{capTxt}}</span><button class="ibtn" type="button" aria-label="Augmenter" onClick="{{capPlus}}" disabled="{{locked}}">+</button></div>
+                </div>
+                <label style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Disponible à partir du</span><input class="inp" type="date" value="2027-02-01" disabled="{{locked}}"></label>
+                <label style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Jusqu’au</span><input class="inp" type="date" value="2027-09-30" disabled="{{locked}}"></label>
+              </div>
+            </div>
+
+            <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; color: #334155">
+              <span><span class="tag t-pri">Souhaité</span> bonus de score, classable</span>
+              <span><span class="tag t-inc">Uniquement</span> seuls ces choix sont acceptés</span>
+              <span><span class="tag t-err">Exclu</span> le sujet est écarté</span>
+              <span><span class="tag t-sec">Indifférent</span> à déclarer explicitement</span>
+            </div>
+
+            <sc-for list="{{crits}}" as="c" hint-placeholder-count="8">
+              <section class="card" aria-label="{{c.label}}" style="border-color: {{c.cardBd}}">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap">
+                  <div><h2 class="h2">{{c.label}}</h2><p class="help">{{c.help}}</p></div>
+                  <div style="display: flex; gap: 6px; flex-wrap: wrap"><span class="tag t-sec">{{c.weightTxt}}</span><span class="tag {{c.stateCls}}">{{c.stateTxt}}</span></div>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 8px">
+                  <sc-for list="{{c.values}}" as="v" hint-placeholder-count="2">
+                    <div class="val" style="border-left: 4px solid {{v.bar}}">
+                      <div style="flex: 1 1 200px; min-width: 0"><div style="font-size: 14px; font-weight: 600">{{v.label}}</div><div style="font-size: 12px; color: #64748b">{{v.sub}}</div></div>
+                      <div role="radiogroup" aria-label="Choix pour {{v.label}}" style="display: flex; gap: 6px; flex-wrap: wrap">
+                        <button class="pill" type="button" role="radio" aria-checked="{{v.sOn}}" onClick="{{v.setS}}" disabled="{{locked}}" style="background: {{v.sBg}}; color: {{v.sFg}}; border-color: {{v.sBd}}">Souhaité</button>
+                        <sc-if value="{{c.allowI}}" hint-placeholder-val="{{ true }}"><button class="pill" type="button" role="radio" aria-checked="{{v.iOn}}" onClick="{{v.setI}}" disabled="{{locked}}" style="background: {{v.iBg}}; color: {{v.iFg}}; border-color: {{v.iBd}}">Uniquement</button></sc-if>
+                        <sc-if value="{{c.allowN}}" hint-placeholder-val="{{ true }}"><button class="pill" type="button" role="radio" aria-checked="{{v.nOn}}" onClick="{{v.setN}}" disabled="{{locked}}" style="background: {{v.nBg}}; color: {{v.nFg}}; border-color: {{v.nBd}}">Exclu</button></sc-if>
+                      </div>
+                      <sc-if value="{{v.showRank}}" hint-placeholder-val="{{ true }}">
+                        <label style="display: flex; align-items: center; gap: 6px"><span style="position: absolute; left: -9999px">Rang</span><select class="inp" style="height: 32px; width: 110px" value="{{v.rank}}" onChange="{{v.setRank}}" disabled="{{locked}}"><option value="">Sans rang</option><option value="1">1er choix</option><option value="2">2e choix</option><option value="3">3e choix</option></select></label>
+                      </sc-if>
+                      <sc-if value="{{editable}}" hint-placeholder-val="{{ true }}"><button class="ibtn" type="button" aria-label="Retirer {{v.label}}" onClick="{{v.remove}}">✕</button></sc-if>
+                    </div>
+                  </sc-for>
+                  <sc-if value="{{c.empty}}" hint-placeholder-val="{{ false }}">
+                    <label style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px dashed #cbd5e1; border-radius: 8px; font-size: 14px; color: #334155; cursor: pointer">
+                      <input type="checkbox" checked="{{c.indiff}}" onChange="{{c.toggleIndiff}}" disabled="{{locked}}" style="width: 18px; height: 18px; accent-color: {{accent}}">
+                      Je suis indifférent à ce critère pour cette campagne
+                    </label>
+                  </sc-if>
+                </div>
+                <sc-if value="{{c.showAddList}}" hint-placeholder-val="{{ true }}">
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end">
+                    <sc-if value="{{c.isZone}}" hint-placeholder-val="{{ false }}">
+                      <label style="display: flex; flex-direction: column; gap: 4px; flex: 0 1 170px"><span class="lbl">Niveau</span><select class="inp" value="{{c.zoneLvl}}" onChange="{{c.setZoneLvl}}"><option value="PAYS">Pays</option><option value="DEPARTEMENT">Département</option><option value="CODE_POSTAL">Code postal</option></select></label>
+                    </sc-if>
+                    <label style="display: flex; flex-direction: column; gap: 4px; flex: 1 1 260px"><span class="lbl">{{c.addLabel}}</span><select class="inp" value="{{c.addSel}}" onChange="{{c.setAddSel}}"><sc-for list="{{c.options}}" as="o" hint-placeholder-count="5"><option value="{{o.v}}">{{o.text}}</option></sc-for></select></label>
+                    <button class="btn" type="button" onClick="{{c.add}}" disabled="{{c.noOption}}">+ Ajouter</button>
+                  </div>
+                </sc-if>
+                <sc-if value="{{c.showAddNum}}" hint-placeholder-val="{{ false }}">
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end">
+                    <label style="display: flex; flex-direction: column; gap: 4px; width: 120px"><span class="lbl">Minimum (mois)</span><input class="inp" type="number" min="1" value="{{c.min}}" onChange="{{c.setMin}}"></label>
+                    <label style="display: flex; flex-direction: column; gap: 4px; width: 120px"><span class="lbl">Maximum (mois)</span><input class="inp" type="number" min="1" value="{{c.max}}" onChange="{{c.setMax}}"></label>
+                    <button class="btn" type="button" onClick="{{c.add}}" disabled="{{c.noOption}}">+ Ajouter l’intervalle</button>
+                  </div>
+                </sc-if>
+              </section>
+            </sc-for>
+
+            <sc-if value="{{editable}}" hint-placeholder-val="{{ true }}">
+              <div style="position: sticky; bottom: 0; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 18px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center">
+                <button class="btn" type="button" onClick="{{withdraw}}" style="color: #991b1b; border-color: #fecaca">Retirer mon positionnement</button>
+                <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap">
+                  <span style="font-size: 13px; color: #64748b">{{remainingTxt}}</span>
+                  <button class="btn" type="button" onClick="{{validate}}" disabled="{{cannotValidate}}" style="background: {{accent}}; border-color: {{accent}}; color: #ffffff">Valider mon positionnement</button>
+                </div>
+              </div>
+            </sc-if>
+          </div>
+        </sc-if>
+      </section>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#4f46e5","options":["#4f46e5","#0f766e","#1d4ed8","#b45309"]},"$preview":{"width":1440,"height":2000}}'>
+class Component extends DCLogic {
+  constructor(p){
+    super(p);
+    this.CAT = [
+      {code:'TYPE_STAGE', label:'Type de stage', help:'Types de stage que vous acceptez d’encadrer.', kind:'REF', allowI:true, allowN:true, rank:false, w:15,
+       options:[['INI','Stage d’initiation',8],['APP','Stage d’application',14],['PRO','Stage professionnel',11],['PFE','Projet de fin d’études (PFE)',42],['PRE','Stage de pré-embauche',6],['ALT','Alternance',25]]},
+      {code:'DOMAINE', label:'Domaine et sous-domaine du sujet', help:'Un domaine couvre ses sous-domaines ; un sous-domaine précis l’emporte sur son domaine.', kind:'REF', allowI:true, allowN:true, rank:true, w:35,
+       options:[['DEV','Développement informatique',31],['DEV_WEB','Développement informatique › Web',12],['DEV_MOB','Développement informatique › Mobile',7],['DEV_BACK','Développement informatique › Backend',12],
+                ['IA','Intelligence artificielle',18],['IA_ML','Intelligence artificielle › Machine Learning',9],['IA_DATA','Intelligence artificielle › Data Science',9],
+                ['CYBER','Cybersécurité',10],['CYBER_AUDIT','Cybersécurité › Audit de sécurité',4],['SYSRES','Systèmes et réseaux',8],['SI','Systèmes d’information',15],['SI_BI','Systèmes d’information › Business Intelligence',6]]},
+      {code:'SECTEUR', label:'Secteur d’activité de l’entreprise', help:'Secteur déclaré sur le sujet par l’étudiant.', kind:'REF', allowI:true, allowN:true, rank:true, w:20,
+       options:[['BANQ','Banque, finance et assurance',19],['CONS','Conseil en systèmes d’information',22],['EDIT','Éditeur de logiciels',17],['IND','Industrie',11],['SANTE','Santé',7],['TRANS','Transport et logistique',6],['PUB','Secteur public',5]]},
+      {code:'LIEU', label:'Lieu du stage', help:'Zones proposées à partir des lieux de stage déjà saisis.', kind:'ZONE', allowI:true, allowN:false, rank:true, w:15,
+       options:[['PAYS:FR','PAYS','France',98],['PAYS:BE','PAYS','Belgique',3],['DEPARTEMENT:75','DEPARTEMENT','Département 75',34],['DEPARTEMENT:92','DEPARTEMENT','Département 92',21],['DEPARTEMENT:69','DEPARTEMENT','Département 69',12],['DEPARTEMENT:93','DEPARTEMENT','Département 93',9],['CODE_POSTAL:69003','CODE_POSTAL','69003 Lyon',5],['CODE_POSTAL:92000','CODE_POSTAL','92000 Nanterre',7]]},
+      {code:'NIVEAU', label:'Niveau de formation', help:'Niveau de la campagne.', kind:'REF', allowI:true, allowN:true, rank:false, w:5,
+       options:[['M1','MIAGE M1',44],['M2','MIAGE M2',57]]},
+      {code:'FORMATION', label:'Formation (spécialité)', help:'Formation de la campagne.', kind:'REF', allowI:true, allowN:true, rank:false, w:5,
+       options:[['MIAGE','MIAGE',101]]},
+      {code:'DUREE', label:'Durée du stage', help:'Calculée à partir des dates de début et de fin du sujet.', kind:'NUM', allowI:true, allowN:false, rank:false, w:0, options:[]},
+      {code:'ENTREPRISE', label:'Entreprise d’accueil', help:'Noms d’entreprises déjà saisis dans les sujets (comparaison sans accents ni ponctuation).', kind:'REF', allowI:true, allowN:true, rank:false, w:0,
+       options:[['nexa','Nexa Conseil',6],['payloop','PayLoop',4],['transeuro','TransEuro',3],['medicalab','MedicaLab',2]]}
+    ];
+    this.CAMPS = [
+      {title:'Stage PFE 2026/2027 - MIAGE M2', level:'MIAGE M2', period:'PFE 2026/2027', phase:'Soumission ouverte', phaseCls:'t-pri', locked:false, sub:'01/10 → 31/10/2026', launch:'05/11/2026', valid:'06 → 30/11/2026'},
+      {title:'Alternance 2026/2027 - MIAGE M1', level:'MIAGE M1', period:'2026/2027', phase:'Affectation lancée', phaseCls:'t-inc', locked:true, sub:'01/09 → 30/09/2026', launch:'02/10/2026', valid:'03 → 20/10/2026'},
+      {title:'Stage S2 2027 - MIAGE M1', level:'MIAGE M1', period:'S2 2027', phase:'Soumission ouverte', phaseCls:'t-pri', locked:false, sub:'02/11 → 15/12/2026', launch:'05/01/2027', valid:'06 → 20/01/2027'}
+    ];
+    const t1 = {
+      TYPE_STAGE: [{v:'PFE',k:'I',r:''},{v:'ALT',k:'I',r:''}],
+      DOMAINE: [{v:'DEV_BACK',k:'S',r:'1'},{v:'IA',k:'S',r:'2'},{v:'IA_DATA',k:'N',r:''}],
+      SECTEUR: [{v:'BANQ',k:'S',r:'1'},{v:'SANTE',k:'N',r:''}],
+      LIEU: [{v:'DEPARTEMENT:75',k:'S',r:'1'},{v:'PAYS:FR',k:'S',r:'2'}],
+      NIVEAU: [{v:'M2',k:'S',r:''}], FORMATION: [], DUREE: [{v:'4-6',k:'I',r:'',min:4,max:6}], ENTREPRISE: [] };
+    const alt = { TYPE_STAGE: [{v:'ALT',k:'I',r:''}], DOMAINE: [{v:'SI',k:'S',r:'1'}], SECTEUR: [], LIEU: [{v:'DEPARTEMENT:92',k:'S',r:'1'}], NIVEAU: [], FORMATION: [], DUREE: [], ENTREPRISE: [] };
+    this.state = { sel: 0, ui: {},
+      pos: [
+        { on:true, cap:2, vals:t1, indiff:['FORMATION','ENTREPRISE'], validated:'02/10/2026' },
+        { on:true, cap:1, vals:alt, indiff:['SECTEUR','NIVEAU','FORMATION','DUREE','ENTREPRISE'], validated:'15/09/2026' },
+        { on:false, cap:0, vals:{}, indiff:[], validated:'' } ] };
+  }
+  setPos(patch){ const pos=[...this.state.pos]; pos[this.state.sel]={ ...pos[this.state.sel], ...patch, validated: patch.validated !== undefined ? patch.validated : '' }; this.setState({ pos }); }
+  setVals(code, list){ const cur=this.state.pos[this.state.sel]; this.setPos({ vals: { ...cur.vals, [code]: list } }); }
+  setUi(code, patch){ const key=this.state.sel+':'+code; this.setState({ ui: { ...this.state.ui, [key]: { ...(this.state.ui[key] || {}), ...patch } } }); }
+  renderVals(){
+    const accent = this.props.accent ?? '#4f46e5';
+    const s = this.state, i = s.sel, cur = this.CAMPS[i], P = s.pos[i], locked = cur.locked, editable = P.on && !locked;
+    const KIND = { S:{bg:'#e0e7ff',fg:'#3730a3',bd:'#a5b4fc',bar:'#6366f1'}, I:{bg:'#ede9fe',fg:'#5b21b6',bd:'#c4b5fd',bar:'#7c3aed'}, N:{bg:'#fee2e2',fg:'#991b1b',bd:'#fca5a5',bar:'#dc2626'} };
+    const OFF = { bg:'#ffffff', fg:'#334155', bd:'#cbd5e1' };
+    let answered = 0;
+    const crits = this.CAT.map(c => {
+      const list = (P.vals || {})[c.code] || [];
+      const indiff = (P.indiff || []).includes(c.code);
+      const ui = s.ui[i+':'+c.code] || {};
+      const optText = o => c.kind === 'ZONE' ? o[2] : o[1];
+      const optCount = o => c.kind === 'ZONE' ? o[3] : o[2];
+      const find = v => c.options.find(o => o[0] === v);
+      const values = list.map((x, j) => {
+        const o = find(x.v);
+        const upd = patch => { const l = [...list]; l[j] = { ...l[j], ...patch }; if (patch.k === 'N') l[j].r = ''; this.setVals(c.code, l); };
+        const st = k => (x.k === k ? KIND[k] : OFF);
+        return { label: c.kind === 'NUM' ? ('Entre ' + x.min + ' et ' + x.max + ' mois') : (o ? optText(o) : x.v),
+          sub: c.kind === 'NUM' ? 'Intervalle de durée' : ((o ? optCount(o) : 0) + ' sujet(s) dans le système'), bar: KIND[x.k].bar,
+          sOn: x.k==='S'?'true':'false', iOn: x.k==='I'?'true':'false', nOn: x.k==='N'?'true':'false',
+          sBg: st('S').bg, sFg: st('S').fg, sBd: st('S').bd, iBg: st('I').bg, iFg: st('I').fg, iBd: st('I').bd, nBg: st('N').bg, nFg: st('N').fg, nBd: st('N').bd,
+          setS: () => upd({k:'S'}), setI: () => upd({k:'I'}), setN: () => upd({k:'N'}),
+          showRank: c.rank && x.k !== 'N', rank: x.r, setRank: e => upd({ r: e.target.value }),
+          remove: () => { const l = [...list]; l.splice(j, 1); this.setVals(c.code, l); } };
+      });
+      const done = list.length > 0 || indiff; if (done) answered++;
+      const zoneLvl = ui.zoneLvl || 'DEPARTEMENT';
+      const used = new Set(list.map(x => x.v));
+      const opts = c.options.filter(o => !used.has(o[0]) && (c.kind !== 'ZONE' || o[1] === zoneLvl)).map(o => ({ v: o[0], text: optText(o) + ' · ' + optCount(o) + ' sujet(s)' }));
+      const addSel = (ui.addSel && opts.some(o => o.v === ui.addSel)) ? ui.addSel : (opts[0] ? opts[0].v : '');
+      const min = ui.min ?? 3, max = ui.max ?? 6;
+      const nI = list.filter(x => x.k==='I').length;
+      const stateTxt = list.length ? (nI ? 'Restreint' : 'Renseigné') : (indiff ? 'Indifférent' : 'À traiter');
+      const stateCls = list.length ? (nI ? 't-inc' : 't-pri') : (indiff ? 't-sec' : 't-warn');
+      return { label: c.label, help: c.help, allowI: c.allowI, allowN: c.allowN, values, empty: list.length === 0, indiff,
+        cardBd: done ? '#e2e8f0' : '#fdba74', weightTxt: c.w ? ('Poids par défaut ' + c.w) : 'Filtre seulement (poids 0)', stateTxt, stateCls,
+        toggleIndiff: () => { const a = new Set(P.indiff || []); a.has(c.code) ? a.delete(c.code) : a.add(c.code); this.setPos({ indiff: [...a] }); },
+        showAddList: editable && c.kind !== 'NUM', showAddNum: editable && c.kind === 'NUM', isZone: c.kind === 'ZONE',
+        addLabel: c.kind === 'ZONE' ? 'Zone' : 'Valeur', options: opts, addSel, noOption: c.kind === 'NUM' ? !(min > 0 && max >= min) : !addSel,
+        zoneLvl, setZoneLvl: e => this.setUi(c.code, { zoneLvl: e.target.value, addSel: '' }), setAddSel: e => this.setUi(c.code, { addSel: e.target.value }),
+        min, max, setMin: e => this.setUi(c.code, { min: Number(e.target.value) }), setMax: e => this.setUi(c.code, { max: Number(e.target.value) }),
+        add: () => {
+          const a = new Set(P.indiff || []); a.delete(c.code);
+          if (c.kind === 'NUM') { if (!(min > 0 && max >= min)) return; this.setPos({ indiff: [...a], vals: { ...P.vals, [c.code]: [...list, { v: min + '-' + max, k: 'I', r: '', min, max }] } }); return; }
+          if (!addSel) return; this.setPos({ indiff: [...a], vals: { ...P.vals, [c.code]: [...list, { v: addSel, k: 'S', r: '' }] } });
+        } };
+    });
+    const total = this.CAT.length, capOk = P.cap > 0, steps = total + 1, doneSteps = answered + (capOk ? 1 : 0);
+    const remaining = steps - doneSteps;
+    const camps = this.CAMPS.map((c, j) => { const q = s.pos[j];
+      return { ...c, selected: j===i?'true':'false', border: j===i?accent:'#e2e8f0', shadow: j===i?'0 0 0 1px '+accent:'none',
+        pos: !q.on ? 'Non positionné' : (c.locked ? 'Figé' : (q.validated ? 'Validé' : 'Brouillon')),
+        posCls: !q.on ? 't-sec' : (q.validated || c.locked ? 't-ok' : 't-warn'),
+        hint: c.locked ? 'Utilisé par l’algorithme' : 'Modifiable jusqu’au ' + c.launch, pick: () => this.setState({ sel: j }) }; });
+    return { accent, camps, cur, locked, editable, showStart: !P.on, showForm: P.on, crits,
+      capTxt: P.cap ? String(P.cap) : '—', capMinDis: locked || P.cap <= 1,
+      capMinus: () => this.setPos({ cap: Math.max(1, P.cap - 1) }), capPlus: () => this.setPos({ cap: (P.cap || 0) + 1 }),
+      progressPct: Math.round(100 * doneSteps / steps) + '%',
+      progressTxt: answered + ' critère(s) sur ' + total + ' traité(s)' + (capOk ? ', capacité renseignée.' : ', capacité à renseigner.'),
+      statusTxt: locked ? 'Figé' : (P.validated ? 'Validé le ' + P.validated : 'Brouillon : non pris en compte'),
+      statusCls: locked || P.validated ? 't-ok' : 't-warn',
+      remainingTxt: remaining ? (remaining + ' élément(s) restant(s) à traiter') : (P.validated ? 'Positionnement validé' : 'Tout est traité'),
+      cannotValidate: remaining > 0 || !!P.validated,
+      start: () => { const pos=[...s.pos]; pos[i] = { on:true, cap:0, vals:{}, indiff:[], validated:'' }; this.setState({ pos }); },
+      withdraw: () => { const pos=[...s.pos]; pos[i] = { on:false, cap:0, vals:{}, indiff:[], validated:'' }; this.setState({ pos }); },
+      validate: () => this.setPos({ validated: '11/12/2026' }) };
+  }
+}
+</script>
+</body>
+</html>

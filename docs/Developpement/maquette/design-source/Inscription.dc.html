@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Demande d’inscription</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#f8fafc}
+a{color:#4338ca}a:hover{color:#312e81}
+.inp{height:44px;border:1px solid #cbd5e1;border-radius:6px;padding:0 12px;font:inherit;font-size:15px;color:#0f172a;background:#fff;box-sizing:border-box;width:100%}
+.btn{height:44px;padding:0 20px;border-radius:6px;font:inherit;font-size:15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;border:1px solid #cbd5e1;background:#fff;color:#334155;box-sizing:border-box}
+.lbl{font-size:14px;font-weight:500;color:#334155}
+.err{font-size:13px;color:#b91c1c}
+</style>
+</helmet>
+<div style="min-height: 1000px; font-family: Inter, system-ui, sans-serif; color: #0f172a; background: #f8fafc; display: flex; flex-direction: column">
+  <header style="height: 64px; background: #ffffff; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; padding: 0 32px; gap: 16px">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <div style="width: 32px; height: 32px; border-radius: 8px; background: {{accent}}; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px">TS</div>
+      <div style="font-weight: 700; font-size: 15px">Tuteurs de stage</div>
+    </div>
+    <a href="Main.dc.html" style="font-size: 14px; font-weight: 500">Déjà inscrit ? Se connecter</a>
+  </header>
+  <main style="flex: 1; display: flex; justify-content: center; padding: 48px 20px">
+    <div style="width: 100%; max-width: 1040px; display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+      <section style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 24px; padding-top: 8px">
+        <div>
+          <h1 style="margin: 0; font-size: 32px; line-height: 1.2; font-weight: 700">Demande d’inscription</h1>
+          <p style="margin: 12px 0 0; font-size: 16px; line-height: 1.6; color: #475569">Accédez à la plate-forme pour déposer votre sujet de stage et suivre l’attribution de votre tuteur.</p>
+        </div>
+        <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px">
+          <li style="display: flex; gap: 14px"><span style="flex: none; width: 32px; height: 32px; border-radius: 50%; background: {{accent}}; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px">1</span><span style="font-size: 15px; line-height: 1.5; color: #334155"><strong style="color: #0f172a">Vous envoyez ce formulaire</strong><br>avec votre formation et votre niveau.</span></li>
+          <li style="display: flex; gap: 14px"><span style="flex: none; width: 32px; height: 32px; border-radius: 50%; background: #e0e7ff; color: #3730a3; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px">2</span><span style="font-size: 15px; line-height: 1.5; color: #334155"><strong style="color: #0f172a">Le référent de votre formation valide</strong><br>votre demande ; vous êtes prévenu par e-mail.</span></li>
+          <li style="display: flex; gap: 14px"><span style="flex: none; width: 32px; height: 32px; border-radius: 50%; background: #e0e7ff; color: #3730a3; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px">3</span><span style="font-size: 15px; line-height: 1.5; color: #334155"><strong style="color: #0f172a">Vous définissez votre mot de passe</strong><br>grâce au lien reçu, puis vous vous connectez.</span></li>
+        </ol>
+      </section>
+      <section style="flex: 1 1 480px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 32px; box-sizing: border-box">
+        <sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; padding: 40px 8px">
+            <div style="width: 56px; height: 56px; border-radius: 50%; background: #dcfce7; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></div>
+            <h2 style="margin: 0; font-size: 22px; font-weight: 700">Demande envoyée</h2>
+            <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #475569; max-width: 380px">Le référent de votre formation va l’examiner. Vous recevrez un e-mail à l’adresse {{email}}.</p>
+            <button class="btn" type="button" onClick="{{reset}}">Nouvelle demande</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{editing}}" hint-placeholder-val="{{ true }}">
+          <form style="display: flex; flex-direction: column; gap: 18px" onSubmit="{{submit}}" novalidate="novalidate">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px">
+              <label style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Prénom *</span><input class="inp" autocomplete="given-name" value="{{f.first}}" onChange="{{setFirst}}" style="border-color: {{b.first}}"><sc-if value="{{e.first}}" hint-placeholder-val="{{ false }}"><span class="err">Saisissez votre prénom.</span></sc-if></label>
+              <label style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Nom *</span><input class="inp" autocomplete="family-name" value="{{f.last}}" onChange="{{setLast}}" style="border-color: {{b.last}}"><sc-if value="{{e.last}}" hint-placeholder-val="{{ false }}"><span class="err">Saisissez votre nom.</span></sc-if></label>
+            </div>
+            <label style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">E-mail universitaire *</span><input class="inp" type="email" autocomplete="email" placeholder="prenom.nom@etu.univ.fr" value="{{f.email}}" onChange="{{setEmail}}" style="border-color: {{b.email}}"><sc-if value="{{e.email}}" hint-placeholder-val="{{ false }}"><span class="err">Saisissez une adresse e-mail valide.</span></sc-if></label>
+            <label style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Numéro étudiant *</span><input class="inp" inputmode="numeric" placeholder="22104578" value="{{f.num}}" onChange="{{setNum}}" style="border-color: {{b.num}}"><sc-if value="{{e.num}}" hint-placeholder-val="{{ false }}"><span class="err">Saisissez votre numéro étudiant.</span></sc-if></label>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px">
+              <label style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Formation *</span><select class="inp"><option>MIAGE</option></select></label>
+              <label style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Niveau *</span><select class="inp" value="{{f.level}}" onChange="{{setLevel}}" style="border-color: {{b.level}}"><option value="">Choisir un niveau</option><option value="M1">MIAGE M1</option><option value="M2">MIAGE M2</option></select><sc-if value="{{e.level}}" hint-placeholder-val="{{ false }}"><span class="err">Choisissez votre niveau.</span></sc-if></label>
+            </div>
+            <label style="display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.5; color: #334155"><input type="checkbox" checked="{{f.consent}}" onChange="{{setConsent}}" style="width: 18px; height: 18px; margin-top: 2px; flex: none; accent-color: {{accent}}"><span>J’accepte que mes données soient utilisées pour la gestion des stages. <a href="Inscription.dc.html">Politique de confidentialité</a></span></label>
+            <sc-if value="{{e.consent}}" hint-placeholder-val="{{ false }}"><span class="err" style="margin-top: -10px">Cochez la case pour continuer.</span></sc-if>
+            <button class="btn" type="submit" style="background: {{accent}}; border-color: {{accent}}; color: #ffffff; width: 100%">Envoyer ma demande</button>
+            <p style="margin: 0; font-size: 13px; color: #64748b; text-align: center">* Champs obligatoires</p>
+          </form>
+        </sc-if>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#4f46e5","options":["#4f46e5","#0f766e","#1d4ed8","#b45309"]},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { f: {first:'',last:'',email:'',num:'',level:'',consent:false}, e: {}, done: false }; }
+  set(k, v){ const f = { ...this.state.f, [k]: v }; const e = { ...this.state.e, [k]: false }; this.setState({ f, e }); }
+  renderVals() {
+    const { f, e, done } = this.state;
+    const b = {}; ['first','last','email','num','level'].forEach(k => { b[k] = e[k] ? '#dc2626' : '#cbd5e1'; });
+    return {
+      accent: this.props.accent ?? '#4f46e5', f, e, b, done, editing: !done, email: f.email,
+      setFirst: ev => this.set('first', ev.target.value), setLast: ev => this.set('last', ev.target.value),
+      setEmail: ev => this.set('email', ev.target.value), setNum: ev => this.set('num', ev.target.value),
+      setLevel: ev => this.set('level', ev.target.value), setConsent: ev => this.set('consent', ev.target.checked),
+      submit: ev => {
+        ev.preventDefault();
+        const err = { first: !f.first.trim(), last: !f.last.trim(), email: !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email), num: !f.num.trim(), level: !f.level, consent: !f.consent };
+        if (Object.values(err).some(Boolean)) { this.setState({ e: err }); return; }
+        this.setState({ done: true, e: {} });
+      },
+      reset: () => this.setState({ done: false, f: {first:'',last:'',email:'',num:'',level:'',consent:false}, e: {} })
+    };
+  }
+}
+</script>
+</body>
+</html>

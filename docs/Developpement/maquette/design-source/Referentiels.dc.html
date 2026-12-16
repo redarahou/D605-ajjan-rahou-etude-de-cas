@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Référentiels et enseignants</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#f8fafc}
+a{color:#4338ca}a:hover{color:#312e81}
+.inp{height:40px;border:1px solid #cbd5e1;border-radius:6px;padding:0 12px;font:inherit;font-size:14px;color:#0f172a;background:#fff;box-sizing:border-box}
+.btn{height:40px;padding:0 16px;border-radius:6px;font:inherit;font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:8px;cursor:pointer;border:1px solid #cbd5e1;background:#fff;color:#334155;text-decoration:none;box-sizing:border-box}
+.ibtn{width:36px;height:36px;border-radius:50%;border:none;background:transparent;color:#475569;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.tag{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;white-space:nowrap}
+.t-ok{background:#dcfce7;color:#166534}.t-info{background:#e0f2fe;color:#075985}.t-warn{background:#ffedd5;color:#9a3412}.t-err{background:#fee2e2;color:#991b1b}.t-sec{background:#f1f5f9;color:#334155}.t-pri{background:#e0e7ff;color:#3730a3}
+.nav{display:flex;align-items:center;gap:10px;padding:0 12px;height:40px;border-radius:6px;color:#334155;text-decoration:none;font-size:14px}
+.nav:hover{background:#f1f5f9;color:#0f172a}
+.navh{font-size:12px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.04em;padding:16px 12px 6px}
+th{text-align:left;font-size:13px;font-weight:600;color:#334155;padding:12px 16px;background:#f8fafc;border-bottom:1px solid #e2e8f0;white-space:nowrap}
+td{font-size:14px;color:#0f172a;padding:10px 16px;border-bottom:1px solid #e2e8f0;vertical-align:middle}
+.tab{height:44px;padding:0 16px;border:none;background:transparent;font:inherit;font-size:14px;font-weight:500;color:#475569;cursor:pointer;border-bottom:2px solid transparent}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; color: #0f172a; background: #f8fafc">
+  <nav aria-label="Menu principal" style="flex: 1 1 240px; max-width: 100%; background: #ffffff; border-right: 1px solid #e2e8f0; padding: 20px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 12px 16px">
+      <div style="width: 32px; height: 32px; border-radius: 8px; background: {{accent}}; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px">TS</div>
+      <div style="font-weight: 700; font-size: 15px">Tuteurs de stage</div>
+    </div>
+    <div class="navh">Pilotage</div>
+    <a class="nav" href="Campagnes.dc.html">Campagnes de stage</a>
+    <a class="nav" href="Referentiels.dc.html" aria-current="page" style="background: #eef2ff; color: #3730a3; font-weight: 600">Référentiels et enseignants</a>
+    <a class="nav" href="Inscriptions.dc.html">Demandes d’inscription</a>
+    <div class="navh">Administration</div>
+    <a class="nav" href="Main.dc.html">Utilisateurs et rôles</a>
+    <a class="nav" href="Main.dc.html">Journal d’audit</a>
+    <a class="nav" href="Main.dc.html">Paramètres</a>
+  </nav>
+  <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <header style="height: 64px; background: #ffffff; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; padding: 0 32px; gap: 16px">
+      <div style="font-size: 14px; color: #64748b">Pilotage / <span style="color: #0f172a; font-weight: 500">Référentiels et enseignants</span></div>
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span class="tag t-warn">Responsable de stage</span>
+        <div style="width: 36px; height: 36px; border-radius: 50%; background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: #334155">CD</div>
+      </div>
+    </header>
+    <main style="padding: 32px; display: flex; flex-direction: column; gap: 20px">
+      <div>
+        <h1 style="margin: 0; font-size: 24px; font-weight: 700">Référentiels et enseignants</h1>
+        <p style="margin: 4px 0 0; font-size: 14px; color: #475569">Secteurs d’activité, formations et référents, périodes académiques, enseignants.</p>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+        <section style="flex: 999 1 600px; min-width: 0; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden">
+          <div role="tablist" aria-label="Référentiels" style="display: flex; flex-wrap: wrap; border-bottom: 1px solid #e2e8f0; padding: 0 8px">
+            <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+              <button class="tab" type="button" role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="color: {{t.color}}; border-bottom-color: {{t.line}}">{{t.label}}</button>
+            </sc-for>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px; padding: 16px; border-bottom: 1px solid #e2e8f0; align-items: center; justify-content: space-between">
+            <label style="flex: 1 1 240px; display: flex; max-width: 380px"><span style="position: absolute; left: -9999px">Rechercher</span><input class="inp" type="search" placeholder="Rechercher un secteur ou une activité" style="width: 100%"></label>
+            <button class="btn" type="button" style="background: {{accent}}; border-color: {{accent}}; color: #ffffff">+ Ajouter un secteur</button>
+          </div>
+          <div style="background: #fff7ed; border-bottom: 1px solid #fed7aa; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between">
+            <span style="font-size: 14px; color: #9a3412"><strong>2 valeurs « Autre activité »</strong> saisies par des étudiants : Cybersécurité, Agritech.</span>
+            <button class="btn" type="button" style="height: 32px; padding: 0 12px">Intégrer au référentiel</button>
+          </div>
+          <div style="overflow-x: auto">
+            <table style="width: 100%; border-collapse: collapse; min-width: 640px">
+              <thead><tr><th>Secteur / activité</th><th>Sujets liés</th><th>Statut</th><th><span style="position: absolute; left: -9999px">Actions</span></th></tr></thead>
+              <tbody>
+                <sc-for list="{{sectors}}" as="s" hint-placeholder-count="8">
+                  <tr>
+                    <td><span style="display: inline-block; padding-left: {{s.indent}}; font-weight: {{s.weight}}">{{s.name}}</span></td>
+                    <td style="color: #475569">{{s.count}}</td>
+                    <td><span class="tag {{s.cls}}">{{s.status}}</span></td>
+                    <td style="white-space: nowrap"><button class="ibtn" type="button" aria-label="Modifier"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"></path></svg></button></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <aside aria-label="Importer des enseignants" style="flex: 1 1 340px; max-width: 440px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px">
+          <h2 style="margin: 0; font-size: 18px; font-weight: 700">Importer des enseignants</h2>
+          <p style="margin: 0; font-size: 14px; color: #475569; line-height: 1.5">Fichier CSV avec les colonnes : nom, prénom, e-mail, département. Les préférences ne sont pas importées.</p>
+          <label style="border: 2px dashed #cbd5e1; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; cursor: pointer">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"></path></svg>
+            <span style="font-size: 14px; font-weight: 600; color: #0f172a">Déposer un fichier ou parcourir</span>
+            <span style="font-size: 12px; color: #64748b">CSV, séparateur « ; », 2 Mo maximum</span>
+            <input type="file" accept=".csv" style="position: absolute; left: -9999px">
+          </label>
+          <div style="font-size: 13px; font-weight: 600; color: #334155">Aperçu · enseignants.csv</div>
+          <div style="border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden">
+            <div style="display: flex; justify-content: space-between; padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #e2e8f0"><span>24 lignes valides</span><span class="tag t-ok">Prêtes</span></div>
+            <div style="display: flex; justify-content: space-between; padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #e2e8f0"><span>3 comptes déjà existants</span><span class="tag t-sec">Ignorés</span></div>
+            <div style="display: flex; justify-content: space-between; padding: 10px 12px; font-size: 13px"><span>1 ligne : e-mail invalide (l. 17)</span><span class="tag t-err">Erreur</span></div>
+          </div>
+          <label style="display: flex; gap: 10px; align-items: center; font-size: 14px"><input type="checkbox" checked="" style="width: 18px; height: 18px; accent-color: {{accent}}"> Attribuer le rôle Enseignant tuteur</label>
+          <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 8px; border-top: 1px solid #e2e8f0">
+            <button class="btn" type="button">Annuler</button>
+            <button class="btn" type="button" style="background: {{accent}}; border-color: {{accent}}; color: #ffffff">Importer 24 enseignants</button>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#4f46e5","options":["#4f46e5","#0f766e","#1d4ed8","#b45309"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { tab: 0 }; }
+  renderVals() {
+    const accent = this.props.accent ?? '#4f46e5';
+    const tabs = ['Secteurs d’activité','Formations et référents','Périodes académiques','Enseignants'].map((label,i)=>({label, sel: i===this.state.tab?'true':'false', color: i===this.state.tab?accent:'#475569', line: i===this.state.tab?accent:'transparent', pick: ()=>this.setState({tab:i})}));
+    const S = (name, lvl, count, status) => ({ name, indent: lvl ? '24px' : '0px', weight: lvl ? '400' : '600', count, status, cls: status==='Actif'?'t-ok':(status==='Proposé'?'t-warn':'t-sec') });
+    const sectors = [
+      S('Numérique et services informatiques',0,58,'Actif'), S('Conseil en SI',1,21,'Actif'), S('Éditeur de logiciels',1,24,'Actif'), S('Cybersécurité',1,2,'Proposé'),
+      S('Banque, finance et assurance',0,31,'Actif'), S('Fintech',1,9,'Actif'),
+      S('Industrie et transport',0,17,'Actif'), S('Autre activité',0,5,'Système')
+    ];
+    return { accent, tabs, sectors };
+  }
+}
+</script>
+</body>
+</html>

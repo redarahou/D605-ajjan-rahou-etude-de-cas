@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prototype – Plate-forme d’attribution des tuteurs de stage</title>
+<meta name="claude:search" content="Prototype cliquable d’une application web d’attribution des tuteurs de stage universitaires. On choisit un ou plusieurs rôles (administrateur, responsable de stage, tuteur, référent de formation, étudiant, visiteur) et la phase de la campagne, puis on navigue dans un menu latéral filtré par rôle vers les écrans : inscription, dépôt de sujet en binôme, préférences des tuteurs, calcul d’affectation, validation. Interface sobre de type tableau de bord, claire ou sombre.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f8fafc; --surface:#ffffff; --surface-2:#f1f5f9; --border:#e2e8f0; --border-strong:#cbd5e1;
+  --text:#0f172a; --text-2:#475569; --text-3:#64748b;
+  --primary:#4f46e5; --primary-ink:#ffffff; --primary-soft:#eef2ff; --primary-soft-ink:#3730a3;
+  --ok-soft:#dcfce7; --ok-ink:#166534; --warn-soft:#ffedd5; --warn-ink:#9a3412; --err-soft:#fee2e2; --err-ink:#991b1b;
+  --info-soft:#e0f2fe; --info-ink:#075985; --inc-soft:#ede9fe; --inc-ink:#5b21b6; --muted-soft:#f1f5f9; --muted-ink:#334155;
+  --focus:0 0 0 3px rgba(79,70,229,.35);
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --bg:#0b1220; --surface:#111a2e; --surface-2:#18233b; --border:#24314d; --border-strong:#33415f;
+    --text:#e8edf6; --text-2:#b4bfd3; --text-3:#94a1b8;
+    --primary:#818cf8; --primary-ink:#0b1220; --primary-soft:#232a52; --primary-soft-ink:#c7d2fe;
+    --ok-soft:#12321f; --ok-ink:#86efac; --warn-soft:#3b2614; --warn-ink:#fdba74; --err-soft:#3b1717; --err-ink:#fca5a5;
+    --info-soft:#0f2b3d; --info-ink:#7dd3fc; --inc-soft:#2a1f4d; --inc-ink:#c4b5fd; --muted-soft:#1e293b; --muted-ink:#cbd5e1;
+    --focus:0 0 0 3px rgba(129,140,248,.45);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#0b1220; --surface:#111a2e; --surface-2:#18233b; --border:#24314d; --border-strong:#33415f;
+  --text:#e8edf6; --text-2:#b4bfd3; --text-3:#94a1b8;
+  --primary:#818cf8; --primary-ink:#0b1220; --primary-soft:#232a52; --primary-soft-ink:#c7d2fe;
+  --ok-soft:#12321f; --ok-ink:#86efac; --warn-soft:#3b2614; --warn-ink:#fdba74; --err-soft:#3b1717; --err-ink:#fca5a5;
+  --info-soft:#0f2b3d; --info-ink:#7dd3fc; --inc-soft:#2a1f4d; --inc-ink:#c4b5fd; --muted-soft:#1e293b; --muted-ink:#cbd5e1;
+  --focus:0 0 0 3px rgba(129,140,248,.45);
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:none;box-shadow:var(--focus);border-radius:6px}
+a{color:var(--primary)}
+.app{display:flex;min-height:100vh;min-height:100dvh}
+.sidebar{width:272px;flex:none;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:10px;padding:18px 20px;border-bottom:1px solid var(--border)}
+.logo{width:34px;height:34px;border-radius:9px;background:var(--primary);color:var(--primary-ink);display:grid;place-items:center;font-weight:700;font-size:14px}
+.brand b{font-size:15px}.brand small{display:block;color:var(--text-3);font-size:12px}
+.menu{padding:12px;overflow-y:auto;flex:1}
+.menu ul{list-style:none;margin:0;padding:0}
+.group{margin-top:6px}
+.group-btn{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;border:0;background:transparent;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;color:var(--text-2);text-align:left}
+.group-btn:hover{background:var(--surface-2)}
+.group-btn .chev{margin-left:auto;transition:transform .15s}
+.group[aria-expanded="false"] .chev{transform:rotate(-90deg)}
+.group[aria-expanded="false"] .items{display:none}
+.role-dot{width:8px;height:8px;border-radius:50%;flex:none}
+.item{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:8px 12px 8px 30px;border:0;background:transparent;border-radius:8px;cursor:pointer;font-size:14px;color:var(--text);text-align:left;text-decoration:none}
+.item:hover{background:var(--surface-2)}
+.item[aria-current="page"]{background:var(--primary-soft);color:var(--primary-soft-ink);font-weight:600}
+.item.top{padding-left:12px}
+.item[aria-disabled="true"]{color:var(--text-3);cursor:not-allowed}
+.item[aria-disabled="true"]:hover{background:transparent}
+.item svg{flex:none;width:18px;height:18px}
+.badge{margin-left:auto;min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--warn-soft);color:var(--warn-ink);font-size:12px;font-weight:700;display:inline-grid;place-items:center}
+.lock{margin-left:auto;font-size:11px;font-weight:600;color:var(--text-3)}
+.side-foot{border-top:1px solid var(--border);padding:12px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;min-height:64px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:0 24px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.burger{display:none;width:40px;height:40px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);cursor:pointer;place-items:center}
+.crumb{color:var(--text-3);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crumb b{color:var(--text);font-weight:600}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+.icon-btn{position:relative;width:40px;height:40px;border:0;border-radius:50%;background:transparent;cursor:pointer;display:grid;place-items:center;color:var(--text-2)}
+.icon-btn:hover{background:var(--surface-2)}
+.dot{position:absolute;top:8px;right:9px;width:8px;height:8px;border-radius:50%;background:#ea580c;border:2px solid var(--surface)}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--text-2)}
+.sim{background:var(--surface);border-bottom:1px solid var(--border);padding:10px 24px}
+.sim summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--text-2);padding:4px 0}
+.sim-body{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 18px;padding:8px 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;border:1px solid var(--border-strong);border-radius:17px;cursor:pointer;font-size:13px;background:var(--surface);user-select:none}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip:has(input:checked){background:var(--primary-soft);border-color:var(--primary);color:var(--primary-soft-ink);font-weight:600}
+.chip:has(input:focus-visible){box-shadow:var(--focus)}
+.content{padding:24px 28px 56px;display:flex;flex-direction:column;gap:18px;max-width:1240px;width:100%}
+h1{margin:0;font-size:24px;line-height:1.25}
+.lead{margin:4px 0 0;color:var(--text-2);max-width:72ch;font-size:14px}
+.head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.h2{margin:0;font-size:16px;font-weight:700}
+.help{margin:0;font-size:13px;color:var(--text-3);line-height:1.5}
+.lbl{font-size:13px;font-weight:500;color:var(--text-2)}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.col-main{flex:999 1 520px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.col-side{flex:1 1 300px;max-width:400px;display:flex;flex-direction:column;gap:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.field{display:flex;flex-direction:column;gap:5px}
+.inp{height:40px;border:1px solid var(--border-strong);border-radius:8px;padding:0 11px;background:var(--surface);font-size:14px;width:100%}
+textarea.inp{height:auto;padding:9px 11px;resize:vertical}
+.inp:disabled{background:var(--surface-2);color:var(--text-3)}
+.inp.err{border-color:#dc2626}
+.err-txt{font-size:12px;color:var(--err-ink)}
+.btn{height:40px;padding:0 15px;border-radius:8px;font-size:14px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+.btn.pri{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
+.btn.pri:hover{filter:brightness(1.07)}
+.btn.danger{color:var(--err-ink);border-color:var(--err-soft)}
+.btn.sm{height:32px;padding:0 11px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.ibtn{width:32px;height:32px;border-radius:7px;border:1px solid var(--border);background:var(--surface);display:inline-grid;place-items:center;cursor:pointer;color:var(--text-2)}
+.ibtn:disabled{opacity:.35;cursor:not-allowed}
+.tag{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--muted-soft);color:var(--muted-ink)}
+.t-ok{background:var(--ok-soft);color:var(--ok-ink)}.t-warn{background:var(--warn-soft);color:var(--warn-ink)}.t-err{background:var(--err-soft);color:var(--err-ink)}
+.t-info{background:var(--info-soft);color:var(--info-ink)}.t-pri{background:var(--primary-soft);color:var(--primary-soft-ink)}.t-inc{background:var(--inc-soft);color:var(--inc-ink)}
+.tw{overflow-x:auto;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{padding:10px 14px;border-bottom:1px solid var(--border);font-size:14px;text-align:left;vertical-align:middle}
+th{background:var(--surface-2);font-size:13px;color:var(--text-2);white-space:nowrap}
+tr.sel td{background:var(--primary-soft)}
+tr.click{cursor:pointer}
+td.c,th.c{text-align:center}
+.small{font-size:12px;color:var(--text-3)}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.kpi b{font-size:24px}.kpi span{font-size:13px;color:var(--text-2)}
+.steps{list-style:none;margin:0;padding:16px;display:flex;flex-wrap:wrap;gap:8px 0;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+.steps li{flex:1 1 110px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:12px;color:var(--text-2)}
+.steps .n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;border:2px solid var(--border);background:var(--surface-2);color:var(--text-3)}
+.steps .done .n{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
+.steps .now .n{border-color:var(--primary);color:var(--primary);background:var(--surface)}
+.steps .now{color:var(--text);font-weight:700}
+.tabs{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--border);gap:2px}
+.tab{height:42px;padding:0 14px;border:0;background:transparent;font-size:14px;font-weight:500;color:var(--text-2);cursor:pointer;border-bottom:2px solid transparent}
+.tab[aria-selected="true"]{color:var(--primary);border-bottom-color:var(--primary)}
+.note{border-radius:10px;padding:12px 14px;font-size:14px;border:1px solid var(--border)}
+.note.info{background:var(--info-soft);color:var(--info-ink);border-color:transparent}
+.note.warn{background:var(--warn-soft);color:var(--warn-ink);border-color:transparent}
+.note.ok{background:var(--ok-soft);color:var(--ok-ink);border-color:transparent}
+.val{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--border);border-left-width:4px;border-radius:8px;background:var(--surface)}
+.pill{height:30px;padding:0 12px;border-radius:15px;border:1px solid var(--border-strong);background:var(--surface);font-size:13px;cursor:pointer}
+.pill[aria-checked="true"].k-S{background:var(--primary-soft);color:var(--primary-soft-ink);border-color:var(--primary)}
+.pill[aria-checked="true"].k-I{background:var(--inc-soft);color:var(--inc-ink);border-color:var(--inc-ink)}
+.pill[aria-checked="true"].k-N{background:var(--err-soft);color:var(--err-ink);border-color:var(--err-ink)}
+.bar{height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden}.bar>div{height:8px;background:var(--primary)}
+.camp-btn{width:100%;text-align:left;border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.camp-btn[aria-pressed="true"]{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+.rules{margin:0;padding-left:18px;color:var(--text-2);font-size:13px}
+details.acc{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 16px}
+details.acc summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--text-2)}
+.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;letter-spacing:.08em;font-size:18px;padding:6px 12px;border:1px dashed var(--border-strong);border-radius:8px;background:var(--surface-2)}
+.sr{position:absolute;left:-9999px}
+.sticky-bar{position:sticky;bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -6px 20px rgba(15,23,42,.08)}
+@media (max-width: 900px){.sticky-bar{position:static}}
+.scrim{display:none}
+@media (max-width: 900px){
+  .sidebar{position:fixed;top:0;bottom:0;left:0;z-index:20;transform:translateX(-100%);transition:transform .2s;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 10px 40px rgba(0,0,0,.2)}
+  .app.open .sidebar{transform:none}
+  .app.open .scrim{display:block;position:fixed;inset:0;z-index:15;background:rgba(15,23,42,.45)}
+  .burger{display:grid}
+  .content{padding:18px 14px 40px}
+  .topbar,.sim{padding-left:12px;padding-right:12px}
+}
+@media (prefers-reduced-motion: reduce){ .sidebar,.chev{transition:none} }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar" aria-label="Navigation">
+    <div class="brand"><div class="logo" aria-hidden="true">TS</div><div><b>Tuteurs de stage</b><small id="who"></small></div></div>
+    <nav class="menu" id="menu" aria-label="Menu principal"></nav>
+    <div class="side-foot">
+      <a class="item top" href="#mon-compte" data-route="mon-compte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>Mon compte</a>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+  <div class="main">
+    <header class="topbar">
+      <button class="burger" id="burger" type="button" aria-label="Ouvrir le menu" aria-controls="sidebar" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <div class="crumb" id="crumb"></div>
+      <div class="top-actions">
+        <button class="icon-btn" type="button" aria-label="Notifications"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg><span class="dot"></span></button>
+        <div class="avatar" id="avatar" aria-hidden="true">?</div>
+      </div>
+    </header>
+    <details class="sim" open>
+      <summary>Simulation : rôles de l’utilisateur connecté et phase de la campagne</summary>
+      <div class="sim-body">
+        <div class="chips" id="roles" role="group" aria-label="Rôles"></div>
+        <label class="field" style="min-width:240px"><span class="lbl">Phase de la campagne</span><select class="inp" id="phase"></select></label>
+      </div>
+    </details>
+    <main class="content" id="view" aria-live="polite"></main>
+  </div>
+</div>
+
+<script>
+/* ======================= Données de référence ======================= */
+const ROLES = [
+  { code:'ADMIN', label:'Administrateur', color:'#dc2626', initials:'AD' },
+  { code:'RESPONSABLE_STAGE', label:'Responsable de stage', color:'#ea580c', initials:'RS' },
+  { code:'TUTEUR', label:'Enseignant tuteur', color:'#0284c7', initials:'ET' },
+  { code:'REFERENT_FORMATION', label:'Référent de formation', color:'#4f46e5', initials:'RF' },
+  { code:'ETUDIANT', label:'Étudiant', color:'#64748b', initials:'ÉT' },
+  { code:'VISITEUR', label:'Visiteur (non inscrit)', color:'#0d9488', initials:'VI' }
+];
+const PHASES = ['Initialisation','Soumission ouverte','Soumission clôturée','Affectation automatique lancée','Validation des tuteurs ouverte','Validation des tuteurs clôturée','Validation finale'];
+const PHASE_CLS = ['','t-warn','t-info','t-pri','t-info','t-info','t-ok'];
+const CAMP = { title:'Stage PFE 2026/2027 - MIAGE M2', niveau:'MIAGE M2', periode:'PFE 2026/2027', sub:'01/10 → 31/10/2026', launch:'05/11/2026', valid:'06 → 30/11/2026', final:'05/12/2026' };
+
+const I = {
+  home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  doc:'<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/>',
+  sliders:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+  flag:'<path d="M5 21V4h11l-1 4 1 4H5"/>',
+  check:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11"/>',
+  swap:'<path d="M7 7h13l-3-3M17 17H4l3 3"/>',
+  inbox:'<path d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 13h5l1 2h6l1-2h5"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.8-5 6.5-5s5.5 1.5 6.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.2 0 3.8 1.3 4.5 4"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  layers:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+  chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+  school:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5"/>',
+  list:'<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+  upload:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'
+};
+
+/* Menu : même structure qu’un p-panelmenu PrimeNG (rôles, phase minimale, badge) */
+const MENU = [
+  { id:'accueil', label:'Accueil', icon:'home', desc:'Tableau de bord adapté à vos rôles.' },
+  { group:'Accès public', roles:['VISITEUR'], items:[
+    { id:'pub-ins', label:'Demander une inscription', icon:'doc', desc:'Formulaire public d’inscription : la demande est transmise aux référents de votre formation.', rules:['Aucun compte n’existe encore : pas de mot de passe dans le formulaire.','Une seule demande en attente par e-mail.'] },
+    { id:'pub-login', label:'Se connecter', icon:'user', desc:'Connexion des utilisateurs inscrits.', rules:['Le lien pour définir le mot de passe est envoyé après l’acceptation par le référent.'] } ]},
+  { group:'Mon stage', roles:['ETUDIANT'], items:[
+    { id:'etu-camp', label:'Ma campagne de stage', icon:'calendar', desc:'Phase en cours, calendrier et dates limites de votre campagne.', rules:['Uniquement les campagnes d’un niveau de votre formation.','Votre compte est conservé d’une année sur l’autre.'] },
+    { id:'etu-sujet', label:'Mon sujet de stage', icon:'doc', minPhase:1, desc:'Dépôt du sujet, seul ou en binôme, puis consultation une fois figé.', rules:['Dépôt et modification uniquement en « Soumission ouverte ».','En binôme, le sujet passe à « Soumis » après la confirmation des deux stagiaires.'] },
+    { id:'etu-suivi', label:'Suivi de mon dossier', icon:'list', minPhase:1, desc:'Les étapes de votre sujet et les notifications associées.', rules:['Le tuteur n’apparaît pas avant la validation finale.'] },
+    { id:'etu-tuteur', label:'Mon tuteur', icon:'user', minPhase:6, desc:'Votre tuteur et ses coordonnées.', rules:['Visible seulement après la validation finale.'] },
+    { id:'etu-aide', label:'Aide et contacts', icon:'inbox', desc:'Vos interlocuteurs et les questions fréquentes.' } ]},
+  { group:'Espace tuteur', roles:['TUTEUR'], items:[
+    { id:'tut-camp', label:'Mes campagnes et préférences', icon:'flag', desc:'Positionnement sur chaque campagne : capacité, disponibilité et préférences, saisies à chaque campagne.', rules:['Pas de préférences par défaut : formulaire vide à chaque campagne.','Chaque critère doit être traité (valeurs ou indifférent) avant de valider.','Modifiable jusqu’au lancement de l’affectation.'] },
+    { id:'tut-aff', label:'Mes sujets affectés', icon:'check', minPhase:4, badge:2, desc:'Sujets proposés par l’algorithme ; vous pouvez les contester pendant la validation des tuteurs.', rules:['Sans retour de votre part, l’affectation proposée fait foi.'] },
+    { id:'tut-dem', label:'Mes demandes', icon:'swap', minPhase:4, desc:'Vos demandes de modification et la réponse du responsable.' } ]},
+  { group:'Espace référent', roles:['REFERENT_FORMATION'], items:[
+    { id:'ref-ins', label:'Demandes d’inscription', icon:'inbox', badge:3, desc:'Demandes des étudiants de vos formations à accepter ou refuser.', rules:['Limité aux formations dont vous êtes référent.','Le motif est obligatoire en cas de refus.'] },
+    { id:'ref-etu', label:'Étudiants de ma formation', icon:'school', desc:'Étudiants inscrits, leur dernier niveau connu et leur sujet.' },
+    { id:'ref-hist', label:'Historique des décisions', icon:'list', desc:'Demandes déjà traitées.' } ]},
+  { group:'Pilotage', roles:['RESPONSABLE_STAGE'], items:[
+    { id:'pil-camp', label:'Campagnes de stage', icon:'calendar', desc:'Vos campagnes, leur cycle de vie et la création d’une campagne.', rules:['Uniquement les campagnes dont vous êtes responsable.'] },
+    { id:'pil-sujets', label:'Sujets de la campagne', icon:'doc', minPhase:1, desc:'Sujets déposés et clôture de la soumission.' },
+    { id:'pil-tuteurs', label:'Tuteurs positionnés', icon:'users', desc:'Positionnements des enseignants : capacité et état de validation.' },
+    { id:'pil-calcul', label:'Affectation et calcul', icon:'sliders', minPhase:2, desc:'Poids des critères, lancement du calcul et résultats.', rules:['Seuls les positionnements validés sont pris en compte.','Toute dérogation de capacité exige un motif.'] },
+    { id:'pil-demandes', label:'Demandes de modification', icon:'swap', minPhase:4, badge:1, desc:'Contestations des tuteurs, avec les solutions simulées.' },
+    { id:'pil-final', label:'Validation finale', icon:'check', minPhase:5, desc:'Contrôle global puis publication des résultats.' },
+    { id:'pil-pers', label:'Étudiants et enseignants', icon:'users', desc:'Consultation des enseignants et des étudiants.' },
+    { id:'pil-import', label:'Import des enseignants', icon:'upload', desc:'Import CSV des enseignants en quatre étapes : fichier, correspondance des colonnes, vérification, résultat.', rules:['Un compte existant (même e-mail) n’est jamais dupliqué.','Les préférences ne sont pas importées : chaque tuteur se positionne sur les campagnes.'] },
+    { id:'pil-ref', label:'Référentiels', icon:'layers', desc:'Valeurs de référence et paramétrage des critères de préférence.', rules:['Une valeur utilisée par des sujets ne peut pas être supprimée : elle est désactivée.','Les domaines ont deux niveaux au maximum (domaine, sous-domaine).','Le poids par défaut d’un critère est repris dans les règles d’affectation de chaque nouvelle campagne.'] },
+    { id:'pil-bilan', label:'Bilans et indicateurs', icon:'chart', desc:'Indicateurs de la campagne et charge des tuteurs.' } ]},
+  { group:'Administration', roles:['ADMIN'], items:[
+    { id:'adm-users', label:'Utilisateurs et rôles', icon:'shield', desc:'Comptes et habilitations.', rules:['Un utilisateur peut cumuler plusieurs rôles.'] },
+    { id:'adm-import', label:'Import des enseignants', icon:'upload', desc:'Import CSV des enseignants en quatre étapes : fichier, correspondance des colonnes, vérification, résultat.', rules:['Un compte existant (même e-mail) n’est jamais dupliqué.'] },
+    { id:'adm-form', label:'Formations et référents', icon:'school', desc:'Formations, niveaux et référents.' },
+    { id:'adm-audit', label:'Journal d’audit', icon:'list', desc:'Toutes les actions tracées.' },
+    { id:'adm-param', label:'Paramètres', icon:'gear', desc:'Modèles d’e-mails et paramètres techniques.' } ]}
+];
+const EXTRA = { 'mon-compte': { id:'mon-compte', label:'Mon compte', icon:'user', desc:'Profil, coordonnées et mot de passe.' } };
+
+/* Catalogue des critères (CriterePreference) et valeurs proposées (valeurs_critere) */
+const CAT = [
+  {code:'TYPE_STAGE', label:'Type de stage', kind:'REF', I:true, N:true, rank:false, w:15, opts:[['INI','Stage d’initiation',8],['APP','Stage d’application',14],['PRO','Stage professionnel',11],['PFE','Projet de fin d’études (PFE)',42],['PRE','Stage de pré-embauche',6],['ALT','Alternance',25]]},
+  {code:'DOMAINE', label:'Domaine et sous-domaine du sujet', kind:'REF', I:true, N:true, rank:true, w:35, opts:[['DEV','Développement informatique',31],['DEV_WEB','Développement informatique › Web',12],['DEV_BACK','Développement informatique › Backend',12],['DEV_MOB','Développement informatique › Mobile',7],['IA','Intelligence artificielle',18],['IA_ML','Intelligence artificielle › Machine Learning',9],['IA_DATA','Intelligence artificielle › Data Science',9],['CYBER','Cybersécurité',10],['SYSRES','Systèmes et réseaux',8],['SI','Systèmes d’information',15],['SI_BI','Systèmes d’information › Business Intelligence',6]]},
+  {code:'SECTEUR', label:'Secteur d’activité de l’entreprise', kind:'REF', I:true, N:true, rank:true, w:20, opts:[['BANQ','Banque, finance et assurance',19],['CONS','Conseil en systèmes d’information',22],['EDIT','Éditeur de logiciels',17],['IND','Industrie',11],['SANTE','Santé',7],['TRANS','Transport et logistique',6]]},
+  {code:'LIEU', label:'Lieu du stage', kind:'ZONE', I:true, N:false, rank:true, w:15, opts:[['PAYS:FR','PAYS','France',98],['DEPARTEMENT:75','DEPARTEMENT','Département 75',34],['DEPARTEMENT:92','DEPARTEMENT','Département 92',21],['DEPARTEMENT:69','DEPARTEMENT','Département 69',12],['CODE_POSTAL:69003','CODE_POSTAL','69003 Lyon',5]]},
+  {code:'NIVEAU', label:'Niveau de formation', kind:'REF', I:true, N:true, rank:false, w:5, opts:[['M1','MIAGE M1',44],['M2','MIAGE M2',57]]},
+  {code:'FORMATION', label:'Formation (spécialité)', kind:'REF', I:true, N:true, rank:false, w:5, opts:[['MIAGE','MIAGE',101]]},
+  {code:'DUREE', label:'Durée du stage', kind:'NUM', I:true, N:false, rank:false, w:0, opts:[]},
+  {code:'ENTREPRISE', label:'Entreprise d’accueil', kind:'REF', I:true, N:true, rank:false, w:0, opts:[['nexa','Nexa Conseil',6],['payloop','PayLoop',4],['transeuro','TransEuro',3]]}
+];
+const DOMAINES = { 'Développement informatique':['Web','Mobile','Backend'], 'Intelligence artificielle':['Machine Learning','Data Science'], 'Cybersécurité':['Audit de sécurité','Sécurité des réseaux'], 'Systèmes et réseaux':['Administration systèmes','Cloud et DevOps'], 'Systèmes d’information':['ERP et intégration','Business Intelligence'] };
+const TYPES = ['Stage d’initiation','Stage d’application','Stage professionnel','Projet de fin d’études (PFE)','Stage de pré-embauche','Alternance'];
+const SECTEURS = ['Banque, finance et assurance','Conseil en systèmes d’information','Éditeur de logiciels','Industrie','Santé','Transport et logistique','Secteur public'];
+const cnt = (code, label) => { const c = CAT.find(x=>x.code===code); const o = c && c.opts.find(o=>o[1]===label); return o ? o[2] : 0; };
+const REFS = {
+  secteurs: SECTEURS.map(l => ({ l, n: cnt('SECTEUR', l), a: true })),
+  types: TYPES.map(l => ({ l, n: cnt('TYPE_STAGE', l), a: true })),
+  domaines: Object.entries(DOMAINES).map(([l, subs]) => ({ l, n: cnt('DOMAINE', l), a: true, subs: subs.map(x => ({ l: x, n: cnt('DOMAINE', l+' › '+x), a: true })) })),
+  periodes: [ { l:'PFE 2025/2026', d:'2025-09-01', f:'2026-08-31', n:1 }, { l:'PFE 2026/2027', d:'2026-09-01', f:'2027-08-31', n:1 }, { l:'S2 2027', d:'2027-01-01', f:'2027-08-31', n:1 }, { l:'PFE 2027/2028', d:'2027-09-01', f:'2028-08-31', n:0 } ]
+};
+const refL = k => REFS[k].filter(x => x.a).map(x => x.l);
+const subsOf = d => { const x = REFS.domaines.find(y => y.l === d); return x ? x.subs.filter(s => s.a).map(s => s.l) : []; };
+const META = {
+  TYPE_STAGE:['SUJET','Sujet · type de stage','EGAL','type_stage'], DOMAINE:['SUJET','Sujet · domaine / sous-domaine','HIERARCHIE','domaine_sujet'],
+  SECTEUR:['SUJET','Sujet · secteur d’activité de l’entreprise','EGAL','secteur_activite'], LIEU:['SUJET','Sujet · lieu du stage (pays, département, code postal)','ZONE',''],
+  NIVEAU:['CAMPAGNE','Campagne · niveau de formation','EGAL','niveau_formation'], FORMATION:['CAMPAGNE','Campagne · formation','EGAL','formation'],
+  DUREE:['SUJET','Sujet · durée (fin − début, en mois)','INTERVALLE',''], ENTREPRISE:['SUJET','Sujet · nom de l’entreprise','TEXTE_NORMALISE','']
+};
+CAT.forEach(c => { const m = META[c.code]; Object.assign(c, { src:m[0], field:m[1], comp:m[2], refTable:m[3], max:'', active:true }); });
+const ACT_CAT = () => CAT.filter(c => c.active !== false);
+const FIELDS = ['Sujet · type de stage','Sujet · domaine / sous-domaine','Sujet · secteur d’activité de l’entreprise','Sujet · lieu du stage (pays, département, code postal)','Sujet · durée (fin − début, en mois)','Sujet · nom de l’entreprise','Sujet · ville de l’entreprise','Campagne · niveau de formation','Campagne · formation','Étudiant · dernier niveau connu'];
+const COMPS = [['EGAL','Égalité'],['HIERARCHIE','Hiérarchie (domaine / sous-domaine)'],['ZONE','Zone (pays, département, code postal)'],['INTERVALLE','Intervalle (minimum, maximum)'],['TEXTE_NORMALISE','Texte normalisé']];
+const KINDS = [['REF','Valeur d’un référentiel'],['ZONE','Zone géographique'],['NUM','Nombre'],['TEXTE','Texte']];
+const REF_TABLES = [['type_stage','Types de stage'],['domaine_sujet','Domaines et sous-domaines'],['secteur_activite','Secteurs d’activité'],['niveau_formation','Niveaux de formation'],['formation','Formations']];
+const COEF = [['1er choix',100],['2e choix',70],['3e choix',40],['Sans rang',30]];
+
+/* ======================= État de la simulation ======================= */
+const S = {
+  roles: new Set(['RESPONSABLE_STAGE']), phase: 4, route: 'accueil', closed: new Set(),
+  tabs: {}, ui: {}, flash: {},
+  ins: { sent:false, err:{} },
+  sujet: { nb:2, submitted:true, attached:'', confirmed2:false, domaine:'Développement informatique' },
+  pos: { on:true, cap:2, validated:'02/10/2026', indiff:['FORMATION','ENTREPRISE'], vals:{
+    TYPE_STAGE:[{v:'PFE',k:'I',r:''},{v:'ALT',k:'I',r:''}], DOMAINE:[{v:'DEV_BACK',k:'S',r:'1'},{v:'IA',k:'S',r:'2'},{v:'IA_DATA',k:'N',r:''}],
+    SECTEUR:[{v:'BANQ',k:'S',r:'1'},{v:'SANTE',k:'N',r:''}], LIEU:[{v:'DEPARTEMENT:75',k:'S',r:'1'},{v:'PAYS:FR',k:'S',r:'2'}],
+    NIVEAU:[{v:'M2',k:'S',r:''}], FORMATION:[], DUREE:[{v:'4-6',k:'I',r:'',min:4,max:6}], ENTREPRISE:[] } },
+  posS2: { on:false },
+  aff: [
+    { id:1, sujet:'Refonte du SI RH', ent:'Nexa Conseil', etu:'Inès Garcia', rang:'2e choix', statut:'Proposée', contest:false },
+    { id:2, sujet:'Plateforme de paiement mobile', ent:'PayLoop', etu:'Hugo Martin, Léa Roux', rang:'1er choix', statut:'Proposée', contest:false } ],
+  dem: [],
+  insList: [
+    { nom:'Lucas Bernard', email:'lucas.bernard@etu.univ.fr', num:'22104578', niv:'MIAGE M2', date:'18/11/2026' },
+    { nom:'Amina Traoré', email:'amina.traore@etu.univ.fr', num:'22103391', niv:'MIAGE M2', date:'18/11/2026' },
+    { nom:'Paul Lefèvre', email:'paul.lefevre@gmail.com', num:'23100842', niv:'MIAGE M1', date:'17/11/2026' } ],
+  insSel: 0, insHist: [ { nom:'Chloé Mercier', niv:'MIAGE M1', dec:'Validée', date:'15/11/2026', motif:'' }, { nom:'Marc Dubois', niv:'MIAGE M2', dec:'Refusée', date:'12/11/2026', motif:'Numéro étudiant introuvable' } ],
+  calcDone: true, weights: { TYPE_STAGE:15, DOMAINE:35, SECTEUR:20, LIEU:15, NIVEAU:5, FORMATION:5, DUREE:0, ENTREPRISE:0 },
+  demPil: { statut:'En attente', sol:0 },
+  finalDone: false,
+  userSel: 2, critSel: 1, imp: { step:1, file:false, opts:{ tuteur:true, invite:true, update:false } }
+};
+
+/* ======================= Utilitaires ======================= */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const svg = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]||''}</svg>`;
+const allowed = roles => !roles || roles.some(r => S.roles.has(r));
+const roleOf = c => ROLES.find(r => r.code === c);
+const tag = (t, cls='') => `<span class="tag ${cls}">${esc(t)}</span>`;
+const table = (heads, rows, opts={}) => `<div class="tw"><table><thead><tr>${heads.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+const kpi = (v, l, sub='') => `<div class="kpi"><span>${l}</span><b>${v}</b>${sub?`<span class="small">${sub}</span>`:''}</div>`;
+const tabs = (key, list) => { const cur = S.tabs[key] ?? 0; return `<div class="tabs" role="tablist">${list.map((t,i)=>`<button class="tab" role="tab" type="button" aria-selected="${i===cur}" data-act="tab" data-key="${key}" data-i="${i}">${esc(t)}</button>`).join('')}</div>`; };
+const tabOf = key => S.tabs[key] ?? 0;
+const phaseTag = () => tag(PHASES[S.phase], PHASE_CLS[S.phase] || 't-muted');
+function steps() {
+  return `<ol class="steps" aria-label="Cycle de vie de la campagne">${PHASES.map((p,i)=>`<li class="${i<S.phase?'done':(i===S.phase?'now':'')}"><span class="n">${i+1}</span>${esc(p)}</li>`).join('')}</ol>`;
+}
+function findItem(id){
+  for (const e of MENU){ if (e.id === id) return { item:e, group:null }; if (e.items){ const it = e.items.find(i => i.id === id); if (it) return { item:it, group:e }; } }
+  if (EXTRA[id]) return { item:EXTRA[id], group:null };
+  return null;
+}
+const locked = it => it.minPhase !== undefined && S.phase < it.minPhase;
+function visibleRoute(id){ const f = findItem(id); return f && (!f.group || allowed(f.group.roles)) && !locked(f.item); }
+
+/* ======================= Écrans ======================= */
+const V = {};
+
+V['accueil'] = () => {
+  const cards = [];
+  if (S.roles.has('VISITEUR')) cards.push(['Bienvenue','Vous n’avez pas encore de compte.','pub-ins','Demander une inscription']);
+  if (S.roles.has('ETUDIANT')) cards.push(['Mon stage', S.phase===1 ? 'La soumission des sujets est ouverte jusqu’au 31/10.' : 'Phase actuelle : '+PHASES[S.phase]+'.', S.phase>=1?'etu-sujet':'etu-camp', S.phase>=1?'Voir mon sujet':'Ma campagne']);
+  if (S.roles.has('TUTEUR')) cards.push(['Espace tuteur', S.phase<3 ? 'Positionnez-vous sur la campagne avant le 05/11.' : (S.phase===4 ? '2 sujets vous sont proposés : vous pouvez les contester.' : 'Phase actuelle : '+PHASES[S.phase]+'.'), S.phase>=4?'tut-aff':'tut-camp', S.phase>=4?'Mes sujets affectés':'Mon positionnement']);
+  if (S.roles.has('REFERENT_FORMATION')) cards.push(['Espace référent', S.insList.length+' demande(s) d’inscription en attente.','ref-ins','Traiter les demandes']);
+  if (S.roles.has('RESPONSABLE_STAGE')) cards.push(['Pilotage', CAMP.title+' : '+PHASES[S.phase]+'.','pil-camp','Ouvrir la campagne']);
+  if (S.roles.has('ADMIN')) cards.push(['Administration','6 utilisateurs, 1 import CSV en erreur.','adm-users','Gérer les utilisateurs']);
+  const matrix = MENU.filter(e=>e.group).map(e=>`<tr><td colspan="${ROLES.length+1}" style="background:var(--surface-2);font-weight:600;font-size:13px">${esc(e.group)}</td></tr>`+e.items.map(i=>`<tr><th scope="row" style="background:transparent;font-weight:500;color:var(--text)">${esc(i.label)}</th>${ROLES.map(r=>e.roles.includes(r.code)?'<td class="c" style="color:var(--ok-ink);font-weight:700">✓</td>':'<td class="c small">–</td>').join('')}</tr>`).join('')).join('');
+  return `<div class="head"><div><h1>Accueil</h1><p class="lead">Tableau de bord adapté à vos rôles. Changez les rôles ou la phase dans la simulation ci-dessus pour voir l’application évoluer.</p></div></div>
+  ${S.roles.has('RESPONSABLE_STAGE')||S.roles.has('TUTEUR')||S.roles.has('ETUDIANT') ? steps() : ''}
+  <div class="grid">${cards.map(c=>`<div class="card"><h2 class="h2">${esc(c[0])}</h2><p class="help">${esc(c[1])}</p><div><button class="btn sm" type="button" data-go="${c[2]}">${esc(c[3])}</button></div></div>`).join('') || '<p class="help">Cochez au moins un rôle.</p>'}</div>
+  <details class="acc"><summary>Matrice des accès par rôle</summary><div style="margin-top:10px">${table(['Écran',...ROLES.map(r=>esc(r.label))],[matrix])}</div></details>`;
+};
+
+/* ---------- Visiteur ---------- */
+V['pub-ins'] = () => {
+  if (S.ins.sent) return `<div class="card" style="align-items:flex-start"><h1>Demande envoyée</h1><p class="lead">Le référent de votre formation va l’examiner. Vous recevrez un e-mail pour définir votre mot de passe dès qu’elle sera acceptée.</p><button class="btn" type="button" data-act="ins-reset">Nouvelle demande</button></div>`;
+  const f = (id,l,t='text',ph='') => `<label class="field"><span class="lbl">${l} *</span><input class="inp${S.ins.err[id]?' err':''}" id="ins-${id}" type="${t}" placeholder="${ph}">${S.ins.err[id]?`<span class="err-txt">Champ obligatoire.</span>`:''}</label>`;
+  return `<div class="row"><div class="col-side" style="max-width:360px"><div class="card"><h1 style="font-size:22px">Demande d’inscription</h1><ol class="rules" style="font-size:14px;display:flex;flex-direction:column;gap:8px"><li><b>Vous envoyez ce formulaire</b> avec votre formation et votre niveau.</li><li><b>Le référent de votre formation</b> accepte ou refuse la demande.</li><li><b>Vous définissez votre mot de passe</b> grâce au lien reçu par e-mail.</li></ol></div></div>
+  <form class="col-main card" data-form="ins" novalidate>
+    <div class="grid">${f('prenom','Prénom')}${f('nom','Nom')}</div>
+    ${f('email','E-mail universitaire','email','prenom.nom@etu.univ.fr')}${f('num','Numéro étudiant','text','22104578')}
+    <div class="grid"><label class="field"><span class="lbl">Formation *</span><select class="inp"><option>MIAGE</option></select></label><label class="field"><span class="lbl">Niveau *</span><select class="inp"><option>MIAGE M1</option><option>MIAGE M2</option></select></label></div>
+    <label style="display:flex;gap:10px;font-size:14px"><input type="checkbox" id="ins-ok"> J’accepte que mes données soient utilisées pour la gestion des stages.</label>
+    ${S.ins.err.ok?'<span class="err-txt">Cochez la case pour continuer.</span>':''}
+    <div><button class="btn pri" type="submit">Envoyer ma demande</button></div></form></div>`;
+};
+V['pub-login'] = () => `<div class="card" style="max-width:420px"><h1 style="font-size:22px">Se connecter</h1>
+  <label class="field"><span class="lbl">E-mail</span><input class="inp" type="email" autocomplete="email"></label>
+  <label class="field"><span class="lbl">Mot de passe</span><input class="inp" type="password" autocomplete="current-password"></label>
+  <button class="btn pri" type="button">Se connecter</button><p class="help">Pas encore de compte ? <a href="#pub-ins" data-route="pub-ins">Demander une inscription</a>. Le lien pour définir votre mot de passe vous est envoyé après l’acceptation de votre demande.</p></div>`;
+
+/* ---------- Étudiant ---------- */
+V['etu-camp'] = () => `<div class="head"><div><h1>${esc(CAMP.title)}</h1><p class="lead">${CAMP.niveau} · ${CAMP.periode}</p></div>${phaseTag()}</div>${steps()}
+  <div class="grid">${kpi(CAMP.sub,'Soumission des sujets')}${kpi(CAMP.launch,'Lancement de l’affectation')}${kpi(CAMP.final,'Publication des résultats')}</div>
+  <div class="note info">Votre compte est conservé d’une année sur l’autre : pour une nouvelle campagne, déposez simplement un nouveau sujet. Dernier niveau connu : <b>MIAGE M1</b> (sujet soumis en 2025/2026).</div>`;
+V['etu-sujet'] = () => {
+  const ro = S.phase >= 2; const s = S.sujet; const dis = ro ? 'disabled' : '';
+  const statut = s.nb===2 ? (s.submitted && s.confirmed2 ? 'Soumis' : 'Brouillon : en attente du binôme') : (s.submitted ? 'Soumis' : 'Brouillon');
+  const sous = subsOf(s.domaine).map(x=>`<option>${esc(x)}</option>`).join('');
+  return `<div class="head"><div><h1>Mon sujet de stage</h1><p class="lead">${esc(CAMP.title)}</p></div><div style="display:flex;gap:6px;flex-wrap:wrap">${tag(ro?'Figé':statut, ro?'t-info':(statut==='Soumis'?'t-ok':'t-warn'))}</div></div>
+  ${ro?'<div class="note info">La soumission est clôturée : votre sujet est figé et consultable uniquement.</div>':''}
+  ${!ro?`<details class="acc"><summary>Vous êtes le stagiaire 2 ? Rattachez-vous au sujet de votre binôme</summary><div class="row" style="margin-top:10px;align-items:flex-end"><label class="field" style="flex:0 1 220px"><span class="lbl">Numéro du sujet</span><input class="inp" id="code-binome" placeholder="Ex. : 7F3K9Q2A"></label><button class="btn" type="button" data-act="attach">Rattacher</button>${s.attached?`<span class="tag t-ok">${esc(s.attached)}</span>`:''}</div></details>`:''}
+  <div class="row"><div class="col-main">
+   <div class="card"><h2 class="h2">Le sujet</h2>
+    <label class="field"><span class="lbl">Titre *</span><input class="inp" value="Plateforme de paiement mobile" ${dis}></label>
+    <label class="field"><span class="lbl">Description *</span><textarea class="inp" rows="3" ${dis}>Conception et développement du backend de paiement (API, sécurité, tests de charge).</textarea></label>
+    <div class="grid"><label class="field"><span class="lbl">Type de stage *</span><select class="inp" ${dis}>${refL('types').map(t=>`<option ${t.includes('PFE')?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
+    <label class="field"><span class="lbl">Domaine *</span><select class="inp" data-act="domaine" ${dis}>${refL('domaines').map(d=>`<option ${d===s.domaine?'selected':''}>${esc(d)}</option>`).join('')}</select></label>
+    <label class="field"><span class="lbl">Sous-domaine</span><select class="inp" ${dis}><option value="">Aucun</option>${sous}</select></label></div></div>
+   <div class="card"><h2 class="h2">Entreprise d’accueil</h2>
+    <div class="grid"><label class="field"><span class="lbl">Nom *</span><input class="inp" value="PayLoop" ${dis}></label><label class="field"><span class="lbl">Secteur d’activité *</span><select class="inp" ${dis}>${refL('secteurs').map(x=>`<option ${x.startsWith('Banque')?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
+    <label class="field"><span class="lbl">E-mail *</span><input class="inp" value="contact@payloop.fr" ${dis}></label><label class="field"><span class="lbl">Téléphone *</span><input class="inp" value="01 84 00 00 00" ${dis}></label></div>
+    <details><summary class="small" style="cursor:pointer">Adresse de l’entreprise (facultative)</summary><div class="grid" style="margin-top:8px"><input class="inp" placeholder="Adresse" ${dis}><input class="inp" placeholder="Code postal" ${dis}><input class="inp" placeholder="Ville" ${dis}></div></details></div>
+   <div class="card"><h2 class="h2">Lieu et dates du stage</h2>
+    <div class="grid"><label class="field"><span class="lbl">Adresse *</span><input class="inp" value="12 rue de la Paix" ${dis}></label><label class="field"><span class="lbl">Code postal *</span><input class="inp" value="75002" ${dis}></label><label class="field"><span class="lbl">Ville *</span><input class="inp" value="Paris" ${dis}></label><label class="field"><span class="lbl">Pays *</span><select class="inp" ${dis}><option>France</option></select></label>
+    <label class="field"><span class="lbl">Début *</span><input class="inp" type="date" value="2027-03-01" ${dis}></label><label class="field"><span class="lbl">Fin *</span><input class="inp" type="date" value="2027-08-31" ${dis}></label></div></div>
+  </div><div class="col-side">
+   <div class="card"><h2 class="h2">Stagiaires</h2>
+    <div style="display:flex;gap:8px"><button class="pill k-S" type="button" role="radio" aria-checked="${s.nb===1}" data-act="nb" data-n="1" ${dis}>Seul</button><button class="pill k-S" type="button" role="radio" aria-checked="${s.nb===2}" data-act="nb" data-n="2" ${dis}>En binôme</button></div>
+    <div class="val" style="border-left-color:var(--primary)"><div style="flex:1"><b>Stagiaire 1</b><div class="small">Hugo Martin (vous) · ${s.submitted?'a soumis':'non soumis'}</div></div>${tag(s.submitted?'Confirmé':'À soumettre', s.submitted?'t-ok':'t-warn')}</div>
+    ${s.nb===2?`<p class="help">Communiquez ce numéro à votre binôme pour qu’il se rattache au sujet :</p><div class="code">7F3K9Q2A</div>
+    <div class="val" style="border-left-color:var(--inc-ink)"><div style="flex:1"><b>Stagiaire 2</b><div class="small">Léa Roux · ${s.confirmed2?'a confirmé':'rattachée, confirmation attendue'}</div></div>${tag(s.confirmed2?'Confirmé':'En attente', s.confirmed2?'t-ok':'t-warn')}</div>
+    ${!ro && !s.confirmed2 ? `<button class="btn sm" type="button" data-act="confirm2">Simuler la confirmation du binôme</button>`:''}`:''}
+    <p class="help">${s.nb===2?'Le sujet passe à « Soumis » quand les deux stagiaires ont confirmé.':'Le sujet passe à « Soumis » dès votre soumission.'}</p>
+    ${!ro?`<button class="btn pri" type="button" data-act="submit-sujet" ${s.submitted?'disabled':''}>${s.submitted?'Sujet soumis':'Soumettre mon sujet'}</button>`:''}</div></div></div>`;
+};
+V['etu-suivi'] = () => { const st = ['Brouillon','Soumis','Figé','En cours d’attribution','Validé']; const cur = S.phase>=6?4:(S.phase>=3?3:(S.phase>=2?2:(S.sujet.submitted&&(S.sujet.nb===1||S.sujet.confirmed2)?1:0)));
+  return `<h1>Suivi de mon dossier</h1><ol class="steps">${st.map((x,i)=>`<li class="${i<cur?'done':(i===cur?'now':'')}"><span class="n">${i}</span>${esc(x)}</li>`).join('')}</ol>
+  <div class="card"><h2 class="h2">Notifications</h2>${table(['Date','Message'],[`<tr><td>02/10/2026</td><td>Votre binôme Léa Roux s’est rattachée au sujet.</td></tr>`,`<tr><td>03/10/2026</td><td>Votre sujet est soumis.</td></tr>`,S.phase>=2?`<tr><td>31/10/2026</td><td>La soumission est clôturée : votre sujet est figé.</td></tr>`:''])}</div>`; };
+V['etu-tuteur'] = () => `<h1>Mon tuteur</h1><div class="card" style="max-width:520px"><div style="display:flex;gap:14px;align-items:center"><div class="avatar" style="width:52px;height:52px">SL</div><div><b style="font-size:18px">Sophie Laurent</b><div class="small">Enseignante · Département informatique</div></div></div><p class="help">sophie.laurent@univ.fr · Bureau B214</p></div>`;
+V['etu-aide'] = () => `<h1>Aide et contacts</h1><div class="grid"><div class="card"><h2 class="h2">Responsable de la campagne</h2><p class="help">Claire Dumont · claire.dumont@univ.fr</p></div><div class="card"><h2 class="h2">Référent de votre formation</h2><p class="help">Sophie Laurent · sophie.laurent@univ.fr</p></div></div>
+  <details class="acc"><summary>Mon binôme n’arrive pas à se rattacher au sujet</summary><p class="help">Vérifiez le numéro du sujet (8 caractères) et que votre binôme est inscrit dans la même formation.</p></details>`;
+
+/* ---------- Tuteur ---------- */
+const KCLS = { S:'var(--primary)', I:'var(--inc-ink)', N:'var(--err-ink)' };
+function critCard(c, P, editable){
+  const list = P.vals[c.code] || []; const indiff = P.indiff.includes(c.code); const ui = S.ui['tc:'+c.code] || {};
+  const txt = o => c.kind==='ZONE'?o[2]:o[1]; const cnt = o => c.kind==='ZONE'?o[3]:o[2];
+  const values = list.map((x,j) => { const o = c.opts.find(o=>o[0]===x.v);
+    const label = c.kind==='NUM' ? `Entre ${x.min} et ${x.max} mois` : (o?txt(o):x.v);
+    const pill = (k,l) => `<button class="pill k-${k}" type="button" role="radio" aria-checked="${x.k===k}" data-act="pk" data-c="${c.code}" data-j="${j}" data-k="${k}" ${editable?'':'disabled'}>${l}</button>`;
+    return `<div class="val" style="border-left-color:${KCLS[x.k]}"><div style="flex:1 1 200px;min-width:0"><b style="font-size:14px">${esc(label)}</b><div class="small">${c.kind==='NUM'?'Intervalle de durée':(o?cnt(o):0)+' sujet(s) dans le système'}</div></div>
+      <div role="radiogroup" aria-label="Choix pour ${esc(label)}" style="display:flex;gap:6px;flex-wrap:wrap">${pill('S','Souhaité')}${c.I?pill('I','Uniquement'):''}${c.N?pill('N','Exclu'):''}</div>
+      ${c.rank && x.k!=='N' ? `<label><span class="sr">Rang</span><select class="inp" style="height:32px;width:115px" data-act="rank" data-c="${c.code}" data-j="${j}" ${editable?'':'disabled'}>${['','1','2','3'].map(r=>`<option value="${r}" ${x.r===r?'selected':''}>${r?r+(r==='1'?'er':'e')+' choix':'Sans rang'}</option>`).join('')}</select></label>`:''}
+      ${editable?`<button class="ibtn" type="button" aria-label="Retirer" data-act="rm" data-c="${c.code}" data-j="${j}">✕</button>`:''}</div>`; }).join('');
+  const used = new Set(list.map(x=>x.v)); const lvl = ui.lvl || 'DEPARTEMENT';
+  const opts = c.opts.filter(o=>!used.has(o[0]) && (c.kind!=='ZONE'||o[1]===lvl));
+  const nI = list.filter(x=>x.k==='I').length;
+  const st = list.length ? (nI?['Restreint','t-inc']:['Renseigné','t-pri']) : (indiff?['Indifférent','']:['À traiter','t-warn']);
+  return `<section class="card" style="border-color:${list.length||indiff?'var(--border)':'#fdba74'}" aria-label="${esc(c.label)}">
+    <div class="head"><h2 class="h2">${esc(c.label)}</h2><div style="display:flex;gap:6px">${tag(c.w?'Poids '+c.w:'Filtre (poids 0)')}${tag(st[0],st[1])}</div></div>
+    ${values}
+    ${!list.length?`<label style="display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px dashed var(--border-strong);border-radius:8px;font-size:14px"><input type="checkbox" data-act="indiff" data-c="${c.code}" ${indiff?'checked':''} ${editable?'':'disabled'}> Je suis indifférent à ce critère pour cette campagne</label>`:''}
+    ${editable && c.kind!=='NUM'?`<div class="row" style="align-items:flex-end;gap:8px">${c.kind==='ZONE'?`<label class="field" style="flex:0 1 160px"><span class="lbl">Niveau</span><select class="inp" data-act="lvl" data-c="${c.code}">${[['PAYS','Pays'],['DEPARTEMENT','Département'],['CODE_POSTAL','Code postal']].map(([v,l])=>`<option value="${v}" ${lvl===v?'selected':''}>${l}</option>`).join('')}</select></label>`:''}
+      <label class="field" style="flex:1 1 240px"><span class="lbl">Ajouter une valeur</span><select class="inp" id="add-${c.code}">${opts.map(o=>`<option value="${esc(o[0])}">${esc(txt(o))} · ${cnt(o)} sujet(s)</option>`).join('')}</select></label>
+      <button class="btn" type="button" data-act="add" data-c="${c.code}" ${opts.length?'':'disabled'}>+ Ajouter</button></div>`:''}
+    ${editable && c.kind==='NUM'?`<div class="row" style="align-items:flex-end;gap:8px"><label class="field" style="width:120px"><span class="lbl">Min. (mois)</span><input class="inp" type="number" id="min-${c.code}" value="3"></label><label class="field" style="width:120px"><span class="lbl">Max. (mois)</span><input class="inp" type="number" id="max-${c.code}" value="6"></label><button class="btn" type="button" data-act="add" data-c="${c.code}">+ Ajouter l’intervalle</button></div>`:''}
+  </section>`;
+}
+V['tut-camp'] = () => {
+  const sel = S.tabs['tcamp'] ?? 0; const P = sel===0 ? S.pos : S.posS2;
+  const editable = P.on && S.phase < 3 + (sel===1?10:0) && !(sel===0 && S.phase>=3);
+  const camps = [[CAMP.title, PHASES[S.phase], S.pos.on?(S.phase>=3?'Figé':(S.pos.validated?'Validé':'Brouillon')):'Non positionné'],['Stage S2 2027 - MIAGE M1','Soumission ouverte',S.posS2.on?(S.posS2.validated?'Validé':'Brouillon'):'Non positionné']];
+  let body;
+  if (!P.on) body = `<div class="card" style="align-items:flex-start"><h2 class="h2">Vous n’êtes pas positionné sur cette campagne</h2><p class="help">Vous partez d’un formulaire vide : indiquez votre capacité, puis traitez chaque critère. Votre positionnement ne compte qu’une fois validé.</p><button class="btn pri" type="button" data-act="pos-start">Me positionner sur cette campagne</button></div>`;
+  else {
+    const answered = ACT_CAT().filter(c=>(P.vals[c.code]||[]).length||P.indiff.includes(c.code)).length; const capOk = P.cap>0;
+    const remaining = ACT_CAT().length + 1 - answered - (capOk?1:0);
+    body = `${!editable?'<div class="note">🔒 Positionnement figé depuis le lancement de l’affectation : consultation seule.</div>':''}
+    <div class="card"><div class="head"><h2 class="h2">Avancement</h2>${tag(!editable?'Figé':(P.validated?'Validé le '+P.validated:'Brouillon : non pris en compte'), !editable||P.validated?'t-ok':'t-warn')}</div>
+      <div class="bar"><div style="width:${Math.round(100*(answered+(capOk?1:0))/(ACT_CAT().length+1))}%"></div></div><p class="help">${answered} critère(s) sur ${ACT_CAT().length} traité(s), capacité ${capOk?'renseignée':'à renseigner'}.</p></div>
+    <div class="card"><h2 class="h2">Capacité et disponibilité *</h2><div class="grid">
+      <div class="field"><span class="lbl">Nombre maximal de sujets *</span><div style="display:flex;gap:8px;align-items:center"><button class="ibtn" type="button" aria-label="Diminuer" data-act="cap" data-d="-1" ${editable&&P.cap>1?'':'disabled'}>−</button><b style="min-width:28px;text-align:center;font-size:18px">${P.cap||'—'}</b><button class="ibtn" type="button" aria-label="Augmenter" data-act="cap" data-d="1" ${editable?'':'disabled'}>+</button></div></div>
+      <label class="field"><span class="lbl">Disponible du</span><input class="inp" type="date" value="2027-02-01" ${editable?'':'disabled'}></label><label class="field"><span class="lbl">au</span><input class="inp" type="date" value="2027-09-30" ${editable?'':'disabled'}></label></div></div>
+    <div class="note" style="display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px">${tag('Souhaité','t-pri')} bonus de score ${tag('Uniquement','t-inc')} seuls ces choix ${tag('Exclu','t-err')} sujet écarté ${tag('Indifférent')} à déclarer</div>
+    ${ACT_CAT().map(c=>critCard(c,P,editable)).join('')}
+    ${editable?`<div class="card sticky-bar" style="flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center"><button class="btn danger" type="button" data-act="pos-withdraw">Retirer mon positionnement</button><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="small">${remaining?remaining+' élément(s) à traiter':(P.validated?'Positionnement validé':'Tout est traité')}</span><button class="btn pri" type="button" data-act="pos-validate" ${remaining||P.validated?'disabled':''}>Valider mon positionnement</button></div></div>`:''}`;
+  }
+  return `<div class="head"><div><h1>Mes campagnes et préférences</h1><p class="lead">Vos préférences sont saisies pour chaque campagne ; il n’y a pas de préférences par défaut.</p></div></div>
+  <div class="row"><div class="col-side" style="max-width:300px">${camps.map((c,i)=>`<button class="camp-btn" type="button" aria-pressed="${i===sel}" data-act="tab" data-key="tcamp" data-i="${i}"><b style="font-size:14px">${esc(c[0])}</b><span style="display:flex;gap:6px;flex-wrap:wrap">${tag(c[1],'t-info')}${tag(c[2], c[2]==='Validé'||c[2]==='Figé'?'t-ok':(c[2]==='Brouillon'?'t-warn':''))}</span></button>`).join('')}</div>
+  <div class="col-main">${body}</div></div>`;
+};
+V['tut-aff'] = () => `<div class="head"><div><h1>Mes sujets affectés</h1><p class="lead">${esc(CAMP.title)}</p></div>${phaseTag()}</div>
+  ${S.phase===4?'<div class="note info">Vous pouvez contester une affectation jusqu’au 30/11. Sans retour, elle fait foi.</div>':''}
+  ${S.aff.map(a=>`<div class="card"><div class="head"><div><h2 class="h2">${esc(a.sujet)}</h2><p class="help">${esc(a.ent)} · ${esc(a.etu)} · correspond à votre ${esc(a.rang)}</p></div>${tag(a.statut, a.statut==='Contestée'?'t-warn':(a.statut==='Validée'?'t-ok':''))}</div>
+   ${S.phase===4 && a.statut==='Proposée' ? (a.contest ? `<div class="grid"><label class="field"><span class="lbl">Type de demande</span><select class="inp" id="dt-${a.id}"><option>Retrait du sujet</option><option>Préférence pour un autre sujet</option></select></label><label class="field"><span class="lbl">Sujet souhaité (si préférence)</span><select class="inp"><option>Data lake logistique</option><option>Chatbot service client</option></select></label></div><label class="field"><span class="lbl">Motif *</span><textarea class="inp" rows="2" id="dm-${a.id}"></textarea></label><div style="display:flex;gap:8px"><button class="btn" type="button" data-act="contest" data-id="${a.id}">Annuler</button><button class="btn pri" type="button" data-act="contest-send" data-id="${a.id}">Envoyer la demande</button></div>` : `<div><button class="btn sm" type="button" data-act="contest" data-id="${a.id}">Contester</button></div>`) : ''}</div>`).join('')}`;
+V['tut-dem'] = () => `<h1>Mes demandes</h1>${S.dem.length?table(['Sujet','Type','Motif','Statut'],S.dem.map(d=>`<tr><td>${esc(d.sujet)}</td><td>${esc(d.type)}</td><td>${esc(d.motif)}</td><td>${tag(d.statut,'t-warn')}</td></tr>`)):'<div class="card"><p class="help">Aucune demande. Utilisez « Contester » dans « Mes sujets affectés ».</p></div>'}`;
+
+/* ---------- Référent ---------- */
+V['ref-ins'] = () => { const L = S.insList; const d = L[S.insSel];
+  return `<div class="head"><div><h1>Demandes d’inscription</h1><p class="lead">Demandes des étudiants des formations dont vous êtes référent (MIAGE).</p></div></div>
+  ${L.length?`<div class="row"><div class="col-main">${table(['Étudiant','N° étudiant','Niveau demandé','Reçue le'],L.map((x,i)=>`<tr class="click ${i===S.insSel?'sel':''}" data-act="ins-sel" data-i="${i}"><td><b>${esc(x.nom)}</b><div class="small">${esc(x.email)}</div></td><td>${x.num}</td><td>${x.niv}</td><td>${x.date}</td></tr>`))}</div>
+  <div class="col-side"><div class="card"><h2 class="h2">${esc(d.nom)}</h2><p class="help">${esc(d.email)} · ${d.num} · ${d.niv}</p><div class="note info">À l’acceptation, le compte est créé (formation MIAGE, dernier niveau vide) et un e-mail permet de définir le mot de passe.</div>
+  <label class="field"><span class="lbl">Motif du refus</span><textarea class="inp${S.flash.motif?' err':''}" rows="2" id="motif"></textarea>${S.flash.motif?'<span class="err-txt">Indiquez un motif pour refuser.</span>':''}</label>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn danger" type="button" data-act="ins-ref">Refuser</button><button class="btn pri" type="button" data-act="ins-acc">Accepter</button></div></div></div></div>`:'<div class="card"><p class="help">Aucune demande en attente.</p></div>'}`; };
+V['ref-etu'] = () => `<h1>Étudiants de ma formation</h1>${table(['Étudiant','Formation','Dernier niveau connu','Sujet en cours'],[['Hugo Martin','MIAGE','MIAGE M1','Plateforme de paiement mobile (soumis)'],['Inès Garcia','MIAGE','MIAGE M2','Refonte du SI RH (soumis)'],['Chloé Mercier','MIAGE','—','Aucun sujet soumis']].map(r=>`<tr>${r.map((c,i)=>`<td>${i===2&&c==='—'?'<span class="small">— (aucun sujet soumis)</span>':esc(c)}</td>`).join('')}</tr>`))}`;
+V['ref-hist'] = () => `<h1>Historique des décisions</h1>${table(['Étudiant','Niveau','Décision','Date','Motif'],S.insHist.map(h=>`<tr><td>${esc(h.nom)}</td><td>${h.niv}</td><td>${tag(h.dec,h.dec==='Validée'?'t-ok':'t-err')}</td><td>${h.date}</td><td>${esc(h.motif)||'–'}</td></tr>`))}`;
+
+/* ---------- Responsable ---------- */
+V['pil-camp'] = () => `<div class="head"><div><h1>Mes campagnes de stage</h1><p class="lead">Seules les campagnes dont vous êtes responsable sont affichées.</p></div><button class="btn pri" type="button" data-act="toggle" data-k="newcamp">+ Nouvelle campagne</button></div>
+  ${S.ui.newcamp?`<div class="card"><h2 class="h2">Nouvelle campagne</h2><div class="grid"><label class="field"><span class="lbl">Titre *</span><input class="inp" placeholder="Stage PFE 2027/2028 - MIAGE M2"></label><label class="field"><span class="lbl">Niveau *</span><select class="inp"><option>MIAGE M2</option><option>MIAGE M1</option></select></label><label class="field"><span class="lbl">Période *</span><select class="inp"><option>PFE 2027/2028</option></select></label><label class="field"><span class="lbl">Ouverture soumission *</span><input class="inp" type="date"></label><label class="field"><span class="lbl">Clôture soumission *</span><input class="inp" type="date"></label><label class="field"><span class="lbl">Validation tuteurs</span><input class="inp" type="date"></label></div><div><button class="btn pri" type="button" data-act="toggle" data-k="newcamp">Créer la campagne</button></div></div>`:''}
+  ${steps()}
+  ${table(['Campagne','Niveau','Statut','Sujets','Tuteurs validés','Affectés'],[`<tr><td><b>${esc(CAMP.title)}</b><div class="small">${CAMP.periode}</div></td><td>${CAMP.niveau}</td><td>${phaseTag()}</td><td>42</td><td>14</td><td>${S.phase>=3?'42 / 42':'–'}</td></tr>`,`<tr><td><b>Stage S2 2027 - MIAGE M1</b><div class="small">S2 2027</div></td><td>MIAGE M1</td><td>${tag('Soumission ouverte','t-warn')}</td><td>18</td><td>9</td><td>–</td></tr>`,`<tr><td><b>Stage PFE 2025/2026 - MIAGE M2</b><div class="small">PFE 2025/2026</div></td><td>MIAGE M2</td><td>${tag('Validation finale','t-ok')}</td><td>39</td><td>13</td><td>39 / 39</td></tr>`])}`;
+V['pil-sujets'] = () => `<div class="head"><div><h1>Sujets de la campagne</h1><p class="lead">${esc(CAMP.title)}</p></div>${S.phase===1?'<button class="btn pri" type="button" data-act="phase" data-p="2">Clôturer la soumission</button>':phaseTag()}</div>
+  ${table(['N°','Sujet','Stagiaires','Type · domaine','Lieu','Statut'],[['7F3K9Q2A','Plateforme de paiement mobile','Hugo Martin, Léa Roux','PFE · Dév. › Backend','Paris 75','Soumis'],['K2P8W4LZ','Refonte du SI RH','Inès Garcia','PFE · SI','Nanterre 92','Soumis'],['Q9T3M1XB','Data lake logistique','Yanis Haddad','PFE · IA › Data Science','Lyon 69','Brouillon (binôme en attente)']].map(r=>`<tr><td><code>${r[0]}</code></td><td><b>${esc(r[1])}</b></td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${r[4]}</td><td>${tag(S.phase>=2&&r[5]==='Soumis'?'Figé':r[5], r[5]==='Soumis'?'t-ok':'t-warn')}</td></tr>`))}
+  ${S.phase>=2?'<p class="help">Les sujets restés en brouillon à la clôture sont exclus du calcul.</p>':''}`;
+V['pil-tuteurs'] = () => `<h1>Tuteurs positionnés</h1><p class="lead">Seuls les positionnements validés sont pris en compte par l’algorithme.</p>
+  ${table(['Tuteur','Capacité','Critères traités','État'],[['Karim Benali',2,'8 / 8','Validé'],['Sophie Laurent',1,'8 / 8','Validé'],['Claire Dumont',2,'8 / 8','Validé'],['Thomas Petit',3,'5 / 8','Brouillon']].map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${tag(S.phase>=3&&r[3]==='Validé'?'Figé':r[3], r[3]==='Validé'?'t-ok':'t-warn')}</td></tr>`))}`;
+V['pil-calcul'] = () => `<div class="head"><div><h1>Affectation et calcul</h1><p class="lead">${esc(CAMP.title)}</p></div>${S.phase===2?'<button class="btn pri" type="button" data-act="phase" data-p="3">Lancer le calcul</button>':phaseTag()}</div>
+  <div class="row"><div class="col-main"><div class="card"><h2 class="h2">Poids des critères pour cette campagne</h2><p class="help">Initialisés avec les poids par défaut du catalogue. Un poids à 0 garde le critère comme simple filtre (uniquement / exclu).</p>
+  ${table(['Critère','Poids'],ACT_CAT().map(c=>`<tr><td>${esc(c.label)}</td><td><input class="inp" style="width:90px;height:34px" type="number" min="0" value="${S.weights[c.code] ?? c.w}" data-act="weight" data-c="${c.code}" ${S.phase>2?'disabled':''}></td></tr>`))}
+  <p class="help">Total : <b>${ACT_CAT().reduce((a,c)=>a+Number(S.weights[c.code] ?? c.w),0)}</b> · règles fixes : capacité (jamais dépassée sans dérogation), disponibilité.</p></div></div>
+  <div class="col-side">${S.phase>=3?`<div class="card"><h2 class="h2">Dernier calcul</h2><div class="grid">${kpi('42 / 42','Sujets affectés')}${kpi('64 %','1ers choix')}${kpi('88 %','Choix 1 à 3')}${kpi('0','Dépassements')}</div><p class="help">Exécuté le 05/11/2026 à 09:12 · 3 tuteurs en brouillon ignorés.</p></div>`:'<div class="card"><p class="help">Aucun calcul lancé. Le lancement fige les positionnements validés.</p></div>'}</div></div>
+  ${S.phase>=3?table(['Sujet','Tuteur proposé','Rang satisfait','Score','Origine','Statut'],[['Plateforme de paiement mobile','Sophie Laurent','1er choix','92,5','Automatique','Proposée'],['Refonte du SI RH','Karim Benali','2e choix','71,0','Automatique',S.phase>=4?'Contestée':'Proposée'],['Data lake logistique','Claire Dumont','1er choix','77,0','Automatique','Proposée']].map(r=>`<tr><td><b>${esc(r[0])}</b></td><td><select class="inp" style="height:34px;width:170px"><option>${r[1]}</option></select></td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${tag(r[5],r[5]==='Contestée'?'t-warn':'')}</td></tr>`)):''}`;
+V['pil-demandes'] = () => { const d = S.demPil;
+  return `<h1>Demandes de modification</h1><div class="card"><div class="head"><h2 class="h2">Karim Benali · « Refonte du SI RH »</h2>${tag(d.statut, d.statut==='En attente'?'t-warn':(d.statut==='Acceptée'?'t-ok':'t-err'))}</div>
+  <p class="help">Préférence pour le sujet « Plateforme de paiement mobile ». Motif : collaboration antérieure avec l’entreprise.</p>
+  <h3 class="h2" style="font-size:14px">Solutions simulées</h3>
+  ${[['Échange direct','Sophie Laurent prend « Refonte du SI RH ». Score global +0,8 ; 1ers choix 64 % → 67 %.','Recommandée','t-ok'],['Réaffectation à Thomas Petit','Capacité dépassée de 1 sujet : motif obligatoire.','Dérogation','t-warn']].map((s,i)=>`<label class="val" style="border-left-color:${i===d.sol?'var(--primary)':'var(--border)'};cursor:pointer"><input type="radio" name="sol" data-act="sol" data-i="${i}" ${i===d.sol?'checked':''} ${d.statut!=='En attente'?'disabled':''}><div style="flex:1"><b>${s[0]}</b> ${tag(s[2],s[3])}<div class="small">${s[1]}</div></div></label>`).join('')}
+  ${d.statut==='En attente'?`<label class="field"><span class="lbl">Commentaire</span><textarea class="inp" rows="2"></textarea></label><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn danger" type="button" data-act="dem-dec" data-v="Refusée">Refuser</button><button class="btn pri" type="button" data-act="dem-dec" data-v="Acceptée">Accepter la solution</button></div>`:''}</div>`; };
+V['pil-final'] = () => { const ok = S.demPil.statut !== 'En attente'; const checks = [['Chaque sujet a un tuteur courant',true],['Aucune demande de modification en attente',ok],['Dérogations de capacité motivées',true]];
+  return `<h1>Validation finale</h1><div class="card">${checks.map(c=>`<div style="display:flex;gap:10px;align-items:center">${c[1]?'<span style="color:var(--ok-ink)">✓</span>':'<span style="color:var(--err-ink)">✕</span>'} ${esc(c[0])}</div>`).join('')}
+  ${S.phase>=6?'<div class="note ok">Résultats publiés : les étudiants voient leur tuteur.</div>':`<div><button class="btn pri" type="button" data-act="phase" data-p="6" ${checks.every(c=>c[1])?'':'disabled'}>Valider et publier les résultats</button></div>${!ok?'<p class="help">Traitez d’abord la demande de modification en attente.</p>':''}`}</div>`; };
+V['pil-pers'] = () => `<h1>Étudiants et enseignants</h1>${tabs('pers',['Enseignants','Étudiants'])}
+  ${tabOf('pers')===0?`<div class="row"><div class="col-main">${table(['Enseignant','Département','Rôles'],[['Karim Benali','Informatique','Tuteur'],['Sophie Laurent','Informatique','Tuteur, Référent'],['Claire Dumont','Gestion','Responsable, Tuteur']].map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2].split(', ').map(x=>tag(x,'t-info')).join(' ')}</td></tr>`))}</div>
+  <div class="col-side"><div class="card"><h2 class="h2">Importer des enseignants</h2><p class="help">Ajoutez une liste d’enseignants à partir d’un fichier CSV (nom, prénom, e-mail, département).</p><div><button class="btn pri" type="button" data-go="pil-import">Importer un fichier CSV</button></div></div></div></div>`
+  : table(['Étudiant','Formation','Dernier niveau','Sujet'],[['Hugo Martin','MIAGE','MIAGE M1','Plateforme de paiement mobile'],['Inès Garcia','MIAGE','MIAGE M2','Refonte du SI RH']].map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`))}`;
+function refList(key, label){
+  const L = REFS[key];
+  return `<div class="card"><div class="row" style="align-items:flex-end;gap:8px"><label class="field" style="flex:1 1 280px"><span class="lbl">Nouveau : ${esc(label.toLowerCase())}</span><input class="inp" id="ref-new-${key}" placeholder="Libellé"></label><button class="btn pri" type="button" data-act="ref-add" data-key="${key}">+ Ajouter</button></div>
+  <p class="help">Une valeur utilisée par des sujets ou des préférences ne peut pas être supprimée : désactivez-la pour qu’elle ne soit plus proposée.</p></div>
+  ${table([esc(label),'Utilisation','Statut','Actions'], L.map((x,i)=>`<tr><td><b>${esc(x.l)}</b></td><td>${x.n} sujet(s)</td><td>${tag(x.a?'Actif':'Inactif', x.a?'t-ok':'')}</td><td style="white-space:nowrap"><button class="btn sm" type="button" data-act="ref-toggle" data-key="${key}" data-i="${i}">${x.a?'Désactiver':'Réactiver'}</button> <button class="btn sm danger" type="button" data-act="ref-del" data-key="${key}" data-i="${i}" ${x.n?'disabled title="Valeur utilisée : désactivez-la"':''}>Supprimer</button></td></tr>`))}`;
+}
+function refDomaines(){
+  return `<div class="card"><div class="row" style="align-items:flex-end;gap:8px"><label class="field" style="flex:1 1 280px"><span class="lbl">Nouveau domaine</span><input class="inp" id="ref-new-domaine" placeholder="Ex. : Réalité virtuelle"></label><button class="btn pri" type="button" data-act="dom-add">+ Ajouter le domaine</button></div><p class="help">Deux niveaux au maximum : un domaine et ses sous-domaines. Le sous-domaine d’un sujet est facultatif.</p></div>
+  ${REFS.domaines.map((d,i)=>`<div class="card"><div class="head"><div><h2 class="h2">${esc(d.l)}</h2><span class="small">${d.n} sujet(s) · ${d.subs.length} sous-domaine(s)</span></div><div style="display:flex;gap:6px;align-items:center">${tag(d.a?'Actif':'Inactif', d.a?'t-ok':'')}<button class="btn sm" type="button" data-act="dom-toggle" data-i="${i}">${d.a?'Désactiver':'Réactiver'}</button></div></div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">${d.subs.map((x,j)=>`<span class="tag ${x.a?'t-pri':''}" style="height:30px;gap:6px">${esc(x.l)} · ${x.n}<button class="ibtn" style="width:22px;height:22px;border:0;background:transparent" type="button" aria-label="${x.a?'Désactiver':'Réactiver'} ${esc(x.l)}" data-act="sub-toggle" data-i="${i}" data-j="${j}">${x.a?'✕':'↺'}</button></span>`).join('')}</div>
+    <div class="row" style="align-items:flex-end;gap:8px"><label class="field" style="flex:1 1 240px"><span class="sr">Nouveau sous-domaine</span><input class="inp" id="ref-new-sub-${i}" placeholder="Nouveau sous-domaine"></label><button class="btn sm" type="button" data-act="sub-add" data-i="${i}">+ Sous-domaine</button></div></div>`).join('')}`;
+}
+function refPeriodes(){
+  return `<div class="card"><div class="grid" style="align-items:end"><label class="field"><span class="lbl">Libellé</span><input class="inp" id="per-l" placeholder="PFE 2028/2029"></label><label class="field"><span class="lbl">Début</span><input class="inp" type="date" id="per-d"></label><label class="field"><span class="lbl">Fin</span><input class="inp" type="date" id="per-f"></label><div><button class="btn pri" type="button" data-act="per-add">+ Ajouter la période</button></div></div></div>
+  ${table(['Période académique','Début','Fin','Campagnes'], REFS.periodes.map(x=>`<tr><td><b>${esc(x.l)}</b></td><td>${x.d.split('-').reverse().join('/')}</td><td>${x.f.split('-').reverse().join('/')}</td><td>${x.n}</td></tr>`))}`;
+}
+function critPreview(c){
+  const pill = (k,l,on) => `<button class="pill k-${k}" type="button" role="radio" aria-checked="${on}" tabindex="-1">${l}</button>`;
+  const v = c.kind==='NUM' ? 'Entre 4 et 6 mois' : (c.kind==='ZONE' ? 'Département 75' : ((c.opts[0]||[])[1] || 'Valeur'));
+  return `<section class="card" style="background:var(--bg)" aria-label="Aperçu côté tuteur"><div class="head"><b>${esc(c.label)}</b><div style="display:flex;gap:6px">${tag(c.w?'Poids '+c.w:'Filtre (poids 0)')}</div></div>
+    <div class="val" style="border-left-color:var(--primary)"><div style="flex:1 1 160px"><b style="font-size:14px">${esc(v)}</b><div class="small">Valeur proposée à partir des données du système</div></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">${pill('S','Souhaité',true)}${c.I?pill('I','Uniquement',false):''}${c.N?pill('N','Exclu',false):''}</div>
+    ${c.rank?`<select class="inp" style="height:32px;width:115px" tabindex="-1"><option>1er choix</option></select>`:''}</div>
+    <label style="display:flex;gap:10px;font-size:13px;color:var(--text-2)"><input type="checkbox" tabindex="-1"> Je suis indifférent à ce critère pour cette campagne</label></section>`;
+}
+function refCriteres(){
+  const sel = Math.min(S.critSel ?? 0, CAT.length-1); const c = CAT[sel];
+  const act = ACT_CAT(); const tot = act.reduce((a,x)=>a+Number(x.w),0) || 1;
+  const vals = c.kind==='NUM' ? [] : c.opts.slice(0,6);
+  const opt = (list, cur) => list.map(([v,l])=>`<option value="${v}" ${v===cur?'selected':''}>${esc(l)}</option>`).join('');
+  const chk = (f, l, help) => `<label style="display:flex;gap:10px;align-items:flex-start;font-size:14px"><input type="checkbox" data-act="crit-b" data-f="${f}" ${c[f]?'checked':''} style="margin-top:3px"><span><b>${l}</b><br><span class="small">${help}</span></span></label>`;
+  const yes = '<span style="color:var(--ok-ink);font-weight:700">✓</span>', no = '<span class="small">–</span>';
+  const srcL = { SUJET:'Sujet', CAMPAGNE:'Campagne', ETUDIANT:'Étudiant' };
+  const compL = { EGAL:'Égalité', HIERARCHIE:'Hiérarchie', ZONE:'Zone', INTERVALLE:'Intervalle', TEXTE_NORMALISE:'Égalité (texte normalisé)' };
+  return `<div class="head"><p class="help" style="max-width:80ch">Cliquez sur un critère pour le paramétrer. Le poids par défaut est repris dans les règles d’affectation de chaque nouvelle campagne.</p><button class="btn pri" type="button" data-act="crit-new">+ Nouveau critère</button></div>
+  <div class="tw"><table style="min-width:860px"><thead><tr><th scope="col">Critère</th><th scope="col">Source</th><th scope="col">Comparaison</th><th scope="col" class="c">Uniquement</th><th scope="col" class="c">Exclu</th><th scope="col" class="c">Rang</th><th scope="col">Poids par défaut</th><th scope="col">Statut</th></tr></thead><tbody>
+  ${CAT.map((x,i)=>`<tr class="click ${i===sel?'sel':''}" data-act="crit-sel" data-i="${i}"><td><b>${esc(x.label)}</b><div class="small">${esc(x.code)}</div></td><td>${srcL[x.src]||x.src}</td><td>${compL[x.comp]||x.comp}</td><td class="c">${x.I?yes:no}</td><td class="c">${x.N?yes:no}</td><td class="c">${x.rank?yes:no}</td><td>${x.w}</td><td>${tag(x.active?'Actif':'Inactif', x.active?'t-ok':'')}</td></tr>`).join('')}
+  </tbody></table></div>
+  <div class="row"><div class="col-main" style="flex:1 1 480px">
+    <div class="card"><div class="head"><h2 class="h2">Paramétrage du critère</h2>${tag(c.code)}</div>
+      <label class="field"><span class="lbl">Libellé affiché au tuteur</span><input class="inp" data-act="crit-f" data-f="label" value="${esc(c.label)}"></label>
+      <div class="grid"><label class="field"><span class="lbl">Source</span><select class="inp" data-act="crit-f" data-f="src">${opt([['SUJET','Sujet de stage'],['CAMPAGNE','Campagne'],['ETUDIANT','Étudiant']], c.src)}</select></label>
+      <label class="field"><span class="lbl">Type de valeur</span><select class="inp" data-act="crit-f" data-f="kind">${opt(KINDS, c.kind)}</select></label></div>
+      <label class="field"><span class="lbl">Valeur comparée</span><select class="inp" data-act="crit-f" data-f="field">${FIELDS.map(f=>`<option ${f===c.field?'selected':''}>${esc(f)}</option>`).join('')}</select></label>
+      <div class="grid">${c.kind==='REF'?`<label class="field"><span class="lbl">Référentiel</span><select class="inp" data-act="crit-f" data-f="refTable">${opt(REF_TABLES, c.refTable)}</select></label>`:''}
+      <label class="field"><span class="lbl">Mode de comparaison</span><select class="inp" data-act="crit-f" data-f="comp">${opt(COMPS, c.comp)}</select></label></div>
+      <fieldset style="border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:10px"><legend class="lbl" style="margin-bottom:6px">Choix autorisés au tuteur</legend>
+        <label style="display:flex;gap:10px;font-size:14px"><input type="checkbox" checked disabled> <b>Souhaité</b> <span class="small">(toujours disponible)</span></label>
+        ${chk('I','Uniquement','Restreindre l’affectation à une liste de valeurs.')}
+        ${chk('N','Exclu','Écarter les sujets ayant cette valeur.')}
+        ${chk('rank','Classement par rang (optionnel)','Le tuteur peut classer ses valeurs en 1er, 2e et 3e choix.')}
+      </fieldset>
+      ${c.rank?`<div class="note" style="display:flex;flex-direction:column;gap:6px"><span class="lbl">Coefficients appliqués au poids</span><div class="grid" style="grid-template-columns:repeat(4,1fr)">${COEF.map(([l,v])=>`<div style="text-align:center"><b style="font-size:16px">${v} %</b><div class="small">${l}</div></div>`).join('')}</div><span class="small">Communs à tous les critères classés ; sans rang activé, toute valeur souhaitée compte à 100 %.</span></div>`:''}
+      <div class="grid"><label class="field"><span class="lbl">Poids par défaut</span><div style="display:flex;gap:10px;align-items:center"><input type="range" min="0" max="50" step="1" value="${c.w}" data-act="crit-f" data-f="w" style="flex:1" aria-label="Poids par défaut"><input class="inp" type="number" min="0" max="100" value="${c.w}" data-act="crit-f" data-f="w" style="width:80px"></div><span class="small">${c.active?Math.round(100*c.w/tot)+' % du total des critères actifs · ':''}0 = simple filtre</span></label>
+      <label class="field"><span class="lbl">Nombre maximal de choix</span><input class="inp" type="number" min="1" placeholder="Illimité" value="${esc(c.max)}" data-act="crit-f" data-f="max"></label></div>
+      <label style="display:flex;gap:10px;font-size:14px"><input type="checkbox" data-act="crit-b" data-f="active" ${c.active?'checked':''}> <b>Critère actif</b> <span class="small">(affiché aux tuteurs lors du positionnement)</span></label>
+      ${c.code.startsWith('NOUVEAU')?'<div class="note warn">Un critère fondé sur une nouvelle donnée nécessite d’ajouter sa valeur dans la vue v_sujet_critere (développement).</div>':''}
+    </div>
+  </div><div class="col-side" style="flex:1 1 380px;max-width:520px">
+    <h3 class="h2" style="font-size:14px">Aperçu dans le formulaire du tuteur</h3>${critPreview(c)}
+    ${vals.length?`<div class="card"><h2 class="h2">Valeurs proposées</h2><p class="help">Issues des référentiels et des sujets déjà saisis.</p>${vals.map(o=>`<div style="display:flex;justify-content:space-between;font-size:13px;border-bottom:1px solid var(--border);padding:4px 0"><span>${esc(c.kind==='ZONE'?o[2]:o[1])}</span><span class="small">${c.kind==='ZONE'?o[3]:o[2]} sujet(s)</span></div>`).join('')}</div>`:''}
+    <div class="card"><h2 class="h2">Répartition des poids par défaut</h2><p class="help">Critères actifs ; total ${act.reduce((a,x)=>a+Number(x.w),0)}.</p>
+    ${act.map(x=>`<div><div style="display:flex;justify-content:space-between;font-size:13px"><span>${esc(x.label)}</span><span>${x.w} · ${Math.round(100*x.w/tot)} %</span></div><div class="bar"><div style="width:${Math.round(100*x.w/tot)}%"></div></div></div>`).join('')}</div>
+  </div></div>`;
+}
+V['pil-ref'] = () => { const t = tabOf('ref');
+  const body = [ () => refList('secteurs','Secteur d’activité'), () => refList('types','Type de stage'), refDomaines, refPeriodes, refCriteres ][t]();
+  return `<div class="head"><div><h1>Référentiels</h1><p class="lead">Valeurs proposées dans les formulaires des étudiants et des tuteurs, et paramétrage des critères de préférence.</p></div></div>${tabs('ref',['Secteurs d’activité','Types de stage','Domaines et sous-domaines','Périodes académiques','Critères de préférence'])}${body}`; };
+
+/* ---------- Import des enseignants ---------- */
+const IMP_ROWS = [[2,'Benali','Karim','karim.benali@univ.fr','Informatique','exist'],[3,'Nguyen','Lina','lina.nguyen@univ.fr','Informatique','ok'],[4,'Moreau','Paul','paul.moreau@univ.fr','Gestion','ok'],[5,'Haddad','Sami','sami.haddad@univ.fr','Informatique','ok'],[17,'Roy','Anne','anne.roy@univ','Mathématiques','err'],[22,'Nguyen','Lina','lina.nguyen@univ.fr','Informatique','dup'],[26,'Fabre','Lucie','lucie.fabre@univ.fr','Gestion','ok']];
+const IMP_ST = { ok:['À créer','t-ok'], exist:['Déjà existant','t-info'], err:['E-mail invalide','t-err'], dup:['En double dans le fichier','t-warn'] };
+V['pil-import'] = () => { const st = S.imp.step; const o = S.imp.opts;
+  const steps = ['Fichier','Correspondance des colonnes','Vérification','Résultat'];
+  const head = `<div class="head"><div><h1>Import des enseignants</h1><p class="lead">Ajout d’enseignants à partir d’un fichier CSV. Les préférences ne sont pas importées : chaque tuteur se positionne lui-même sur les campagnes.</p></div></div>
+    <ol class="steps">${steps.map((x,i)=>`<li class="${i+1<st?'done':(i+1===st?'now':'')}"><span class="n">${i+1}</span>${x}</li>`).join('')}</ol>`;
+  const nav = (back, next, label, dis='') => `<div style="display:flex;gap:8px;justify-content:space-between">${back?`<button class="btn" type="button" data-act="imp-step" data-s="${st-1}">Retour</button>`:'<span></span>'}${next?`<button class="btn pri" type="button" data-act="imp-step" data-s="${st+1}" ${dis}>${label}</button>`:''}</div>`;
+  if (st===1) return head + `<div class="row"><div class="col-main"><div class="card">
+    <label class="note" style="border:2px dashed var(--border-strong);text-align:center;cursor:pointer;padding:28px;display:flex;flex-direction:column;gap:6px;align-items:center"><b>Déposer un fichier CSV ou parcourir</b><span class="small">CSV, 2 Mo maximum</span><input type="file" accept=".csv" class="sr" data-act="imp-file"></label>
+    ${S.imp.file?`<div class="val" style="border-left-color:var(--ok-ink)"><div style="flex:1"><b>enseignants_2026.csv</b><div class="small">28 lignes · 5 colonnes détectées</div></div>${tag('Chargé','t-ok')}</div>`:''}
+    <div class="grid"><label class="field"><span class="lbl">Séparateur</span><select class="inp"><option>Point-virgule (;)</option><option>Virgule (,)</option><option>Tabulation</option></select></label><label class="field"><span class="lbl">Encodage</span><select class="inp"><option>UTF-8</option><option>Windows-1252</option></select></label></div>
+    <label style="display:flex;gap:10px;font-size:14px"><input type="checkbox" checked> La première ligne contient les noms des colonnes</label>
+    ${nav(false,true,'Continuer', S.imp.file?'':'disabled')}</div></div>
+    <div class="col-side"><div class="card"><h2 class="h2">Format attendu</h2><p class="help">Une ligne par enseignant. Colonnes obligatoires : nom, prénom, e-mail. Colonnes facultatives : département, bureau.</p><pre style="margin:0;font-size:12px;background:var(--surface-2);padding:10px;border-radius:8px;overflow-x:auto">nom;prenom;email;departement
+Nguyen;Lina;lina.nguyen@univ.fr;Informatique</pre><div><button class="btn sm" type="button">Télécharger le modèle CSV</button></div>${!S.imp.file?'<div><button class="btn sm" type="button" data-act="imp-demo">Utiliser un fichier d’exemple</button></div>':''}</div></div></div>`;
+  if (st===2) { const fields=[['Nom *','nom'],['Prénom *','prenom'],['E-mail *','email'],['Département','departement'],['Bureau','— Ignorer —']];
+    return head + `<div class="card"><h2 class="h2">Correspondance des colonnes</h2><p class="help">Les colonnes du fichier ont été associées automatiquement d’après leur nom ; corrigez si besoin.</p>
+    ${table(['Champ de l’application','Colonne du fichier','Exemple (ligne 2)'], fields.map(([f,c],i)=>`<tr><td><b>${f}</b></td><td><select class="inp" style="height:34px;max-width:220px">${['nom','prenom','email','departement','— Ignorer —'].map(x=>`<option ${x===c?'selected':''}>${x}</option>`).join('')}</select></td><td class="small">${['Benali','Karim','karim.benali@univ.fr','Informatique','—'][i]}</td></tr>`))}
+    ${nav(true,true,'Vérifier les lignes')}</div>`; }
+  if (st===3) { const nOk=24, nEx=3, nErr=1;
+    return head + `<div class="grid">${kpi(nOk,'Enseignants à créer')}${kpi(nEx,'Déjà existants', o.update?'seront mis à jour':'seront ignorés')}${kpi(nErr+1,'Lignes rejetées','1 e-mail invalide · 1 doublon')}</div>
+    <div class="card"><h2 class="h2">Options</h2>
+      <label style="display:flex;gap:10px;font-size:14px"><input type="checkbox" data-act="imp-opt" data-o="tuteur" ${o.tuteur?'checked':''}> Attribuer le rôle <b>Enseignant tuteur</b> aux enseignants créés</label>
+      <label style="display:flex;gap:10px;font-size:14px"><input type="checkbox" data-act="imp-opt" data-o="invite" ${o.invite?'checked':''}> Envoyer l’e-mail d’invitation pour définir le mot de passe</label>
+      <label style="display:flex;gap:10px;font-size:14px"><input type="checkbox" data-act="imp-opt" data-o="update" ${o.update?'checked':''}> Mettre à jour le département des enseignants déjà existants</label></div>
+    ${table(['Ligne','Nom','Prénom','E-mail','Département','Statut'], IMP_ROWS.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="small">${r[3]}</td><td>${r[4]}</td><td>${tag(r[5]==='exist'&&o.update?'À mettre à jour':IMP_ST[r[5]][0], IMP_ST[r[5]][1])}</td></tr>`))}
+    <p class="help">Extrait de 7 lignes sur 28. Les lignes rejetées ne sont pas importées et peuvent être téléchargées pour correction.</p>
+    ${nav(true,true,'Importer '+nOk+' enseignants')}`; }
+  return head + `<div class="note ok">Import terminé le 11/12/2026 : 24 enseignants créés${o.tuteur?' avec le rôle Enseignant tuteur':''}${o.invite?', invitations envoyées':''}.</div>
+    <div class="grid">${kpi(24,'Créés')}${kpi(o.update?3:0,'Mis à jour')}${kpi(o.update?0:3,'Ignorés (déjà existants)')}${kpi(2,'Rejetés')}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button">Télécharger les lignes rejetées</button><button class="btn" type="button" data-go="pil-pers">Voir les enseignants</button><button class="btn pri" type="button" data-act="imp-reset">Nouvel import</button></div>
+    <div class="card"><h2 class="h2">Historique des imports</h2>${table(['Date','Fichier','Auteur','Créés','Mis à jour','Rejetés'],[`<tr><td>11/12/2026</td><td>enseignants_2026.csv</td><td>Claire Dumont</td><td>24</td><td>${o.update?3:0}</td><td>2</td></tr>`,`<tr><td>02/09/2025</td><td>enseignants_2025.csv</td><td>Julien Morel</td><td>31</td><td>0</td><td>1</td></tr>`])}</div>`;
+};
+V['adm-import'] = V['pil-import'];
+V['pil-bilan'] = () => { const load = [['Karim Benali',2,2],['Sophie Laurent',1,1],['Claire Dumont',1,2],['Thomas Petit',0,3]];
+  return `<h1>Bilans et indicateurs</h1><div class="grid">${kpi(S.phase>=3?'100 %':'–','Taux d’affectation')}${kpi(S.phase>=3?'64 %':'–','1ers choix satisfaits')}${kpi('14','Tuteurs validés')}${kpi('0','Dérogations')}</div>
+  <div class="card"><h2 class="h2">Charge par tuteur</h2>${load.map(l=>`<div><div style="display:flex;justify-content:space-between;font-size:13px"><span>${l[0]}</span><span>${S.phase>=3?l[1]:0} / ${l[2]}</span></div><div class="bar"><div style="width:${S.phase>=3?Math.round(100*l[1]/l[2]):0}%"></div></div></div>`).join('')}<div><button class="btn sm" type="button">Exporter (CSV)</button></div></div>`; };
+
+/* ---------- Administration ---------- */
+const USERS = [['Claire','Dumont','claire.dumont@univ.fr',['RESPONSABLE_STAGE','TUTEUR'],true],['Karim','Benali','karim.benali@univ.fr',['TUTEUR'],true],['Sophie','Laurent','sophie.laurent@univ.fr',['TUTEUR','REFERENT_FORMATION'],true],['Julien','Morel','julien.morel@univ.fr',['ADMIN'],true],['Hugo','Martin','hugo.martin@etu.univ.fr',['ETUDIANT'],true],['Thomas','Petit','thomas.petit@univ.fr',['TUTEUR'],false]];
+V['adm-users'] = () => { const u = USERS[S.userSel];
+  return `<div class="head"><div><h1>Utilisateurs et rôles</h1><p class="lead">Comptes et habilitations de la plate-forme.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-go="adm-import">Importer des enseignants (CSV)</button><button class="btn pri" type="button">+ Nouvel utilisateur</button></div></div>
+  <div class="row"><div class="col-main">${table(['Nom','E-mail','Rôles','Statut'],USERS.map((x,i)=>`<tr class="click ${i===S.userSel?'sel':''}" data-act="user-sel" data-i="${i}"><td><b>${x[0]} ${x[1]}</b></td><td class="small">${x[2]}</td><td>${x[3].map(r=>tag(roleOf(r).label,'t-info')).join(' ')}</td><td>${tag(x[4]?'Actif':'Inactif',x[4]?'t-ok':'')}</td></tr>`))}</div>
+  <div class="col-side"><div class="card"><h2 class="h2">${u[0]} ${u[1]}</h2><span class="small">${u[2]}</span><fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px"><legend class="lbl" style="margin-bottom:6px">Rôles</legend>${ROLES.filter(r=>r.code!=='VISITEUR').map(r=>`<label style="display:flex;gap:10px;font-size:14px"><input type="checkbox" ${u[3].includes(r.code)?'checked':''}> ${r.label}</label>`).join('')}</fieldset>
+  ${u[3].includes('REFERENT_FORMATION')?'<div class="field"><span class="lbl">Référent de</span><div>'+tag('MIAGE','t-pri')+' <span class="small">depuis le 01/09/2026</span></div></div>':''}
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" type="button">Annuler</button><button class="btn pri" type="button">Enregistrer</button></div></div></div></div>`; };
+V['adm-form'] = () => `<h1>Formations et référents</h1>${table(['Formation','Niveaux','Référents','Depuis'],[`<tr><td><b>MIAGE</b></td><td>${tag('MIAGE M1')} ${tag('MIAGE M2')}</td><td>${tag('Sophie Laurent','t-pri')}</td><td>01/09/2026</td></tr>`])}`;
+V['adm-audit'] = () => `<h1>Journal d’audit</h1>${table(['Date','Utilisateur','Action','Entité'],[['05/11/2026 09:12','Claire Dumont','INSERT','execution_affectation #12'],['03/11/2026 16:40','Karim Benali','UPDATE','jeu_preferences_tuteur #31'],['18/11/2026 10:05','Sophie Laurent','UPDATE','demande_inscription #88']].map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`))}`;
+V['adm-param'] = () => `<h1>Paramètres</h1><div class="grid"><div class="card"><h2 class="h2">Modèles d’e-mails</h2><p class="help">Acceptation d’inscription, refus, binôme rattaché, sujet soumis, résultats publiés.</p></div><div class="card"><h2 class="h2">Sécurité</h2><p class="help">Durée de session, politique de mot de passe (Supabase Auth).</p></div></div>`;
+V['mon-compte'] = () => `<h1>Mon compte</h1><div class="card" style="max-width:520px"><div class="grid"><label class="field"><span class="lbl">Prénom</span><input class="inp" value="Claire"></label><label class="field"><span class="lbl">Nom</span><input class="inp" value="Dumont"></label></div><label class="field"><span class="lbl">Téléphone</span><input class="inp"></label><button class="btn" type="button">Changer mon mot de passe</button></div>`;
+
+/* ======================= Menu et navigation ======================= */
+function renderSim(){
+  document.getElementById('roles').innerHTML = ROLES.map(r => `<label class="chip"><input type="checkbox" value="${r.code}" ${S.roles.has(r.code)?'checked':''}><span class="role-dot" style="background:${r.color}"></span>${r.label}</label>`).join('');
+  document.getElementById('phase').innerHTML = PHASES.map((p,i)=>`<option value="${i}" ${i===S.phase?'selected':''}>${i+1}. ${p}</option>`).join('');
+}
+function link(i, top){
+  const lk = locked(i); const cur = S.route === i.id ? ' aria-current="page"' : '';
+  const dyn = { 'ref-ins': S.insList.length, 'pil-demandes': S.demPil.statut==='En attente' ? 1 : 0, 'tut-aff': S.aff.filter(a=>a.statut==='Proposée').length };
+  const badge = i.id in dyn ? dyn[i.id] : i.badge;
+  const extra = lk ? `<span class="lock">Phase ${i.minPhase+1}</span>` : (badge ? `<span class="badge">${badge}</span>` : '');
+  if (lk) return `<span class="item${top?' top':''}" aria-disabled="true" title="Disponible à partir de la phase « ${PHASES[i.minPhase]} »">${svg(i.icon)}${esc(i.label)}${extra}</span>`;
+  return `<a class="item${top?' top':''}" href="#${i.id}" data-route="${i.id}"${cur}>${svg(i.icon)}${esc(i.label)}${extra}</a>`;
+}
+function renderMenu(){
+  const parts = [];
+  for (const e of MENU){
+    if (!e.group){ parts.push(`<ul><li>${link(e,true)}</li></ul>`); continue; }
+    if (!allowed(e.roles)) continue;
+    const r = roleOf(e.roles[0]); const open = !S.closed.has(e.group); const gid = 'g-' + e.group.replace(/\W+/g,'-');
+    parts.push(`<div class="group" aria-expanded="${open}"><button class="group-btn" type="button" data-group="${e.group}" aria-expanded="${open}" aria-controls="${gid}"><span class="role-dot" style="background:${r.color}"></span>${e.group}<svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="items" id="${gid}">${e.items.map(i=>`<li>${link(i,false)}</li>`).join('')}</ul></div>`);
+  }
+  if (!S.roles.size) parts.push('<p class="small" style="padding:12px">Cochez au moins un rôle.</p>');
+  document.getElementById('menu').innerHTML = parts.join('');
+}
+function renderView(){
+  const { item, group } = findItem(S.route);
+  document.getElementById('crumb').innerHTML = group ? `${esc(group.group)} / <b>${esc(item.label)}</b>` : `<b>${esc(item.label)}</b>`;
+  let html = (V[item.id] || (() => `<h1>${esc(item.label)}</h1><p class="lead">${esc(item.desc)}</p>`))();
+  if (item.rules) html += `<details class="acc"><summary>Règles d’accès de cet écran</summary><ul class="rules" style="margin-top:8px">${item.rules.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></details>`;
+  document.getElementById('view').innerHTML = html;
+  const held = ROLES.filter(r=>S.roles.has(r.code));
+  document.getElementById('avatar').textContent = held.length ? held[0].initials : '?';
+  document.getElementById('who').textContent = held.length ? held.map(r=>r.label).join(' · ') : 'Aucun rôle';
+}
+function render(){ renderMenu(); renderView(); }
+function go(id){
+  if (!visibleRoute(id)) id = 'accueil';
+  S.route = id; S.flash = {};
+  if (location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id);
+  render(); closeDrawer(); window.scrollTo(0,0);
+}
+function closeDrawer(){ document.getElementById('app').classList.remove('open'); document.getElementById('burger').setAttribute('aria-expanded','false'); }
+
+/* ======================= Actions ======================= */
+const posOf = () => (S.tabs['tcamp'] ?? 0) === 0 ? S.pos : S.posS2;
+const touch = P => { P.validated = ''; };
+const ACT = {
+  tab: el => { S.tabs[el.dataset.key] = +el.dataset.i; renderView(); },
+  toggle: el => { S.ui[el.dataset.k] = !S.ui[el.dataset.k]; renderView(); },
+  phase: el => { S.phase = +el.dataset.p; renderSim(); render(); },
+  'ins-reset': () => { S.ins = { sent:false, err:{} }; renderView(); },
+  nb: el => { S.sujet.nb = +el.dataset.n; S.sujet.submitted = false; S.sujet.confirmed2 = false; renderView(); },
+  'submit-sujet': () => { S.sujet.submitted = true; renderView(); },
+  confirm2: () => { S.sujet.confirmed2 = true; renderView(); },
+  attach: () => { const v = (document.getElementById('code-binome').value||'').trim().toUpperCase(); S.sujet.attached = v.length===8 ? 'Rattaché au sujet '+v+' : confirmez-le pour le soumettre' : 'Numéro invalide (8 caractères)'; renderView(); },
+  'pos-start': () => { const P = posOf(); Object.assign(P, { on:true, cap:0, validated:'', indiff:[], vals:{} }); renderView(); },
+  'pos-withdraw': () => { const P = posOf(); Object.assign(P, { on:false, cap:0, validated:'', indiff:[], vals:{} }); renderView(); },
+  'pos-validate': () => { posOf().validated = '11/12/2026'; renderView(); },
+  cap: el => { const P = posOf(); P.cap = Math.max(1, (P.cap||0) + (+el.dataset.d)); touch(P); renderView(); },
+  pk: el => { const P = posOf(); const x = P.vals[el.dataset.c][+el.dataset.j]; x.k = el.dataset.k; if (x.k==='N') x.r=''; touch(P); renderView(); },
+  rm: el => { const P = posOf(); P.vals[el.dataset.c].splice(+el.dataset.j,1); touch(P); renderView(); },
+  add: el => { const P = posOf(); const c = el.dataset.c; const cat = CAT.find(k=>k.code===c); P.vals[c] = P.vals[c] || [];
+    if (cat.kind==='NUM'){ const mn=+document.getElementById('min-'+c).value, mx=+document.getElementById('max-'+c).value; if(!(mn>0&&mx>=mn)) return; P.vals[c].push({v:mn+'-'+mx,k:'I',r:'',min:mn,max:mx}); }
+    else { const v = document.getElementById('add-'+c).value; if(!v) return; P.vals[c].push({v,k:'S',r:''}); }
+    P.indiff = P.indiff.filter(x=>x!==c); touch(P); renderView(); },
+  contest: el => { const a = S.aff.find(x=>x.id==+el.dataset.id); a.contest = !a.contest; renderView(); },
+  'contest-send': el => { const a = S.aff.find(x=>x.id==+el.dataset.id); const m = document.getElementById('dm-'+a.id).value.trim(); if(!m){ document.getElementById('dm-'+a.id).classList.add('err'); return; }
+    S.dem.push({ sujet:a.sujet, type:document.getElementById('dt-'+a.id).value, motif:m, statut:'En attente' }); a.statut='Contestée'; a.contest=false; render(); },
+  'ins-sel': el => { S.insSel = +el.dataset.i; S.flash = {}; renderView(); },
+  'ins-acc': () => { const d = S.insList.splice(S.insSel,1)[0]; S.insHist.unshift({ nom:d.nom, niv:d.niv, dec:'Validée', date:'11/12/2026', motif:'' }); S.insSel = 0; S.flash={}; render(); },
+  'ins-ref': () => { const m = document.getElementById('motif').value.trim(); if(!m){ S.flash.motif = true; renderView(); return; } const d = S.insList.splice(S.insSel,1)[0]; S.insHist.unshift({ nom:d.nom, niv:d.niv, dec:'Refusée', date:'11/12/2026', motif:m }); S.insSel=0; S.flash={}; render(); },
+  sol: el => { S.demPil.sol = +el.dataset.i; renderView(); },
+  'dem-dec': el => { S.demPil.statut = el.dataset.v; render(); },
+  'user-sel': el => { S.userSel = +el.dataset.i; renderView(); },
+  'ref-add': el => { const k = el.dataset.key; const v = document.getElementById('ref-new-'+k).value.trim(); if (!v) return; REFS[k].push({ l:v, n:0, a:true }); renderView(); },
+  'ref-toggle': el => { const x = REFS[el.dataset.key][+el.dataset.i]; x.a = !x.a; renderView(); },
+  'ref-del': el => { const L = REFS[el.dataset.key]; if (!L[+el.dataset.i].n) L.splice(+el.dataset.i, 1); renderView(); },
+  'dom-add': () => { const v = document.getElementById('ref-new-domaine').value.trim(); if (!v) return; REFS.domaines.push({ l:v, n:0, a:true, subs:[] }); renderView(); },
+  'dom-toggle': el => { const d = REFS.domaines[+el.dataset.i]; d.a = !d.a; renderView(); },
+  'sub-add': el => { const i = +el.dataset.i; const v = document.getElementById('ref-new-sub-'+i).value.trim(); if (!v) return; REFS.domaines[i].subs.push({ l:v, n:0, a:true }); renderView(); },
+  'sub-toggle': el => { const x = REFS.domaines[+el.dataset.i].subs[+el.dataset.j]; x.a = !x.a; renderView(); },
+  'per-add': () => { const l = document.getElementById('per-l').value.trim(), d = document.getElementById('per-d').value, f = document.getElementById('per-f').value; if (!l || !d || !f) return; REFS.periodes.push({ l, d, f, n:0 }); renderView(); },
+  'crit-sel': el => { S.critSel = +el.dataset.i; renderView(); },
+  'crit-new': () => { const n = CAT.filter(c=>c.code.startsWith('NOUVEAU')).length + 1; CAT.push({ code:'NOUVEAU_'+n, label:'Nouveau critère '+n, kind:'TEXTE', I:true, N:true, rank:false, w:0, opts:[], src:'SUJET', field:'Sujet · ville de l’entreprise', comp:'TEXTE_NORMALISE', refTable:'', max:'', active:false }); S.critSel = CAT.length - 1; render(); },
+  'imp-step': el => { S.imp.step = +el.dataset.s; renderView(); window.scrollTo(0,0); },
+  'imp-demo': () => { S.imp.file = true; renderView(); },
+  'imp-reset': () => { S.imp = { step:1, file:false, opts:{ tuteur:true, invite:true, update:false } }; renderView(); }
+};
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-group]');
+  if (g){ const n = g.dataset.group; S.closed.has(n) ? S.closed.delete(n) : S.closed.add(n); renderMenu(); return; }
+  const r = e.target.closest('a[data-route]'); if (r){ e.preventDefault(); go(r.dataset.route); return; }
+  const gt = e.target.closest('[data-go]'); if (gt){ go(gt.dataset.go); return; }
+  const a = e.target.closest('[data-act]');
+  if (a && a.tagName !== 'SELECT' && a.tagName !== 'INPUT' && ACT[a.dataset.act]) { ACT[a.dataset.act](a); }
+  else if (a && a.tagName === 'INPUT' && a.type === 'radio' && ACT[a.dataset.act]) { ACT[a.dataset.act](a); }
+});
+document.addEventListener('change', e => {
+  const a = e.target;
+  if (a.dataset.act === 'rank'){ const P = posOf(); P.vals[a.dataset.c][+a.dataset.j].r = a.value; touch(P); renderView(); }
+  if (a.dataset.act === 'indiff'){ const P = posOf(); const c = a.dataset.c; P.indiff = a.checked ? [...P.indiff, c] : P.indiff.filter(x=>x!==c); touch(P); renderView(); }
+  if (a.dataset.act === 'lvl'){ S.ui['tc:'+a.dataset.c] = { lvl:a.value }; renderView(); }
+  if (a.dataset.act === 'domaine'){ S.sujet.domaine = a.value; renderView(); }
+  if (a.dataset.act === 'crit-f'){ const c = CAT[S.critSel]; const f = a.dataset.f; c[f] = (f==='w') ? Math.max(0, Math.min(100, +a.value||0)) : a.value; if (f==='kind' && a.value!=='REF') c.refTable=''; renderView(); }
+  if (a.dataset.act === 'crit-b'){ const c = CAT[S.critSel]; c[a.dataset.f] = a.checked; renderView(); }
+  if (a.dataset.act === 'imp-opt'){ S.imp.opts[a.dataset.o] = a.checked; renderView(); }
+  if (a.dataset.act === 'imp-file'){ S.imp.file = !!a.files.length; renderView(); }
+  if (a.dataset.act === 'weight'){ S.weights[a.dataset.c] = Math.max(0, +a.value||0); renderView(); }
+});
+document.addEventListener('submit', e => {
+  if (e.target.dataset.form === 'ins'){ e.preventDefault();
+    const err = {}; ['prenom','nom','email','num'].forEach(k => { if(!document.getElementById('ins-'+k).value.trim()) err[k]=true; });
+    if (!document.getElementById('ins-ok').checked) err.ok = true;
+    S.ins = { sent: !Object.keys(err).length, err }; renderView(); }
+});
+document.getElementById('roles').addEventListener('change', e => {
+  if (e.target.checked) S.roles.add(e.target.value); else S.roles.delete(e.target.value);
+  if (!visibleRoute(S.route)) S.route = 'accueil'; render();
+});
+document.getElementById('phase').addEventListener('change', e => { S.phase = +e.target.value; if (!visibleRoute(S.route)) S.route = 'accueil'; render(); });
+document.getElementById('burger').addEventListener('click', () => { const app = document.getElementById('app'); app.classList.toggle('open'); document.getElementById('burger').setAttribute('aria-expanded', app.classList.contains('open')); });
+document.getElementById('scrim').addEventListener('click', closeDrawer);
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1) || 'accueil'; if (h !== S.route) go(h); });
+
+renderSim();
+go(location.hash.slice(1) || 'accueil');
+</script>
+</body>
+</html>

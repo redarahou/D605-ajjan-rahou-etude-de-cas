@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Détail de la campagne</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#f8fafc}
+a{color:#4338ca}a:hover{color:#312e81}
+.inp{height:40px;border:1px solid #cbd5e1;border-radius:6px;padding:0 12px;font:inherit;font-size:14px;color:#0f172a;background:#fff;box-sizing:border-box}
+.btn{height:40px;padding:0 16px;border-radius:6px;font:inherit;font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:8px;cursor:pointer;border:1px solid #cbd5e1;background:#fff;color:#334155;text-decoration:none;box-sizing:border-box}
+.tag{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;white-space:nowrap}
+.t-ok{background:#dcfce7;color:#166534}.t-info{background:#e0f2fe;color:#075985}.t-warn{background:#ffedd5;color:#9a3412}.t-err{background:#fee2e2;color:#991b1b}.t-sec{background:#f1f5f9;color:#334155}.t-pri{background:#e0e7ff;color:#3730a3}
+.nav{display:flex;align-items:center;gap:10px;padding:0 12px;height:40px;border-radius:6px;color:#334155;text-decoration:none;font-size:14px}
+.nav:hover{background:#f1f5f9;color:#0f172a}
+.navh{font-size:12px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.04em;padding:16px 12px 6px}
+th{text-align:left;font-size:13px;font-weight:600;color:#334155;padding:12px 16px;background:#f8fafc;border-bottom:1px solid #e2e8f0;white-space:nowrap}
+td{font-size:14px;color:#0f172a;padding:12px 16px;border-bottom:1px solid #e2e8f0;vertical-align:middle}
+.kpi{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:4px}
+.kl{font-size:13px;color:#475569}.kv{font-size:24px;font-weight:700;color:#0f172a}
+.tab{height:44px;padding:0 16px;border:none;background:transparent;font:inherit;font-size:14px;font-weight:500;color:#475569;cursor:pointer;border-bottom:2px solid transparent}
+</style>
+</helmet>
+<div style="min-height: 1100px; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; color: #0f172a; background: #f8fafc">
+  <nav aria-label="Menu principal" style="flex: 1 1 240px; max-width: 100%; background: #ffffff; border-right: 1px solid #e2e8f0; padding: 20px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 12px 16px">
+      <div style="width: 32px; height: 32px; border-radius: 8px; background: {{accent}}; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px">TS</div>
+      <div style="font-weight: 700; font-size: 15px">Tuteurs de stage</div>
+    </div>
+    <div class="navh">Pilotage</div>
+    <a class="nav" href="Campagnes.dc.html" aria-current="page" style="background: #eef2ff; color: #3730a3; font-weight: 600">Campagnes de stage</a>
+    <a class="nav" href="Referentiels.dc.html">Référentiels et enseignants</a>
+    <a class="nav" href="Inscriptions.dc.html">Demandes d’inscription</a>
+    <div class="navh">Administration</div>
+    <a class="nav" href="Main.dc.html">Utilisateurs et rôles</a>
+    <a class="nav" href="Main.dc.html">Journal d’audit</a>
+    <a class="nav" href="Main.dc.html">Paramètres</a>
+  </nav>
+  <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <header style="height: 64px; background: #ffffff; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; padding: 0 32px; gap: 16px">
+      <div style="font-size: 14px; color: #64748b"><a href="Campagnes.dc.html" style="color: #475569">Campagnes de stage</a> / <span style="color: #0f172a; font-weight: 500">Stage PFE 2026/2027 - MIAGE M2</span></div>
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span class="tag t-warn">Responsable de stage</span>
+        <div style="width: 36px; height: 36px; border-radius: 50%; background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: #334155">CD</div>
+      </div>
+    </header>
+    <main style="padding: 32px; display: flex; flex-direction: column; gap: 24px">
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px">
+        <div>
+          <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap"><h1 style="margin: 0; font-size: 24px; font-weight: 700">Stage PFE 2026/2027 - MIAGE M2</h1><span class="tag t-info">Validation des tuteurs ouverte</span></div>
+          <p style="margin: 6px 0 0; font-size: 14px; color: #475569">PFE 2026/2027 · Validation des tuteurs jusqu’au 30/11/2026</p>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+          <button class="btn" type="button">Modifier</button>
+          <button class="btn" type="button">Relancer le calcul</button>
+          <button class="btn" type="button" style="background: {{accent}}; border-color: {{accent}}; color: #ffffff">Clôturer la validation des tuteurs</button>
+        </div>
+      </div>
+      <ol aria-label="Cycle de vie de la campagne" style="list-style: none; margin: 0; padding: 20px 24px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; display: flex; flex-wrap: wrap; gap: 8px 0">
+        <sc-for list="{{steps}}" as="s" hint-placeholder-count="7">
+          <li style="flex: 1 1 120px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+            <div style="width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; background: {{s.bg}}; color: {{s.fg}}; border: 2px solid {{s.border}}; box-sizing: border-box">{{s.n}}</div>
+            <div style="font-size: 12px; line-height: 1.3; color: {{s.text}}; font-weight: {{s.weight}}; max-width: 130px">{{s.label}}</div>
+          </li>
+        </sc-for>
+      </ol>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px">
+        <div class="kpi"><span class="kl">Sujets affectés</span><span class="kv">42 / 42</span><span style="font-size: 12px; color: #166534">100 % · objectif atteint</span></div>
+        <div class="kpi"><span class="kl">1er choix satisfaits</span><span class="kv">64 %</span><span style="font-size: 12px; color: #475569">27 sujets</span></div>
+        <div class="kpi"><span class="kl">Choix 1 à 3</span><span class="kv">88 %</span><span style="font-size: 12px; color: #475569">37 sujets</span></div>
+        <div class="kpi"><span class="kl">Dépassements de capacité</span><span class="kv">0</span><span style="font-size: 12px; color: #475569">aucune dérogation</span></div>
+        <div class="kpi"><span class="kl">Demandes en attente</span><span class="kv" style="color: #9a3412">3</span><span style="font-size: 12px; color: #475569">à traiter avant clôture</span></div>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+        <section style="flex: 999 1 600px; min-width: 0; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden">
+          <div role="tablist" aria-label="Sections de la campagne" style="display: flex; flex-wrap: wrap; border-bottom: 1px solid #e2e8f0; padding: 0 8px">
+            <sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+              <button class="tab" type="button" role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="color: {{t.color}}; border-bottom-color: {{t.line}}">{{t.label}}</button>
+            </sc-for>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px; padding: 16px; border-bottom: 1px solid #e2e8f0">
+            <label style="flex: 1 1 240px; display: flex"><span style="position: absolute; left: -9999px">Rechercher</span><input class="inp" type="search" placeholder="Rechercher un sujet, une entreprise, un tuteur" style="width: 100%"></label>
+            <label style="display: flex"><span style="position: absolute; left: -9999px">Statut</span><select class="inp" style="width: 180px"><option>Tous les statuts</option><option>Proposée</option><option>Contestée</option><option>Validée</option></select></label>
+          </div>
+          <div style="overflow-x: auto">
+            <table style="width: 100%; border-collapse: collapse; min-width: 820px">
+              <thead><tr><th>Sujet</th><th>Stagiaire(s)</th><th>Tuteur proposé</th><th>Préférence</th><th>Origine</th><th>Statut</th></tr></thead>
+              <tbody>
+                <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+                  <tr>
+                    <td><div style="font-weight: 600">{{r.title}}</div><div style="font-size: 12px; color: #64748b">{{r.company}} · {{r.sector}}</div></td>
+                    <td>{{r.students}}</td>
+                    <td><label style="display: flex"><span style="position: absolute; left: -9999px">Tuteur</span><select class="inp" style="height: 34px; width: 170px"><option>{{r.tutor}}</option></select></label></td>
+                    <td><span class="tag {{r.rankCls}}">{{r.rank}}</span></td>
+                    <td style="color: #475569">{{r.origin}}</td>
+                    <td><span class="tag {{r.cls}}">{{r.status}}</span></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <aside aria-label="Demande de modification" style="flex: 1 1 340px; max-width: 440px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 18px; font-weight: 700">Demande de modification</h2><span class="tag t-warn">En attente</span></div>
+          <div style="font-size: 14px; line-height: 1.55; color: #334155"><strong>Karim Benali</strong> souhaite le sujet <strong>« Plateforme de paiement mobile »</strong> à la place de « Refonte du SI RH ».</div>
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; font-size: 13px; color: #475569; line-height: 1.5">Motif : collaboration antérieure avec l’entreprise et proximité géographique.</div>
+          <div style="font-size: 13px; font-weight: 600; color: #334155">Solutions simulées</div>
+          <label style="display: flex; gap: 10px; align-items: flex-start; border: 2px solid {{accent}}; border-radius: 8px; padding: 12px; cursor: pointer">
+            <input type="radio" name="sol" checked="" style="margin-top: 3px; accent-color: {{accent}}">
+            <span style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #334155"><span style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap"><strong style="font-size: 14px; color: #0f172a">Échange direct</strong><span class="tag t-ok">Recommandée</span></span>Sophie Laurent prend « Refonte du SI RH ». Score global +0,8 · 1ers choix 64 % → 67 %.</span>
+          </label>
+          <label style="display: flex; gap: 10px; align-items: flex-start; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; cursor: pointer">
+            <input type="radio" name="sol" style="margin-top: 3px">
+            <span style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #334155"><span style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap"><strong style="font-size: 14px; color: #0f172a">Réaffectation à Thomas Petit</strong><span class="tag t-warn">Dérogation</span></span>Capacité dépassée de 1 sujet · motif obligatoire.</span>
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 14px; font-weight: 500; color: #334155">Commentaire</span><textarea rows="3" class="inp" style="height: auto; padding: 10px 12px; resize: vertical" placeholder="Visible par le tuteur"></textarea></label>
+          <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 8px; border-top: 1px solid #e2e8f0">
+            <button class="btn" type="button" style="color: #991b1b; border-color: #fecaca">Refuser</button>
+            <button class="btn" type="button" style="background: {{accent}}; border-color: {{accent}}; color: #ffffff">Accepter la solution</button>
+          </div>
+          <div style="font-size: 12px; color: #64748b">Demande 1 sur 3 · <a href="CampagneDetail.dc.html">Voir toutes les demandes</a></div>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#4f46e5","options":["#4f46e5","#0f766e","#1d4ed8","#b45309"]},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { tab: 0 }; }
+  renderVals() {
+    const accent = this.props.accent ?? '#4f46e5';
+    const labels = ['Initialisation','Soumission ouverte','Soumission clôturée','Affectation lancée','Validation des tuteurs ouverte','Validation des tuteurs clôturée','Validation finale'];
+    const cur = 5;
+    const steps = labels.map((label,i)=>{ const n=i+1; const done=n<cur, now=n===cur;
+      return { n, label, bg: done?accent:(now?'#ffffff':'#f1f5f9'), fg: done?'#ffffff':(now?accent:'#64748b'), border: (done||now)?accent:'#e2e8f0', text: now?'#0f172a':'#475569', weight: now?'700':'500' }; });
+    const tabs = ['Affectations','Tuteurs positionnés','Sujets','Demandes (3)','Historique des calculs'].map((label,i)=>({label, sel: i===this.state.tab?'true':'false', color: i===this.state.tab?accent:'#475569', line: i===this.state.tab?accent:'transparent', pick: ()=>this.setState({tab:i})}));
+    const rows = [
+      {title:'Refonte du SI RH',company:'Nexa Conseil',sector:'Conseil en SI',students:'Inès Garcia',tutor:'Karim Benali',rank:'2e choix',rankCls:'t-info',origin:'Automatique',status:'Contestée',cls:'t-warn'},
+      {title:'Plateforme de paiement mobile',company:'PayLoop',sector:'Fintech',students:'Hugo Martin, Léa Roux',tutor:'Sophie Laurent',rank:'1er choix',rankCls:'t-ok',origin:'Automatique',status:'Proposée',cls:'t-sec'},
+      {title:'Data lake logistique',company:'TransEuro',sector:'Transport',students:'Yanis Haddad',tutor:'Claire Dumont',rank:'1er choix',rankCls:'t-ok',origin:'Automatique',status:'Proposée',cls:'t-sec'},
+      {title:'Migration cloud ERP',company:'Batiplus',sector:'BTP',students:'Emma Fontaine',tutor:'Thomas Petit',rank:'3e choix',rankCls:'t-pri',origin:'Manuelle',status:'Proposée',cls:'t-sec'},
+      {title:'Tableau de bord qualité',company:'MedicaLab',sector:'Santé',students:'Nathan Leroy',tutor:'Karim Benali',rank:'Hors préférences',rankCls:'t-sec',origin:'Suite à demande',status:'Proposée',cls:'t-sec'},
+      {title:'Chatbot service client',company:'Assurgo',sector:'Assurance',students:'Sarah Diallo',tutor:'Claire Dumont',rank:'1er choix',rankCls:'t-ok',origin:'Automatique',status:'Contestée',cls:'t-warn'}
+    ];
+    return { accent, steps, tabs, rows };
+  }
+}
+</script>
+</body>
+</html>
