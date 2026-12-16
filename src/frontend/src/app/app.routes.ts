@@ -5,6 +5,11 @@ import { ShellComponent } from './layout/shell.component';
 export const routes: Routes = [
   { path: 'connexion', loadComponent: () => import('./pages/login.component').then((m) => m.LoginComponent) },
   {
+    path: 'inscription',
+    title: "Demande d'inscription",
+    loadComponent: () => import('./pages/inscription.component').then((m) => m.InscriptionComponent),
+  },
+  {
     path: 'definir-mot-de-passe',
     loadComponent: () => import('./pages/definir-mot-de-passe.component').then((m) => m.DefinirMotDePasseComponent),
   },
@@ -18,6 +23,11 @@ export const routes: Routes = [
       {
         path: 'admin',
         loadChildren: () => import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
+      },
+      { path: 'mon-compte', title: 'Mon compte', loadComponent: () => import('./pages/mon-compte.component').then((m) => m.MonCompteComponent) },
+      {
+        path: 'referent',
+        loadChildren: () => import('./features/referent/referent.routes').then((m) => m.REFERENT_ROUTES),
       },
       {
         path: 'pilotage/import-enseignants',

@@ -1,0 +1,45 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
+import { DemandeInscription, DemandeInscriptionSaisie, EtudiantFormation, FormationPublique, Moi } from './models';
+
+/** API publique (visiteur), espace référent et compte de l'utilisateur connecté. */
+@Injectable({ providedIn: 'root' })
+export class InscriptionApiService {
+  private readonly http = inject(HttpClient);
+  private readonly url = environment.apiUrl;
+
+  // Visiteur
+  formationsPubliques(): Observable<FormationPublique[]> {
+    return this.http.get<FormationPublique[]>(`${this.url}/public/formations`);
+  }
+  deposerDemande(d: DemandeInscriptionSaisie): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.url}/public/inscriptions`, d);
+  }
+
+  // Référent de formation
+  formationsDuReferent(): Observable<{ idFormation: number; code: string; libelle: string }[]> {
+    return this.http.get<{ idFormation: number; code: string; libelle: string }[]>(`${this.url}/referent/formations`);
+  }
+  demandes(statut: '0' | 'traitees'): Observable<DemandeInscription[]> {
+    return this.http.get<DemandeInscription[]>(`${this.url}/referent/demandes`, { params: { statut } });
+  }
+  accepter(id: number): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.url}/referent/demandes/${id}/accepter`, {});
+  }
+  refuser(id: number, motif: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.url}/referent/demandes/${id}/refuser`, { motif });
+  }
+  etudiants(): Observable<EtudiantFormation[]> {
+    return this.http.get<EtudiantFormation[]>(`${this.url}/referent/etudiants`);
+  }
+  activerEtudiant(id: string, estActif: boolean): Observable<{ estActif: boolean }> {
+    return this.http.patch<{ estActif: boolean }>(`${this.url}/referent/etudiants/${id}`, { estActif });
+  }
+
+  // Mon compte
+  modifierProfil(d: { prenom: string; nom: string; telephone: string | null }): Observable<Moi> {
+    return this.http.patch<Moi>(`${this.url}/me`, d);
+  }
+}

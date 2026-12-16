@@ -19,6 +19,22 @@ src/
 | Journal d'audit | `/admin/journal-audit` | `GET /api/admin/audit` |
 | Paramètres | `/admin/parametres` | — (Supabase Auth) |
 
+## Itération 2 : comptes, inscription et formations (spécifications § 1.3 et § 2.3)
+
+| Écran | Route front | API |
+|---|---|---|
+| Demander une inscription (public, sans compte) | `/inscription` | `GET /api/public/formations`, `POST /api/public/inscriptions` |
+| Demandes d'inscription (référent) | `/referent/demandes` | `GET /api/referent/demandes`, `POST …/:id/accepter`, `POST …/:id/refuser` |
+| Étudiants de ma formation (référent) | `/referent/etudiants` | `GET /api/referent/etudiants`, `PATCH /api/referent/etudiants/:id` |
+| Historique des décisions (référent) | `/referent/historique` | `GET /api/referent/demandes?statut=traitees` |
+| Mon compte (tous) | `/mon-compte` | `GET/PATCH /api/me` (mot de passe : Supabase Auth) |
+
+Règles appliquées : une seule demande en attente par e-mail, numéro étudiant unique, pas de demande si un compte
+existe déjà ; seul un référent actif de la formation traite la demande (contrôle API + trigger) ; motif obligatoire
+en cas de refus ; à l'acceptation, compte Supabase créé par invitation, profil étudiant (formation du niveau demandé,
+dernier niveau vide) et rôle ÉTUDIANT ; le dernier niveau est ensuite calculé par trigger, jamais saisi.
+Limite connue : l'e-mail informant l'étudiant d'un refus n'est pas encore envoyé (pas de service d'e-mail transactionnel).
+
 Socle commun : connexion (Supabase Auth), définition du mot de passe depuis l'e-mail d'invitation,
 menu latéral `p-panelmenu` filtré par rôle, accueil. Les écrans des autres rôles mènent à une page « à venir ».
 

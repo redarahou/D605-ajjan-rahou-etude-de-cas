@@ -41,7 +41,7 @@ export class AccueilComponent {
     }
     if (this.auth.aRole('RESPONSABLE_STAGE')) c.push({ titre: 'Pilotage', texte: 'Campagnes de stage et affectations.', lien: '/a-venir/campagnes', action: 'Mes campagnes' });
     if (this.auth.aRole('TUTEUR')) c.push({ titre: 'Espace tuteur', texte: 'Positionnement sur les campagnes.', lien: '/a-venir/mes-campagnes', action: 'Mon positionnement' });
-    if (this.auth.aRole('REFERENT_FORMATION')) c.push({ titre: 'Espace référent', texte: "Demandes d'inscription des étudiants.", lien: '/a-venir/demandes-inscription', action: 'Traiter les demandes' });
+    if (this.auth.aRole('REFERENT_FORMATION')) c.push({ titre: 'Espace référent', texte: "Demandes d'inscription des étudiants.", lien: '/referent/demandes', action: 'Traiter les demandes' });
     if (this.auth.aRole('ETUDIANT')) c.push({ titre: 'Mon stage', texte: 'Ma campagne et mon sujet de stage.', lien: '/a-venir/ma-campagne', action: 'Ma campagne' });
     return c;
   });

@@ -37,6 +37,8 @@ model Utilisateur {
   dateDerniereConnexion DateTime?         @map("date_derniere_connexion") @db.Timestamptz(6)
   roles                 UtilisateurRole[] @relation("RolesDeUtilisateur")
   enseignant            Enseignant?
+  etudiant              Etudiant?
+  demandesCreees        DemandeInscription[]
   journal               JournalAudit[]
 
   @@map("utilisateur")
@@ -59,8 +61,9 @@ model Enseignant {
   departement  String?             @db.VarChar(150)
   bureau       String?             @db.VarChar(50)
   dateImport   DateTime?           @map("date_import") @db.Timestamptz(6)
-  utilisateur  Utilisateur         @relation(fields: [idEnseignant], references: [idUtilisateur])
+  utilisateur  Utilisateur          @relation(fields: [idEnseignant], references: [idUtilisateur])
   referents    ReferentFormation[]
+  demandes     DemandeInscription[]
 
   @@map("enseignant")
 }
@@ -71,6 +74,7 @@ model Formation {
   libelle     String              @db.VarChar(150)
   niveaux     NiveauFormation[]
   referents   ReferentFormation[]
+  etudiants   Etudiant[]
 
   @@map("formation")
 }
@@ -80,7 +84,9 @@ model NiveauFormation {
   idFormation       Int       @map("id_formation")
   code              String    @db.VarChar(20)
   libelle           String    @db.VarChar(150)
-  formation         Formation @relation(fields: [idFormation], references: [idFormation])
+  formation         Formation            @relation(fields: [idFormation], references: [idFormation])
+  demandes          DemandeInscription[]
+  etudiants         Etudiant[]
 
   @@map("niveau_formation")
 }
@@ -96,6 +102,40 @@ model ReferentFormation {
 
   @@id([idFormation, idEnseignant])
   @@map("referent_formation")
+}
+
+/// Profil étudiant : formation stable, dernier niveau calculé par trigger (jamais saisi)
+model Etudiant {
+  idEtudiant               String           @id @map("id_etudiant") @db.Uuid
+  numeroEtudiant           String           @unique @map("numero_etudiant") @db.VarChar(30)
+  idFormation              Int              @map("id_formation")
+  idDernierNiveauFormation Int?             @map("id_dernier_niveau_formation")
+  utilisateur              Utilisateur      @relation(fields: [idEtudiant], references: [idUtilisateur])
+  formation                Formation        @relation(fields: [idFormation], references: [idFormation])
+  dernierNiveau            NiveauFormation? @relation(fields: [idDernierNiveauFormation], references: [idNiveauFormation])
+
+  @@map("etudiant")
+}
+
+/// Demande d'inscription déposée depuis le formulaire public. statut : 0 en attente, 1 validée, 2 refusée
+model DemandeInscription {
+  idDemandeInscription Int             @id @default(autoincrement()) @map("id_demande_inscription")
+  email                String          @db.VarChar(255)
+  prenom               String          @db.VarChar(100)
+  nom                  String          @db.VarChar(100)
+  numeroEtudiant       String          @map("numero_etudiant") @db.VarChar(30)
+  idNiveauFormation    Int             @map("id_niveau_formation")
+  statut               Int             @default(0) @db.SmallInt
+  dateSoumission       DateTime        @default(now()) @map("date_soumission") @db.Timestamptz(6)
+  idEnseignantValideur String?         @map("id_enseignant_valideur") @db.Uuid
+  dateTraitement       DateTime?       @map("date_traitement") @db.Timestamptz(6)
+  motifRefus           String?         @map("motif_refus") @db.VarChar(500)
+  idUtilisateurCree    String?         @map("id_utilisateur_cree") @db.Uuid
+  niveau               NiveauFormation @relation(fields: [idNiveauFormation], references: [idNiveauFormation])
+  valideur             Enseignant?     @relation(fields: [idEnseignantValideur], references: [idEnseignant])
+  utilisateurCree      Utilisateur?    @relation(fields: [idUtilisateurCree], references: [idUtilisateur])
+
+  @@map("demande_inscription")
 }
 
 model JournalAudit {

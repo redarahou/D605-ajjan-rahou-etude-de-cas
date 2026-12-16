@@ -37,7 +37,7 @@ export class ShellComponent {
   readonly sombre = signal(document.documentElement.classList.contains('app-dark'));
 
   readonly menuCompte: MenuItem[] = [
-    { label: 'Mon compte', icon: 'pi pi-user', routerLink: ['/a-venir', 'mon-compte'] },
+    { label: 'Mon compte', icon: 'pi pi-user', routerLink: ['/mon-compte'] },
     { label: 'Thème clair / sombre', icon: 'pi pi-moon', command: () => this.basculerTheme() },
     { separator: true },
     { label: 'Se déconnecter', icon: 'pi pi-sign-out', command: () => this.auth.deconnexion() },

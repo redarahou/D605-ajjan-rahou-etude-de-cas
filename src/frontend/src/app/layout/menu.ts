@@ -36,9 +36,9 @@ const GROUPES: Groupe[] = [
   {
     libelle: 'Espace référent', roles: ['REFERENT_FORMATION'], icone: 'pi pi-id-card',
     elements: [
-      { label: "Demandes d'inscription", icon: 'pi pi-inbox', routerLink: aVenir('demandes-inscription') },
-      { label: 'Étudiants de ma formation', icon: 'pi pi-users', routerLink: aVenir('etudiants-formation') },
-      { label: 'Historique des décisions', icon: 'pi pi-history', routerLink: aVenir('historique-decisions') },
+      { label: "Demandes d'inscription", icon: 'pi pi-inbox', routerLink: ['/referent/demandes'] },
+      { label: 'Étudiants de ma formation', icon: 'pi pi-users', routerLink: ['/referent/etudiants'] },
+      { label: 'Historique des décisions', icon: 'pi pi-history', routerLink: ['/referent/historique'] },
     ],
   },
   {

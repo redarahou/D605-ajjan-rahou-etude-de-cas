@@ -15,8 +15,52 @@ export interface Moi {
   email: string;
   prenom: string;
   nom: string;
+  telephone?: string | null;
   roles: CodeRole[];
+  departement?: string | null;
+  bureau?: string | null;
+  etudiant?: { numeroEtudiant: string; formation: string; dernierNiveau: string | null } | null;
 }
+
+// ---------- Inscription des étudiants (spécifications § 1.3 et § 2.3) ----------
+export interface FormationPublique { idFormation: number; libelle: string; niveaux: { idNiveauFormation: number; libelle: string }[] }
+export interface DemandeInscriptionSaisie {
+  prenom: string;
+  nom: string;
+  email: string;
+  numeroEtudiant: string;
+  idNiveauFormation: number;
+  consentement: boolean;
+  site?: string;
+}
+/** statut : 0 en attente, 1 validée, 2 refusée */
+export interface DemandeInscription {
+  idDemande: number;
+  prenom: string;
+  nom: string;
+  email: string;
+  numeroEtudiant: string;
+  formation: string;
+  niveau: string;
+  statut: 0 | 1 | 2;
+  dateSoumission: string;
+  dateTraitement: string | null;
+  motifRefus: string | null;
+  valideur: string | null;
+}
+export interface EtudiantFormation {
+  id: string;
+  prenom: string;
+  nom: string;
+  email: string;
+  estActif: boolean;
+  numeroEtudiant: string;
+  formation: string;
+  dernierNiveau: string | null;
+  sujet: string | null;
+  statutSujet: number | null;
+}
+export const STATUTS_SUJET = ['Brouillon', 'Soumis', 'Figé', 'Affecté', 'Validé'];
 
 export interface Utilisateur {
   id: string;

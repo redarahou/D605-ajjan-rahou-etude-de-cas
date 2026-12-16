@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { InputTextModule } from 'primeng/inputtext';
 import { PasswordModule } from 'primeng/password';
 import { ButtonModule } from 'primeng/button';
@@ -10,7 +10,7 @@ import { AuthService } from '../core/auth.service';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule, InputTextModule, PasswordModule, ButtonModule, MessageModule],
+  imports: [FormsModule, RouterLink, InputTextModule, PasswordModule, ButtonModule, MessageModule],
   template: `
     <div class="centre">
       <form class="card connexion" (ngSubmit)="valider()" #f="ngForm">
@@ -28,8 +28,8 @@ import { AuthService } from '../core/auth.service';
         </div>
         <p-button type="submit" label="Se connecter" [loading]="enCours()" [disabled]="!f.valid" styleClass="w-full" />
         <p class="help">
-          Pas encore de compte ? Les étudiants déposent une demande d'inscription ; le lien pour définir
-          le mot de passe est envoyé par e-mail après son acceptation.
+          Étudiant sans compte ? <a routerLink="/inscription">Demander une inscription</a>.
+          Le lien pour définir votre mot de passe est envoyé par e-mail après l'acceptation par le référent de votre formation.
         </p>
       </form>
     </div>

@@ -53,6 +53,11 @@ export class AuthService {
     return this.chargement;
   }
 
+  /** Met à jour le profil affiché après une modification (écran Mon compte). */
+  majMoi(moi: Moi): void {
+    this.moi.set(moi);
+  }
+
   aRole(...roles: CodeRole[]): boolean {
     return roles.some((r) => this.roles().includes(r));
   }
