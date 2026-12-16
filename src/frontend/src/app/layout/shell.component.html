@@ -1,0 +1,43 @@
+<ng-template #navigation>
+  <div class="brand">
+    <div class="logo" aria-hidden="true">TS</div>
+    <div>
+      <b>Tuteurs de stage</b>
+      <small>{{ rolesLibelles() || 'Aucun rôle' }}</small>
+    </div>
+  </div>
+  <nav class="menu" aria-label="Menu principal">
+    <p-panelmenu [model]="menu()" [multiple]="true" styleClass="w-full" />
+  </nav>
+  <div class="side-foot">
+    <a routerLink="/a-venir/mon-compte" class="lien-compte"><i class="pi pi-user"></i> Mon compte</a>
+  </div>
+</ng-template>
+
+<div class="app">
+  <aside class="sidebar" aria-label="Navigation">
+    <ng-container [ngTemplateOutlet]="navigation" />
+  </aside>
+
+  <p-drawer [(visible)]="tiroirOuvert" [modal]="true" styleClass="tiroir" [showCloseIcon]="true">
+    <ng-container [ngTemplateOutlet]="navigation" />
+  </p-drawer>
+
+  <div class="main">
+    <header class="topbar">
+      <p-button class="burger" icon="pi pi-bars" [text]="true" severity="secondary"
+                ariaLabel="Ouvrir le menu" (onClick)="tiroirOuvert.set(true)" />
+      <div class="crumb"><b>{{ titrePage() }}</b></div>
+      <div class="top-actions">
+        <p-button icon="pi pi-bell" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Notifications" />
+        <button type="button" class="avatar-btn" (click)="menuCpt.toggle($event)" aria-label="Menu du compte">
+          <p-avatar [label]="initiales()" shape="circle" />
+        </button>
+        <p-menu #menuCpt [model]="menuCompte" [popup]="true" appendTo="body" />
+      </div>
+    </header>
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

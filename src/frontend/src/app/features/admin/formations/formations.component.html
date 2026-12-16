@@ -1,0 +1,129 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>Formations et référents</h1>
+      <p class="lead">
+        Formations, niveaux et enseignants référents. Le référent rattaché à une formation valide les demandes
+        d'inscription des étudiants de cette formation.
+      </p>
+    </div>
+    <p-button label="Nouvelle formation" icon="pi pi-plus" (onClick)="ouvrirFormation(null)" />
+  </div>
+
+  <div class="row">
+    <div class="col-side" style="max-width:360px">
+      <p-table [value]="formations()" [loading]="chargement()" selectionMode="single" dataKey="idFormation"
+               [selection]="selection()" (onRowSelect)="idSelection.set($event.data.idFormation)" styleClass="p-datatable-sm">
+        <ng-template #header><tr><th>Formation</th><th>Niveaux</th><th>Référents</th></tr></ng-template>
+        <ng-template #body let-f>
+          <tr [pSelectableRow]="f" style="cursor:pointer">
+            <td><b>{{ f.libelle }}</b><div class="small">{{ f.code }}</div></td>
+            <td>{{ f.niveaux.length }}</td>
+            <td>
+              @if (nbReferentsActifs(f)) { {{ nbReferentsActifs(f) }} }
+              @else { <p-tag value="Aucun" severity="warn" /> }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage><tr><td colspan="3" class="help">Aucune formation.</td></tr></ng-template>
+      </p-table>
+    </div>
+
+    <div class="col-main">
+      @if (selection(); as f) {
+        <div class="card">
+          <div class="page-head">
+            <h2>{{ f.libelle }} <span class="small">({{ f.code }})</span></h2>
+            <p-button label="Modifier" icon="pi pi-pencil" size="small" [text]="true" (onClick)="ouvrirFormation(f)" />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="page-head">
+            <h2>Niveaux</h2>
+            <p-button label="Ajouter un niveau" icon="pi pi-plus" size="small" [outlined]="true" (onClick)="ouvrirNiveau()" />
+          </div>
+          <div class="toolbar">
+            @for (n of f.niveaux; track n.idNiveauFormation) { <p-tag [value]="n.libelle" severity="secondary" /> }
+            @empty { <span class="help">Aucun niveau : ajoutez par exemple {{ f.code }} M1 et {{ f.code }} M2.</span> }
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="page-head">
+            <h2>Enseignants référents</h2>
+            <p-button label="Nommer un référent" icon="pi pi-user-plus" size="small" [outlined]="true" (onClick)="ouvrirReferent()" />
+          </div>
+          <p-table [value]="f.referents" styleClass="p-datatable-sm">
+            <ng-template #header><tr><th>Enseignant</th><th>Depuis</th><th>Jusqu'au</th><th>État</th><th></th></tr></ng-template>
+            <ng-template #body let-r>
+              <tr>
+                <td><b>{{ r.nom }}</b><div class="small">{{ r.email }}</div></td>
+                <td>{{ r.dateDebut | date: 'dd/MM/yyyy' }}</td>
+                <td>{{ r.dateFin ? (r.dateFin | date: 'dd/MM/yyyy') : '—' }}</td>
+                <td><p-tag [value]="estActif(r) ? 'Actif' : 'Terminé'" [severity]="estActif(r) ? 'success' : 'secondary'" /></td>
+                <td style="text-align:right">
+                  @if (estActif(r)) {
+                    <p-button label="Mettre fin" size="small" severity="danger" [text]="true" (onClick)="terminer(r)" />
+                  }
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+              <tr><td colspan="5" class="help">Aucun référent : les demandes d'inscription de cette formation ne peuvent pas être traitées.</td></tr>
+            </ng-template>
+          </p-table>
+        </div>
+      } @else {
+        <div class="card"><p class="help">Sélectionnez une formation.</p></div>
+      }
+    </div>
+  </div>
+</div>
+
+<!-- Formation -->
+<p-dialog [visible]="dialogue() === 'formation'" (visibleChange)="!$event && dialogue.set(null)" [modal]="true"
+          [header]="edition ? 'Modifier la formation' : 'Nouvelle formation'" [style]="{ width: '28rem' }">
+  <div style="display:flex;flex-direction:column;gap:.8rem">
+    <div class="field"><label for="fcode">Code *</label><input pInputText id="fcode" [(ngModel)]="saisie.code" placeholder="MIAGE" /></div>
+    <div class="field"><label for="flib">Libellé *</label><input pInputText id="flib" [(ngModel)]="saisie.libelle" placeholder="MIAGE" /></div>
+  </div>
+  <ng-template #footer>
+    <p-button label="Annuler" severity="secondary" [outlined]="true" (onClick)="dialogue.set(null)" />
+    <p-button label="Enregistrer" (onClick)="enregistrerFormation()" />
+  </ng-template>
+</p-dialog>
+
+<!-- Niveau -->
+<p-dialog [visible]="dialogue() === 'niveau'" (visibleChange)="!$event && dialogue.set(null)" [modal]="true"
+          header="Ajouter un niveau" [style]="{ width: '28rem' }">
+  <div style="display:flex;flex-direction:column;gap:.8rem">
+    <div class="field"><label for="ncode">Code *</label><input pInputText id="ncode" [(ngModel)]="saisie.code" placeholder="M2" /></div>
+    <div class="field"><label for="nlib">Libellé *</label><input pInputText id="nlib" [(ngModel)]="saisie.libelle" placeholder="MIAGE M2" /></div>
+  </div>
+  <ng-template #footer>
+    <p-button label="Annuler" severity="secondary" [outlined]="true" (onClick)="dialogue.set(null)" />
+    <p-button label="Ajouter" (onClick)="enregistrerNiveau()" />
+  </ng-template>
+</p-dialog>
+
+<!-- Référent -->
+<p-dialog [visible]="dialogue() === 'referent'" (visibleChange)="!$event && dialogue.set(null)" [modal]="true"
+          header="Nommer un référent" [style]="{ width: '32rem' }">
+  <div style="display:flex;flex-direction:column;gap:.8rem">
+    <div class="field">
+      <label for="rens">Enseignant *</label>
+      <p-select inputId="rens" [options]="optionsEnseignants()" [(ngModel)]="nouveauReferent.idEnseignant" [filter]="true"
+                filterBy="label" placeholder="Choisir un enseignant" appendTo="body" styleClass="w-full" />
+    </div>
+    <div class="field">
+      <label for="rdeb">Début de la période *</label>
+      <p-datepicker inputId="rdeb" [(ngModel)]="nouveauReferent.dateDebut" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
+    </div>
+    <p class="help">Le rôle « Référent de formation » est ajouté automatiquement à l'enseignant.</p>
+  </div>
+  <ng-template #footer>
+    <p-button label="Annuler" severity="secondary" [outlined]="true" (onClick)="dialogue.set(null)" />
+    <p-button label="Nommer" [disabled]="!nouveauReferent.idEnseignant" (onClick)="nommerReferent()" />
+  </ng-template>
+</p-dialog>

@@ -1,0 +1,115 @@
+// Prisma : couche d'accès aux données de l'API.
+//
+// IMPORTANT : la base est créée et versionnée par les scripts SQL Supabase
+// (docs/Developpement/database/modele-tuteurs-stage-supabase.sql) : tables, contraintes,
+// triggers et RLS. Ne jamais lancer `prisma migrate` sur ce projet.
+// Ce schéma couvre le périmètre « Administration » ; pour obtenir toutes les tables :
+//   npx prisma db pull
+// Noms de modèles et de champs en camelCase, mappés sur les noms physiques snake_case.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Role {
+  idRole       Int               @id @map("id_role") @db.SmallInt
+  code         String            @unique @db.VarChar(30)
+  libelle      String            @db.VarChar(100)
+  utilisateurs UtilisateurRole[]
+
+  @@map("role")
+}
+
+model Utilisateur {
+  idUtilisateur         String            @id @map("id_utilisateur") @db.Uuid
+  email                 String            @unique @db.VarChar(255)
+  prenom                String            @db.VarChar(100)
+  nom                   String            @db.VarChar(100)
+  telephone             String?           @db.VarChar(20)
+  estActif              Boolean           @default(true) @map("est_actif")
+  dateCreation          DateTime          @default(now()) @map("date_creation") @db.Timestamptz(6)
+  dateDerniereConnexion DateTime?         @map("date_derniere_connexion") @db.Timestamptz(6)
+  roles                 UtilisateurRole[] @relation("RolesDeUtilisateur")
+  enseignant            Enseignant?
+  journal               JournalAudit[]
+
+  @@map("utilisateur")
+}
+
+model UtilisateurRole {
+  idUtilisateur            String      @map("id_utilisateur") @db.Uuid
+  idRole                   Int         @map("id_role") @db.SmallInt
+  dateAttribution          DateTime    @default(now()) @map("date_attribution") @db.Timestamptz(6)
+  idUtilisateurAttribution String?     @map("id_utilisateur_attribution") @db.Uuid
+  utilisateur              Utilisateur @relation("RolesDeUtilisateur", fields: [idUtilisateur], references: [idUtilisateur], onDelete: Cascade)
+  role                     Role        @relation(fields: [idRole], references: [idRole])
+
+  @@id([idUtilisateur, idRole])
+  @@map("utilisateur_role")
+}
+
+model Enseignant {
+  idEnseignant String              @id @map("id_enseignant") @db.Uuid
+  departement  String?             @db.VarChar(150)
+  bureau       String?             @db.VarChar(50)
+  dateImport   DateTime?           @map("date_import") @db.Timestamptz(6)
+  utilisateur  Utilisateur         @relation(fields: [idEnseignant], references: [idUtilisateur])
+  referents    ReferentFormation[]
+
+  @@map("enseignant")
+}
+
+model Formation {
+  idFormation Int                 @id @default(autoincrement()) @map("id_formation")
+  code        String              @unique @db.VarChar(20)
+  libelle     String              @db.VarChar(150)
+  niveaux     NiveauFormation[]
+  referents   ReferentFormation[]
+
+  @@map("formation")
+}
+
+model NiveauFormation {
+  idNiveauFormation Int       @id @default(autoincrement()) @map("id_niveau_formation")
+  idFormation       Int       @map("id_formation")
+  code              String    @db.VarChar(20)
+  libelle           String    @db.VarChar(150)
+  formation         Formation @relation(fields: [idFormation], references: [idFormation])
+
+  @@map("niveau_formation")
+}
+
+model ReferentFormation {
+  idFormation              Int        @map("id_formation")
+  idEnseignant             String     @map("id_enseignant") @db.Uuid
+  dateDebut                DateTime   @default(dbgenerated("CURRENT_DATE")) @map("date_debut") @db.Date
+  dateFin                  DateTime?  @map("date_fin") @db.Date
+  idUtilisateurAttribution String?    @map("id_utilisateur_attribution") @db.Uuid
+  formation                Formation  @relation(fields: [idFormation], references: [idFormation])
+  enseignant               Enseignant @relation(fields: [idEnseignant], references: [idEnseignant])
+
+  @@id([idFormation, idEnseignant])
+  @@map("referent_formation")
+}
+
+model JournalAudit {
+  idJournal        BigInt       @id @default(autoincrement()) @map("id_journal")
+  dateAction       DateTime     @default(now()) @map("date_action") @db.Timestamptz(6)
+  idUtilisateur    String?      @map("id_utilisateur") @db.Uuid
+  codeAction       String       @map("code_action") @db.VarChar(50)
+  nomEntite        String       @map("nom_entite") @db.VarChar(100)
+  idEntite         String       @map("id_entite") @db.VarChar(50)
+  idCampagne       Int?         @map("id_campagne")
+  anciennesValeurs Json?        @map("anciennes_valeurs")
+  nouvellesValeurs Json?        @map("nouvelles_valeurs")
+  adresseIp        String?      @map("adresse_ip") @db.VarChar(45)
+  utilisateur      Utilisateur? @relation(fields: [idUtilisateur], references: [idUtilisateur])
+
+  @@map("journal_audit")
+}
