@@ -1,6 +1,8 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import type { EmailOtpType } from '@supabase/supabase-js';
+import { supabase } from '../core/supabase';
 import { PasswordModule } from 'primeng/password';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
@@ -15,6 +17,7 @@ import { AuthService } from '../core/auth.service';
     <div class="centre">
       <form class="card bloc" (ngSubmit)="valider()">
         <h1>Définir mon mot de passe</h1>
+        @if (verification()) { <p-message severity="info" text="Vérification du lien…" /> }
         <p class="help">Au moins 8 caractères.</p>
         @if (erreur()) { <p-message severity="error" [text]="erreur()!" /> }
         <div class="field">
@@ -34,13 +37,35 @@ import { AuthService } from '../core/auth.service';
   `,
   styles: `.centre { min-height: 100vh; display: grid; place-items: center; padding: 1rem; } .bloc { width: 100%; max-width: 400px; }`,
 })
-export class DefinirMotDePasseComponent {
+export class DefinirMotDePasseComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  readonly verification = signal(false);
   mdp1 = '';
   mdp2 = '';
   readonly enCours = signal(false);
   readonly erreur = signal<string | null>(null);
+
+  /**
+   * Lien des e-mails Supabase (modèles personnalisés) : ?token_hash=…&type=invite|recovery.
+   * Le jeton est vérifié ici, ce qui ouvre la session sans dépendre des « Redirect URLs » de Supabase.
+   * Les anciens liens (#access_token=…) sont aussi pris en charge par supabase-js.
+   */
+  async ngOnInit(): Promise<void> {
+    const q = this.route.snapshot.queryParamMap;
+    const tokenHash = q.get('token_hash');
+    const type = (q.get('type') ?? 'invite') as EmailOtpType;
+    if (!tokenHash) return;
+    this.verification.set(true);
+    const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
+    this.verification.set(false);
+    if (error) {
+      this.erreur.set('Ce lien a expiré ou a déjà été utilisé. Demandez un nouveau lien à l’administrateur.');
+    }
+    // Retire le jeton de l'adresse
+    await this.router.navigate([], { queryParams: {}, replaceUrl: true });
+  }
 
   async valider(): Promise<void> {
     if (this.mdp1.length < 8) return this.erreur.set('Le mot de passe doit contenir au moins 8 caractères.');
