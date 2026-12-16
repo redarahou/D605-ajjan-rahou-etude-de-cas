@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma, enTantQue } from '../../lib/prisma';
 import { HttpError, asyncHandler } from '../../lib/http';
-import { definirRoles, inviterCompte, synchroniserActivation } from '../../lib/comptes';
+import { definirRoles, envoyerLienMotDePasse, inviterCompte, synchroniserActivation } from '../../lib/comptes';
 
 const CODES_ROLES = ['ADMIN', 'RESPONSABLE_STAGE', 'TUTEUR', 'REFERENT_FORMATION', 'ETUDIANT'] as const;
 
@@ -142,4 +142,19 @@ utilisateursRouter.patch('/utilisateurs/:id', asyncHandler(async (req, res) => {
   });
   if (d.estActif !== undefined && d.estActif !== existant.estActif) await synchroniserActivation(id, d.estActif);
   res.json(versDto((await chargerUtilisateur(id))!));
+}));
+
+/** POST /api/admin/utilisateurs/:id/lien-mot-de-passe : renvoie un lien pour définir le mot de passe */
+utilisateursRouter.post('/utilisateurs/:id/lien-mot-de-passe', asyncHandler(async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  const u = await prisma.utilisateur.findUnique({ where: { idUtilisateur: id } });
+  if (!u) throw new HttpError(404, 'Utilisateur introuvable.');
+  if (!u.estActif) throw new HttpError(400, 'Le compte est désactivé : réactivez-le avant d’envoyer un lien.');
+  const type = await envoyerLienMotDePasse(id);
+  res.json({
+    type,
+    message: type === 'invitation'
+      ? `Nouvelle invitation envoyée à ${u.email}.`
+      : `Lien de réinitialisation du mot de passe envoyé à ${u.email}.`,
+  });
 }));

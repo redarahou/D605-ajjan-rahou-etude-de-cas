@@ -30,6 +30,10 @@ export class AdminApiService {
     return this.http.patch<Utilisateur>(`${this.url}/utilisateurs/${id}`, d);
   }
 
+  envoyerLienMotDePasse(id: string): Observable<{ type: string; message: string }> {
+    return this.http.post<{ type: string; message: string }>(`${this.url}/utilisateurs/${id}/lien-mot-de-passe`, {});
+  }
+
   // Import des enseignants
   verifierImport(lignes: LigneImport[], options: OptionsImport): Observable<Verification> {
     return this.http.post<Verification>(`${this.url}/enseignants/import/verification`, { lignes, options });

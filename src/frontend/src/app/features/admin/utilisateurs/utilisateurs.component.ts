@@ -66,6 +66,7 @@ export class UtilisateursComponent implements OnInit {
   readonly selection = signal<Utilisateur | null>(null);
   readonly panneauOuvert = signal(false);
   readonly enregistrement = signal(false);
+  readonly envoiLien = signal(false);
   form: Formulaire = { ...VIDE };
 
   readonly estCreation = computed(() => this.selection() === null);
@@ -134,6 +135,28 @@ export class UtilisateursComponent implements OnInit {
       return;
     }
     this.envoyer();
+  }
+
+  /** Renvoie un lien pour définir le mot de passe (invitation ou réinitialisation). */
+  envoyerLien(): void {
+    const u = this.selection();
+    if (!u) return;
+    this.confirmation.confirm({
+      header: 'Envoyer un lien de mot de passe',
+      message: `Envoyer à ${u.email} un e-mail pour définir son mot de passe ? Les liens envoyés précédemment ne seront plus valables.`,
+      acceptLabel: 'Envoyer',
+      rejectLabel: 'Annuler',
+      accept: () => {
+        this.envoiLien.set(true);
+        this.api.envoyerLienMotDePasse(u.id).subscribe({
+          next: (r) => {
+            this.envoiLien.set(false);
+            this.toast.add({ severity: 'success', summary: 'E-mail envoyé', detail: r.message });
+          },
+          error: (e) => { this.envoiLien.set(false); this.erreur(e); },
+        });
+      },
+    });
   }
 
   private envoyer(): void {

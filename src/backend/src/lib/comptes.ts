@@ -21,6 +21,24 @@ export async function inviterCompte(email: string, prenom: string, nom: string):
   return data.user.id;
 }
 
+/**
+ * Envoie à l'utilisateur un lien pour définir son mot de passe : nouvelle invitation si le compte
+ * n'a jamais été confirmé, sinon e-mail de réinitialisation. Le lien ramène sur /definir-mot-de-passe.
+ */
+export async function envoyerLienMotDePasse(idUtilisateur: string): Promise<'invitation' | 'reinitialisation'> {
+  const { data, error } = await supabaseAdmin.auth.admin.getUserById(idUtilisateur);
+  if (error || !data.user?.email) throw new HttpError(404, 'Compte Supabase introuvable.');
+  const redirectTo = `${env.frontendUrl}/definir-mot-de-passe`;
+  if (!data.user.email_confirmed_at) {
+    const r = await supabaseAdmin.auth.admin.inviteUserByEmail(data.user.email, { redirectTo });
+    if (r.error) throw new HttpError(422, `Envoi impossible : ${r.error.message}`);
+    return 'invitation';
+  }
+  const r = await supabaseAdmin.auth.resetPasswordForEmail(data.user.email, { redirectTo });
+  if (r.error) throw new HttpError(422, `Envoi impossible : ${r.error.message}`);
+  return 'reinitialisation';
+}
+
 /** Active ou bloque la connexion du compte Supabase Auth en cohérence avec est_actif. */
 export async function synchroniserActivation(idUtilisateur: string, actif: boolean): Promise<void> {
   const { error } = await supabaseAdmin.auth.admin.updateUserById(idUtilisateur, {

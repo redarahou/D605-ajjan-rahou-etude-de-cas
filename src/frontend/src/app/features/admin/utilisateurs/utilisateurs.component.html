@@ -124,6 +124,13 @@
         <label for="actif">Compte actif</label>
       </div>
       <span class="small">Créé le {{ u.dateCreation | date: 'dd/MM/yyyy' }}</span>
+      <div class="card" style="margin:0;gap:.5rem">
+        <span class="small">L'utilisateur n'a pas reçu son e-mail ou a oublié son mot de passe ?</span>
+        <div>
+          <p-button label="Envoyer un lien pour définir le mot de passe" icon="pi pi-envelope" size="small" [outlined]="true"
+                    [loading]="envoiLien()" [disabled]="!u.estActif || estSoi()" (onClick)="envoyerLien()" />
+        </div>
+      </div>
     }
 
     <div class="actions">
