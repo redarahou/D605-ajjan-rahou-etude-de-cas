@@ -26,7 +26,7 @@
   </div>
 
   <p-table [value]="utilisateurs()" [loading]="chargement()" [paginator]="utilisateurs().length > 20" [rows]="20"
-           selectionMode="single" [selection]="selection()" (onRowSelect)="ouvrir($event.data)" dataKey="id"
+           selectionMode="single" [selection]="selection()" (onRowSelect)="ouvrir($any($event.data))" dataKey="id"
            [tableStyle]="{ 'min-width': '720px' }" styleClass="p-datatable-sm">
     <ng-template #header>
       <tr>

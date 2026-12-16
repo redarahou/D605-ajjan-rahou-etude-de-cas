@@ -84,7 +84,7 @@ export class ImportEnseignantsComponent {
       value: i,
     }));
   });
-  correspondance: Record<Champ, number | null> = { nom: null, prenom: null, email: null, departement: null, bureau: null };
+  correspondance: Record<string, number | null> = { nom: null, prenom: null, email: null, departement: null, bureau: null };
 
   // Étape 3 : vérification
   options: OptionsImport = { attribuerRoleTuteur: true, envoyerInvitation: true, mettreAJourExistants: false };
