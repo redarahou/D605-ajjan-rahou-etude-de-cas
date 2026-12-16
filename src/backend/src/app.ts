@@ -10,7 +10,7 @@ import { adminRouter } from './routes/admin';
 export const app = express();
 
 app.use(helmet());
-app.use(cors({ origin: env.frontendUrl.split(','), credentials: false }));
+app.use(cors({ origin: env.corsOrigines, credentials: false }));
 app.use(express.json({ limit: '2mb' }));
 
 app.get('/api/sante', (_req, res) => {

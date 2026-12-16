@@ -53,6 +53,9 @@ Premier administrateur : créer le compte dans Supabase (Authentication > Users)
 
 ## Déploiement Vercel
 
-Deux projets Vercel pointant sur ce dépôt : *Root Directory* `src/frontend` pour le front, `src/backend` pour l'API
-(fichiers `vercel.json` fournis). Renseigner `apiUrl` dans `src/frontend/src/environments/environment.ts`
-avec l'URL du projet API, et `FRONTEND_URL` côté API pour le CORS et les liens d'invitation.
+Un seul projet Vercel (`d605.tuteur.stage`), dossier racine = racine du dépôt (voir `/vercel.json`) :
+- le front Angular est construit dans `src/frontend/dist/tuteurs-stage/browser` ;
+- l'API Express est servie par la fonction serverless `/api/index.ts` (même domaine : `apiUrl = '/api'`, pas de CORS).
+
+Les variables de connexion viennent de l'intégration Supabase de Vercel (`DB_CNX_D605_…`) : aucune clé à saisir.
+`main` → Production ; `develop` et les branches `feature/*` → Preview.
