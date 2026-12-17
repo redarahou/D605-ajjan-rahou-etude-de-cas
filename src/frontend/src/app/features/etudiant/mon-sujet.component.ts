@@ -1,0 +1,315 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
+import { TextareaModule } from 'primeng/textarea';
+import { SelectModule } from 'primeng/select';
+import { SelectButtonModule } from 'primeng/selectbutton';
+import { DatePickerModule } from 'primeng/datepicker';
+import { CheckboxModule } from 'primeng/checkbox';
+import { TagModule } from 'primeng/tag';
+import { MessageModule } from 'primeng/message';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { MetierApiService } from '../../core/metier-api.service';
+import { messageErreur } from '../../core/admin-api.service';
+import { STATUTS_SUJET, SujetEtudiant, severiteSujet } from '../../core/metier';
+
+type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+interface Form {
+  titre: string; description: string; idTypeStage: number | null; idDomaine: number | null; idSousDomaine: number | null;
+  nomEntreprise: string; idSecteurActivite: number | null; autreSecteur: string; estAutreSecteur: boolean;
+  emailEntreprise: string; telephoneEntreprise: string; adresseEntreprise: string; codePostalEntreprise: string; villeEntreprise: string; codePaysEntreprise: string;
+  lieuAdresse: string; lieuCodePostal: string; lieuDepartement: string; lieuVille: string; lieuCodePays: string;
+  nomReferentEntreprise: string; emailReferentEntreprise: string; telephoneReferentEntreprise: string;
+  dateDebutStage: Date | null; dateFinStage: Date | null; nombreStagiaires: 1 | 2;
+}
+
+/** « Mon sujet de stage » : dépôt, binôme, soumission (spécifications § 3.2.4.2). */
+@Component({
+  selector: 'app-mon-sujet',
+  standalone: true,
+  imports: [FormsModule, ButtonModule, InputTextModule, TextareaModule, SelectModule, SelectButtonModule, DatePickerModule, CheckboxModule, TagModule, MessageModule],
+  template: `
+    <div class="page">
+      <div class="page-head">
+        <div>
+          <h1>Mon sujet de stage</h1>
+          <p class="lead">Décrivez votre stage. Le sujet n'est transmis qu'une fois <b>soumis</b> ; vous pouvez le modifier jusqu'à la clôture des dépôts.</p>
+        </div>
+        @if (campagnes().length > 1) {
+          <p-select [options]="campagnes()" optionLabel="titre" optionValue="idCampagne" [(ngModel)]="idCampagne" (onChange)="charger()" [style]="{ 'min-width': '16rem' }" />
+        }
+      </div>
+
+      @if (!chargement() && !idCampagne) {
+        <p-message severity="info" text="Aucune campagne de stage n'est ouverte pour votre formation." />
+      }
+
+      @if (campagne(); as c) {
+        @if (sujet(); as s) {
+          <div class="card">
+            <div class="page-head">
+              <div>
+                <h2>{{ s.titre }}</h2>
+                <p class="small">Numéro de sujet : <b class="code">{{ s.codeSujet }}</b> · vous êtes stagiaire {{ s.monNumero }}</p>
+              </div>
+              <p-tag [value]="statutsSujet[s.statut]" [severity]="sevSujet(s.statut)" />
+            </div>
+            <div class="toolbar" style="flex-wrap:wrap">
+              @for (st of s.stagiaires; track st.numero) {
+                <p-tag [value]="'Stagiaire ' + st.numero + ' : ' + st.nom + (st.confirme ? '' : ' (non confirmé)')" [severity]="st.confirme ? 'success' : 'warn'" />
+              }
+            </div>
+            @if (s.nombreStagiaires === 2 && s.stagiaires.length < 2) {
+              <p-message severity="warn" text="Sujet en binôme : communiquez le numéro {{ s.codeSujet }} à votre binôme pour qu'il se rattache. Le sujet ne peut être soumis qu'avec les deux stagiaires." />
+            }
+            @if (c['statut'] === 1) {
+              <div class="actions" style="justify-content:flex-start;flex-wrap:wrap">
+                @if (s.monNumero === 1) {
+                  @if (s.statut === 0) { <p-button label="Soumettre le sujet" icon="pi pi-send" [loading]="enCours()" (onClick)="soumettre(s)" /> }
+                  <p-button [label]="edition ? 'Fermer le formulaire' : 'Modifier'" icon="pi pi-pencil" [outlined]="true" (onClick)="basculerEdition(s)" />
+                  @if (s.stagiaires.length === 2) { <p-button label="Retirer le stagiaire 2" severity="secondary" [text]="true" (onClick)="supprimer(s, true)" /> }
+                  <p-button label="Supprimer le sujet" severity="danger" [text]="true" (onClick)="supprimer(s, false)" />
+                } @else {
+                  <p-button label="Me retirer de ce sujet" severity="danger" [outlined]="true" (onClick)="supprimer(s, false)" />
+                }
+              </div>
+              @if (s.statut === 1) { <p class="help">Toute modification repasse le sujet en brouillon : pensez à le soumettre de nouveau.</p> }
+            } @else {
+              <p class="help">Les dépôts sont clôturés : le sujet n'est plus modifiable.</p>
+            }
+          </div>
+        } @else if (c['statut'] === 1) {
+          <div class="card">
+            <h2>Vous êtes en binôme et votre partenaire a déjà déposé le sujet ?</h2>
+            <div class="toolbar">
+              <input pInputText [(ngModel)]="code" placeholder="Numéro de sujet communiqué" style="max-width:16rem" />
+              <p-button label="Me rattacher" [outlined]="true" [disabled]="code.trim().length < 4" [loading]="enCours()" (onClick)="rattacher()" />
+            </div>
+            <p class="help">Sinon, déposez votre sujet ci-dessous.</p>
+          </div>
+        } @else {
+          <p-message severity="info" text="Les dépôts de sujets ne sont pas ouverts pour cette campagne." />
+        }
+
+        @if (c['statut'] === 1 && (!sujet() || edition)) {
+          <div class="card form">
+            <h2>Le stage</h2>
+            <div class="field"><label for="titre">Titre *</label><input pInputText id="titre" [(ngModel)]="f.titre" maxlength="200" /></div>
+            <div class="field"><label for="desc">Description des missions *</label><textarea pTextarea id="desc" rows="6" [(ngModel)]="f.description"></textarea></div>
+            <div class="grid">
+              <div class="field"><label>Type de stage *</label>
+                <p-select [options]="ref().types" optionLabel="libelle" optionValue="idTypeStage" [(ngModel)]="f.idTypeStage" placeholder="Choisir" styleClass="w-full" /></div>
+              <div class="field"><label>Stagiaires *</label>
+                <p-selectbutton [options]="optionsStagiaires" optionLabel="label" optionValue="value" [(ngModel)]="f.nombreStagiaires" /></div>
+            </div>
+            <div class="grid">
+              <div class="field"><label>Domaine *</label>
+                <p-select [options]="domaines()" optionLabel="libelle" optionValue="idDomaineSujet" [(ngModel)]="f.idDomaine" (onChange)="f.idSousDomaine = null; domaineChoisi.set(f.idDomaine)" placeholder="Choisir" [filter]="true" styleClass="w-full" /></div>
+              <div class="field"><label>Sous-domaine</label>
+                <p-select [options]="sousDomaines()" optionLabel="libelle" optionValue="idDomaineSujet" [(ngModel)]="f.idSousDomaine" [showClear]="true" [disabled]="!sousDomaines().length" placeholder="Facultatif" styleClass="w-full" /></div>
+            </div>
+            <div class="grid">
+              <div class="field"><label>Début du stage *</label><p-datepicker [(ngModel)]="f.dateDebutStage" dateFormat="dd/mm/yy" [showIcon]="true" /></div>
+              <div class="field"><label>Fin du stage *</label><p-datepicker [(ngModel)]="f.dateFinStage" dateFormat="dd/mm/yy" [showIcon]="true" /></div>
+            </div>
+
+            <h2>L'entreprise</h2>
+            <div class="field"><label for="ent">Raison sociale *</label><input pInputText id="ent" [(ngModel)]="f.nomEntreprise" /></div>
+            <div class="grid">
+              <div class="field"><label>Secteur d'activité *</label>
+                @if (!f.estAutreSecteur) {
+                  <p-select [options]="ref().secteurs" optionLabel="libelle" optionValue="idSecteurActivite" [(ngModel)]="f.idSecteurActivite" [filter]="true" placeholder="Choisir" styleClass="w-full" />
+                } @else {
+                  <input pInputText [(ngModel)]="f.autreSecteur" placeholder="Votre secteur d'activité" />
+                }
+                <label class="toolbar small"><p-checkbox [(ngModel)]="f.estAutreSecteur" [binary]="true" /> Autre activité (absente de la liste)</label>
+              </div>
+              <div class="field"><label for="tel">Téléphone *</label><input pInputText id="tel" [(ngModel)]="f.telephoneEntreprise" /></div>
+            </div>
+            <div class="field"><label for="mail">E-mail *</label><input pInputText id="mail" type="email" [(ngModel)]="f.emailEntreprise" /></div>
+            <div class="field"><label for="adr">Adresse du siège</label><input pInputText id="adr" [(ngModel)]="f.adresseEntreprise" /></div>
+            <div class="grid3">
+              <div class="field"><label>Code postal</label><input pInputText [(ngModel)]="f.codePostalEntreprise" /></div>
+              <div class="field"><label>Ville</label><input pInputText [(ngModel)]="f.villeEntreprise" /></div>
+              <div class="field"><label>Pays (code)</label><input pInputText [(ngModel)]="f.codePaysEntreprise" maxlength="2" placeholder="FR" /></div>
+            </div>
+
+            <h2>Lieu du stage</h2>
+            <div class="field"><label>Adresse *</label><input pInputText [(ngModel)]="f.lieuAdresse" /></div>
+            <div class="grid3">
+              <div class="field"><label>Code postal *</label><input pInputText [(ngModel)]="f.lieuCodePostal" /></div>
+              <div class="field"><label>Ville *</label><input pInputText [(ngModel)]="f.lieuVille" /></div>
+              <div class="field"><label>Pays (code) *</label><input pInputText [(ngModel)]="f.lieuCodePays" maxlength="2" /></div>
+            </div>
+
+            <h2>Référent en entreprise</h2>
+            <div class="grid3">
+              <div class="field"><label>Nom</label><input pInputText [(ngModel)]="f.nomReferentEntreprise" /></div>
+              <div class="field"><label>E-mail</label><input pInputText type="email" [(ngModel)]="f.emailReferentEntreprise" /></div>
+              <div class="field"><label>Téléphone</label><input pInputText [(ngModel)]="f.telephoneReferentEntreprise" /></div>
+            </div>
+
+            <div class="actions">
+              <p-button [label]="sujet() ? 'Enregistrer les modifications' : 'Enregistrer en brouillon'" icon="pi pi-save" [loading]="enCours()" (onClick)="enregistrer()" />
+            </div>
+            <p class="help">Un sujet enregistré reste en brouillon tant que vous ne l'avez pas soumis.</p>
+          </div>
+        }
+      }
+    </div>
+  `,
+  styles: [`
+    .form { display: flex; flex-direction: column; gap: .8rem; }
+    .form h2 { font-size: 1rem; margin: .6rem 0 0; }
+    .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .8rem; }
+    .code { font-family: monospace; font-size: 1.05rem; letter-spacing: .05em; }
+  `],
+})
+export class MonSujetComponent implements OnInit {
+  private readonly api = inject(MetierApiService);
+  private readonly toast = inject(MessageService);
+  private readonly confirmation = inject(ConfirmationService);
+
+  readonly campagnes = signal<Ligne[]>([]);
+  readonly campagne = signal<Ligne | null>(null);
+  readonly sujet = signal<SujetEtudiant | null>(null);
+  readonly ref = signal<{ types: Ligne[]; domaines: Ligne[]; secteurs: Ligne[] }>({ types: [], domaines: [], secteurs: [] });
+  readonly chargement = signal(true);
+  readonly enCours = signal(false);
+  readonly domaineChoisi = signal<number | null>(null);
+  readonly domaines = computed(() => this.ref().domaines.filter((d) => !d['idDomaineParent']));
+  readonly sousDomaines = computed(() => this.ref().domaines.filter((d) => d['idDomaineParent'] && d['idDomaineParent'] === this.domaineChoisi()));
+  readonly statutsSujet = STATUTS_SUJET;
+  readonly sevSujet = severiteSujet;
+  readonly optionsStagiaires = [{ label: 'Seul', value: 1 }, { label: 'Binôme', value: 2 }];
+
+  idCampagne: number | null = null;
+  edition = false;
+  code = '';
+  f: Form = this.vide();
+
+  ngOnInit(): void {
+    this.api.referentielsEtudiant().subscribe({ next: (r) => this.ref.set(r) });
+    this.api.campagnesEtudiant().subscribe({
+      next: (l) => {
+        this.campagnes.set(l);
+        this.idCampagne = (l.find((c) => c['statut'] === 1) ?? l[0])?.['idCampagne'] ?? null;
+        this.charger();
+      },
+      error: (e) => { this.chargement.set(false); this.erreur(e); },
+    });
+  }
+
+  charger(): void {
+    if (!this.idCampagne) { this.chargement.set(false); return; }
+    this.api.monSujet(this.idCampagne).subscribe({
+      next: (r) => {
+        this.campagne.set(r.campagne);
+        this.sujet.set(r.sujet);
+        this.edition = false;
+        this.f = this.vide();
+        this.chargement.set(false);
+      },
+      error: (e) => { this.chargement.set(false); this.erreur(e); },
+    });
+  }
+
+  private vide(): Form {
+    return {
+      titre: '', description: '', idTypeStage: null, idDomaine: null, idSousDomaine: null, nomEntreprise: '', idSecteurActivite: null,
+      autreSecteur: '', estAutreSecteur: false, emailEntreprise: '', telephoneEntreprise: '', adresseEntreprise: '', codePostalEntreprise: '',
+      villeEntreprise: '', codePaysEntreprise: 'FR', lieuAdresse: '', lieuCodePostal: '', lieuDepartement: '', lieuVille: '', lieuCodePays: 'FR',
+      nomReferentEntreprise: '', emailReferentEntreprise: '', telephoneReferentEntreprise: '', dateDebutStage: null, dateFinStage: null, nombreStagiaires: 1,
+    };
+  }
+
+  basculerEdition(s: SujetEtudiant): void {
+    this.edition = !this.edition;
+    if (!this.edition) return;
+    this.f = {
+      titre: s.titre, description: s.description, idTypeStage: s.idTypeStage, idDomaine: s.idDomaine, idSousDomaine: s.idSousDomaine,
+      nomEntreprise: s.nomEntreprise, idSecteurActivite: s.idSecteurActivite, autreSecteur: '', estAutreSecteur: false,
+      emailEntreprise: s.emailEntreprise, telephoneEntreprise: s.telephoneEntreprise, adresseEntreprise: s.adresseEntreprise ?? '',
+      codePostalEntreprise: s.codePostalEntreprise ?? '', villeEntreprise: s.villeEntreprise ?? '', codePaysEntreprise: s.codePaysEntreprise ?? '',
+      lieuAdresse: s.lieuAdresse, lieuCodePostal: s.lieuCodePostal, lieuDepartement: s.lieuDepartement ?? '', lieuVille: s.lieuVille, lieuCodePays: s.lieuCodePays,
+      nomReferentEntreprise: s.nomReferentEntreprise ?? '', emailReferentEntreprise: s.emailReferentEntreprise ?? '',
+      telephoneReferentEntreprise: s.telephoneReferentEntreprise ?? '', dateDebutStage: new Date(s.dateDebutStage), dateFinStage: new Date(s.dateFinStage),
+      nombreStagiaires: s.nombreStagiaires === 2 ? 2 : 1,
+    };
+    this.domaineChoisi.set(s.idDomaine);
+  }
+
+  enregistrer(): void {
+    const f = this.f;
+    const manquants = [
+      !f.titre.trim() && 'titre', f.description.trim().length < 10 && 'description (10 caractères min.)', !f.idTypeStage && 'type de stage',
+      !f.idDomaine && 'domaine', !f.nomEntreprise.trim() && 'entreprise', !(f.estAutreSecteur ? f.autreSecteur.trim() : f.idSecteurActivite) && 'secteur',
+      !f.emailEntreprise.trim() && 'e-mail entreprise', !f.telephoneEntreprise.trim() && 'téléphone entreprise', !f.lieuAdresse.trim() && 'adresse du lieu',
+      !f.lieuCodePostal.trim() && 'code postal du lieu', !f.lieuVille.trim() && 'ville du lieu', f.lieuCodePays.trim().length !== 2 && 'pays du lieu',
+      !f.dateDebutStage && 'date de début', !f.dateFinStage && 'date de fin',
+    ].filter(Boolean);
+    if (manquants.length) {
+      this.toast.add({ severity: 'warn', summary: 'Champs à compléter', detail: manquants.join(', '), life: 6000 });
+      return;
+    }
+    const vide = (x: string) => x.trim() || null;
+    const d = {
+      titre: f.titre.trim(), description: f.description.trim(), idTypeStage: f.idTypeStage, idDomaine: f.idDomaine, idSousDomaine: f.idSousDomaine,
+      nomEntreprise: f.nomEntreprise.trim(), idSecteurActivite: f.estAutreSecteur ? null : f.idSecteurActivite,
+      autreSecteur: f.estAutreSecteur ? f.autreSecteur.trim() : null, emailEntreprise: f.emailEntreprise.trim(), telephoneEntreprise: f.telephoneEntreprise.trim(),
+      adresseEntreprise: vide(f.adresseEntreprise), codePostalEntreprise: vide(f.codePostalEntreprise), villeEntreprise: vide(f.villeEntreprise),
+      codePaysEntreprise: f.codePaysEntreprise.trim().length === 2 ? f.codePaysEntreprise.trim() : null,
+      lieuAdresse: f.lieuAdresse.trim(), lieuCodePostal: f.lieuCodePostal.trim(), lieuDepartement: vide(f.lieuDepartement), lieuVille: f.lieuVille.trim(),
+      lieuCodePays: f.lieuCodePays.trim(), nomReferentEntreprise: vide(f.nomReferentEntreprise), emailReferentEntreprise: vide(f.emailReferentEntreprise),
+      telephoneReferentEntreprise: vide(f.telephoneReferentEntreprise), dateDebutStage: f.dateDebutStage, dateFinStage: f.dateFinStage, nombreStagiaires: f.nombreStagiaires,
+    };
+    const s = this.sujet();
+    this.enCours.set(true);
+    const appel = s ? this.api.modifierSujet(s.idSujet, d) : this.api.deposerSujet(this.idCampagne!, d);
+    appel.subscribe({
+      next: (r) => {
+        this.enCours.set(false);
+        this.sujet.set(r);
+        this.edition = false;
+        this.toast.add({ severity: 'success', summary: 'Sujet enregistré', detail: 'Pensez à le soumettre.' });
+        if (f.estAutreSecteur) this.api.referentielsEtudiant().subscribe({ next: (x) => this.ref.set(x) });
+      },
+      error: (e) => { this.enCours.set(false); this.erreur(e); },
+    });
+  }
+
+  soumettre(s: SujetEtudiant): void {
+    this.enCours.set(true);
+    this.api.soumettreSujet(s.idSujet).subscribe({
+      next: (r) => { this.enCours.set(false); this.sujet.set(r); this.toast.add({ severity: 'success', summary: 'Sujet soumis' }); },
+      error: (e) => { this.enCours.set(false); this.erreur(e); },
+    });
+  }
+
+  rattacher(): void {
+    if (!this.idCampagne) return;
+    this.enCours.set(true);
+    this.api.rattacher(this.idCampagne, this.code.trim()).subscribe({
+      next: (r) => { this.enCours.set(false); this.sujet.set(r); this.code = ''; this.toast.add({ severity: 'success', summary: 'Rattaché au sujet' }); },
+      error: (e) => { this.enCours.set(false); this.erreur(e); },
+    });
+  }
+
+  supprimer(s: SujetEtudiant, binome: boolean): void {
+    const message = binome ? 'Retirer le stagiaire 2 de ce sujet ?'
+      : s.monNumero === 2 ? 'Vous retirer de ce sujet ?' : 'Supprimer définitivement ce sujet (et le rattachement de votre binôme) ?';
+    this.confirmation.confirm({
+      header: 'Confirmation', message, acceptLabel: 'Confirmer', rejectLabel: 'Annuler', acceptButtonStyleClass: 'p-button-danger',
+      accept: () => this.api.supprimerSujet(s.idSujet, binome).subscribe({
+        next: () => { this.toast.add({ severity: 'success', summary: 'Effectué' }); this.charger(); },
+        error: (e) => this.erreur(e),
+      }),
+    });
+  }
+
+  private erreur(e: unknown): void {
+    this.toast.add({ severity: 'error', summary: 'Erreur', detail: messageErreur(e), life: 6000 });
+  }
+}

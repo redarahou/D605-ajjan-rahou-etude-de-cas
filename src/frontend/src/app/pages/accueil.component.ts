@@ -39,10 +39,10 @@ export class AccueilComponent {
       c.push({ titre: 'Administration', texte: 'Comptes, rôles et habilitations.', lien: '/admin/utilisateurs', action: 'Gérer les utilisateurs' });
       c.push({ titre: 'Formations et référents', texte: 'Formations, niveaux et enseignants référents.', lien: '/admin/formations', action: 'Ouvrir' });
     }
-    if (this.auth.aRole('RESPONSABLE_STAGE')) c.push({ titre: 'Pilotage', texte: 'Campagnes de stage et affectations.', lien: '/a-venir/campagnes', action: 'Mes campagnes' });
-    if (this.auth.aRole('TUTEUR')) c.push({ titre: 'Espace tuteur', texte: 'Positionnement sur les campagnes.', lien: '/a-venir/mes-campagnes', action: 'Mon positionnement' });
+    if (this.auth.aRole('RESPONSABLE_STAGE')) c.push({ titre: 'Pilotage', texte: 'Campagnes de stage et affectations.', lien: '/pilotage/campagnes', action: 'Mes campagnes' });
+    if (this.auth.aRole('TUTEUR')) c.push({ titre: 'Espace tuteur', texte: 'Positionnement sur les campagnes.', lien: '/tuteur/mes-campagnes', action: 'Mon positionnement' });
     if (this.auth.aRole('REFERENT_FORMATION')) c.push({ titre: 'Espace référent', texte: "Demandes d'inscription des étudiants.", lien: '/referent/demandes', action: 'Traiter les demandes' });
-    if (this.auth.aRole('ETUDIANT')) c.push({ titre: 'Mon stage', texte: 'Ma campagne et mon sujet de stage.', lien: '/a-venir/ma-campagne', action: 'Ma campagne' });
+    if (this.auth.aRole('ETUDIANT')) c.push({ titre: 'Mon stage', texte: 'Ma campagne et mon sujet de stage.', lien: '/etudiant/ma-campagne', action: 'Ma campagne' });
     return c;
   });
 }

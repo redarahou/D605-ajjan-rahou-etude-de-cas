@@ -1,0 +1,183 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
+import { CampagneResume, ChampEligible, Critere, NotificationApp, Positionnement, PreferenceSaisie, Solution, SujetEtudiant, ValeurProposee } from './metier';
+
+type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+/** Accès à l'API métier : référentiels, pilotage, tuteur, étudiant et notifications. */
+@Injectable({ providedIn: 'root' })
+export class MetierApiService {
+  private readonly http = inject(HttpClient);
+  private readonly api = environment.apiUrl;
+
+  // ---------- Référentiels ----------
+  referentiel(nom: 'secteurs' | 'types-stage' | 'domaines' | 'periodes'): Observable<Ligne[]> {
+    return this.http.get<Ligne[]>(`${this.api}/referentiels/${nom}`);
+  }
+  creerReferentiel(nom: string, d: Ligne): Observable<Ligne> {
+    return this.http.post<Ligne>(`${this.api}/referentiels/${nom}`, d);
+  }
+  modifierReferentiel(nom: string, id: number, d: Ligne): Observable<Ligne> {
+    return this.http.patch<Ligne>(`${this.api}/referentiels/${nom}/${id}`, d);
+  }
+  criteres(): Observable<Critere[]> {
+    return this.http.get<Critere[]>(`${this.api}/referentiels/criteres`);
+  }
+  champsEligibles(): Observable<ChampEligible[]> {
+    return this.http.get<ChampEligible[]>(`${this.api}/referentiels/criteres/champs`);
+  }
+  valeursCritere(id: number): Observable<ValeurProposee[]> {
+    return this.http.get<ValeurProposee[]>(`${this.api}/referentiels/criteres/${id}/valeurs`);
+  }
+  creerCritere(d: Ligne): Observable<Ligne> {
+    return this.http.post<Ligne>(`${this.api}/referentiels/criteres`, d);
+  }
+  modifierCritere(id: number, d: Ligne): Observable<Ligne> {
+    return this.http.patch<Ligne>(`${this.api}/referentiels/criteres/${id}`, d);
+  }
+  supprimerCritere(id: number): Observable<{ message: string }> {
+    return this.http.delete<{ message: string }>(`${this.api}/referentiels/criteres/${id}`);
+  }
+
+  // ---------- Pilotage (responsable de stage) ----------
+  optionsCampagne(): Observable<{ niveaux: Ligne[]; periodes: Ligne[] }> {
+    return this.http.get<{ niveaux: Ligne[]; periodes: Ligne[] }>(`${this.api}/pilotage/options`);
+  }
+  campagnes(): Observable<CampagneResume[]> {
+    return this.http.get<CampagneResume[]>(`${this.api}/pilotage/campagnes`);
+  }
+  creerCampagne(d: Ligne): Observable<Ligne> {
+    return this.http.post<Ligne>(`${this.api}/pilotage/campagnes`, d);
+  }
+  modifierCampagne(id: number, d: Ligne): Observable<Ligne> {
+    return this.http.patch<Ligne>(`${this.api}/pilotage/campagnes/${id}`, d);
+  }
+  supprimerCampagne(id: number): Observable<Ligne> {
+    return this.http.delete<Ligne>(`${this.api}/pilotage/campagnes/${id}`);
+  }
+  phaseSuivante(id: number): Observable<{ statut: number; libelle: string }> {
+    return this.http.post<{ statut: number; libelle: string }>(`${this.api}/pilotage/campagnes/${id}/phase-suivante`, {});
+  }
+  sujetsCampagne(id: number): Observable<Ligne[]> {
+    return this.http.get<Ligne[]>(`${this.api}/pilotage/campagnes/${id}/sujets`);
+  }
+  sujetCampagne(id: number, idSujet: number): Observable<Ligne> {
+    return this.http.get<Ligne>(`${this.api}/pilotage/campagnes/${id}/sujets/${idSujet}`);
+  }
+  tuteursCampagne(id: number): Observable<Ligne[]> {
+    return this.http.get<Ligne[]>(`${this.api}/pilotage/campagnes/${id}/tuteurs`);
+  }
+  regles(id: number): Observable<Ligne[]> {
+    return this.http.get<Ligne[]>(`${this.api}/pilotage/campagnes/${id}/regles`);
+  }
+  enregistrerRegles(id: number, d: { idRegle: number; poids: number; estActif: boolean }[]): Observable<Ligne> {
+    return this.http.put<Ligne>(`${this.api}/pilotage/campagnes/${id}/regles`, d);
+  }
+  lancerCalcul(id: number): Observable<{ execution: Ligne; nonAffectes: { idSujet: number; motif: string }[] }> {
+    return this.http.post<{ execution: Ligne; nonAffectes: { idSujet: number; motif: string }[] }>(`${this.api}/pilotage/campagnes/${id}/calcul`, {});
+  }
+  affectations(id: number): Observable<{ statut: number; execution: Ligne | null; affectations: Ligne[]; nonAffectes: Ligne[]; tuteurs: Ligne[] }> {
+    return this.http.get<{ statut: number; execution: Ligne | null; affectations: Ligne[]; nonAffectes: Ligne[]; tuteurs: Ligne[] }>(`${this.api}/pilotage/campagnes/${id}/affectations`);
+  }
+  candidats(id: number, idSujet: number): Observable<Ligne[]> {
+    return this.http.get<Ligne[]>(`${this.api}/pilotage/campagnes/${id}/sujets/${idSujet}/candidats`);
+  }
+  affecterManuellement(id: number, d: { idSujet: number; idEnseignant: string; motifDerogation: string | null }): Observable<Ligne> {
+    return this.http.post<Ligne>(`${this.api}/pilotage/campagnes/${id}/affectations`, d);
+  }
+  demandesCampagne(id: number): Observable<Ligne[]> {
+    return this.http.get<Ligne[]>(`${this.api}/pilotage/campagnes/${id}/demandes`);
+  }
+  solutions(id: number, idDemande: number): Observable<Solution[]> {
+    return this.http.get<Solution[]>(`${this.api}/pilotage/campagnes/${id}/demandes/${idDemande}/solutions`);
+  }
+  accepterDemande(id: number, idDemande: number, idSolution: string, commentaire: string): Observable<Ligne> {
+    return this.http.post<Ligne>(`${this.api}/pilotage/campagnes/${id}/demandes/${idDemande}/accepter`, { idSolution, commentaire });
+  }
+  refuserDemande(id: number, idDemande: number, commentaire: string): Observable<Ligne> {
+    return this.http.post<Ligne>(`${this.api}/pilotage/campagnes/${id}/demandes/${idDemande}/refuser`, { commentaire });
+  }
+  controlesValidation(id: number): Observable<Ligne> {
+    return this.http.get<Ligne>(`${this.api}/pilotage/campagnes/${id}/validation`);
+  }
+  validationFinale(id: number): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.api}/pilotage/campagnes/${id}/validation-finale`, {});
+  }
+  bilan(id: number): Observable<{ campagne: Ligne; indicateurs: Ligne; charges: Ligne[] }> {
+    return this.http.get<{ campagne: Ligne; indicateurs: Ligne; charges: Ligne[] }>(`${this.api}/pilotage/campagnes/${id}/bilan`);
+  }
+  personnes(): Observable<{ enseignants: Ligne[]; etudiants: Ligne[] }> {
+    return this.http.get<{ enseignants: Ligne[]; etudiants: Ligne[] }>(`${this.api}/pilotage/personnes`);
+  }
+
+  // ---------- Tuteur ----------
+  campagnesTuteur(): Observable<Ligne[]> {
+    return this.http.get<Ligne[]>(`${this.api}/tuteur/campagnes`);
+  }
+  sePositionner(id: number, d: Ligne): Observable<Ligne> {
+    return this.http.post<Ligne>(`${this.api}/tuteur/campagnes/${id}/positionnement`, d);
+  }
+  positionnement(id: number): Observable<Positionnement> {
+    return this.http.get<Positionnement>(`${this.api}/tuteur/campagnes/${id}/positionnement`);
+  }
+  modifierCapacite(id: number, d: Ligne): Observable<Ligne> {
+    return this.http.put<Ligne>(`${this.api}/tuteur/campagnes/${id}/positionnement`, d);
+  }
+  enregistrerCritere(id: number, idCritere: number, indifferent: boolean, valeurs: PreferenceSaisie[]): Observable<Ligne> {
+    return this.http.put<Ligne>(`${this.api}/tuteur/campagnes/${id}/positionnement/criteres/${idCritere}`, { indifferent, valeurs });
+  }
+  validerPositionnement(id: number): Observable<Ligne> {
+    return this.http.post<Ligne>(`${this.api}/tuteur/campagnes/${id}/positionnement/valider`, {});
+  }
+  sujetsAffectes(id: number): Observable<{ campagne: Ligne; mesSujets: Ligne[]; toutes: Ligne[] }> {
+    return this.http.get<{ campagne: Ligne; mesSujets: Ligne[]; toutes: Ligne[] }>(`${this.api}/tuteur/campagnes/${id}/sujets-affectes`);
+  }
+  contester(idAffectation: number, d: { typeDemande: 1 | 2; idSujetDemande: number | null; motif: string }): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.api}/tuteur/affectations/${idAffectation}/contester`, d);
+  }
+  mesDemandes(): Observable<Ligne[]> {
+    return this.http.get<Ligne[]>(`${this.api}/tuteur/demandes`);
+  }
+
+  // ---------- Étudiant ----------
+  campagnesEtudiant(): Observable<Ligne[]> {
+    return this.http.get<Ligne[]>(`${this.api}/etudiant/campagnes`);
+  }
+  referentielsEtudiant(): Observable<{ types: Ligne[]; domaines: Ligne[]; secteurs: Ligne[] }> {
+    return this.http.get<{ types: Ligne[]; domaines: Ligne[]; secteurs: Ligne[] }>(`${this.api}/etudiant/referentiels`);
+  }
+  monSujet(idCampagne: number): Observable<{ campagne: Ligne; sujet: SujetEtudiant | null }> {
+    return this.http.get<{ campagne: Ligne; sujet: SujetEtudiant | null }>(`${this.api}/etudiant/campagnes/${idCampagne}/sujet`);
+  }
+  deposerSujet(idCampagne: number, d: Ligne): Observable<SujetEtudiant> {
+    return this.http.post<SujetEtudiant>(`${this.api}/etudiant/campagnes/${idCampagne}/sujet`, d);
+  }
+  modifierSujet(idSujet: number, d: Ligne): Observable<SujetEtudiant> {
+    return this.http.put<SujetEtudiant>(`${this.api}/etudiant/sujets/${idSujet}`, d);
+  }
+  soumettreSujet(idSujet: number): Observable<SujetEtudiant> {
+    return this.http.post<SujetEtudiant>(`${this.api}/etudiant/sujets/${idSujet}/soumettre`, {});
+  }
+  rattacher(idCampagne: number, code: string): Observable<SujetEtudiant> {
+    return this.http.post<SujetEtudiant>(`${this.api}/etudiant/campagnes/${idCampagne}/rattacher`, { code });
+  }
+  supprimerSujet(idSujet: number, binome = false): Observable<Ligne> {
+    return this.http.delete<Ligne>(`${this.api}/etudiant/sujets/${idSujet}`, { params: binome ? { binome: '1' } : {} });
+  }
+  monTuteur(idCampagne: number): Observable<{ publie: boolean; tuteur: Ligne | null }> {
+    return this.http.get<{ publie: boolean; tuteur: Ligne | null }>(`${this.api}/etudiant/campagnes/${idCampagne}/tuteur`);
+  }
+  aide(): Observable<{ responsables: Ligne[]; referents: Ligne[] }> {
+    return this.http.get<{ responsables: Ligne[]; referents: Ligne[] }>(`${this.api}/etudiant/aide`);
+  }
+
+  // ---------- Notifications ----------
+  notifications(): Observable<{ nonLues: number; notifications: NotificationApp[] }> {
+    return this.http.get<{ nonLues: number; notifications: NotificationApp[] }>(`${this.api}/notifications`);
+  }
+  marquerLues(): Observable<Ligne> {
+    return this.http.post<Ligne>(`${this.api}/notifications/lues`, {});
+  }
+}

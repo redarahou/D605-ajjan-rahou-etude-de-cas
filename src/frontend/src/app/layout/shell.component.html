@@ -29,7 +29,7 @@
                 ariaLabel="Ouvrir le menu" (onClick)="tiroirOuvert.set(true)" />
       <div class="crumb"><b>{{ titrePage() }}</b></div>
       <div class="top-actions">
-        <p-button icon="pi pi-bell" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Notifications" />
+        <app-cloche-notifications />
         <button type="button" class="avatar-btn" (click)="menuCpt.toggle($event)" aria-label="Menu du compte">
           <p-avatar [label]="initiales()" shape="circle" />
         </button>

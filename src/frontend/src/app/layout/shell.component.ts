@@ -12,11 +12,12 @@ import { MenuItem } from 'primeng/api';
 import { AuthService } from '../core/auth.service';
 import { libelleRole } from '../core/models';
 import { construireMenu } from './menu';
+import { ClocheNotificationsComponent } from '../shared/cloche-notifications.component';
 
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [NgTemplateOutlet, RouterOutlet, RouterLink, PanelMenuModule, DrawerModule, ButtonModule, AvatarModule, MenuModule],
+  imports: [NgTemplateOutlet, RouterOutlet, RouterLink, PanelMenuModule, DrawerModule, ButtonModule, AvatarModule, MenuModule, ClocheNotificationsComponent],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
 })

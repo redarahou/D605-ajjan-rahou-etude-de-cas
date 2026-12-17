@@ -8,29 +8,27 @@ interface Groupe {
   elements: MenuItem[];
 }
 
-const aVenir = (ecran: string) => ['/a-venir', ecran];
-
 /**
  * Menu global (spécifications § 3.2) : construit une seule fois puis filtré selon les rôles
- * de l'utilisateur connecté. Les écrans non encore réalisés mènent à une page « à venir ».
+ * de l'utilisateur connecté.
  */
 const GROUPES: Groupe[] = [
   {
     libelle: 'Mon stage', roles: ['ETUDIANT'], icone: 'pi pi-briefcase',
     elements: [
-      { label: 'Ma campagne de stage', icon: 'pi pi-calendar', routerLink: aVenir('ma-campagne') },
-      { label: 'Mon sujet de stage', icon: 'pi pi-file-edit', routerLink: aVenir('mon-sujet') },
-      { label: 'Suivi de mon dossier', icon: 'pi pi-list-check', routerLink: aVenir('suivi-dossier') },
-      { label: 'Mon tuteur', icon: 'pi pi-user', routerLink: aVenir('mon-tuteur') },
-      { label: 'Aide et contacts', icon: 'pi pi-question-circle', routerLink: aVenir('aide') },
+      { label: 'Ma campagne de stage', icon: 'pi pi-calendar', routerLink: ['/etudiant/ma-campagne'] },
+      { label: 'Mon sujet de stage', icon: 'pi pi-file-edit', routerLink: ['/etudiant/mon-sujet'] },
+      { label: 'Suivi de mon dossier', icon: 'pi pi-list-check', routerLink: ['/etudiant/suivi-dossier'] },
+      { label: 'Mon tuteur', icon: 'pi pi-user', routerLink: ['/etudiant/mon-tuteur'] },
+      { label: 'Aide et contacts', icon: 'pi pi-question-circle', routerLink: ['/etudiant/aide'] },
     ],
   },
   {
     libelle: 'Espace tuteur', roles: ['TUTEUR'], icone: 'pi pi-users',
     elements: [
-      { label: 'Mes campagnes et préférences', icon: 'pi pi-flag', routerLink: aVenir('mes-campagnes') },
-      { label: 'Mes sujets affectés', icon: 'pi pi-check-square', routerLink: aVenir('mes-sujets') },
-      { label: 'Mes demandes', icon: 'pi pi-arrow-right-arrow-left', routerLink: aVenir('mes-demandes') },
+      { label: 'Mes campagnes et préférences', icon: 'pi pi-flag', routerLink: ['/tuteur/mes-campagnes'] },
+      { label: 'Mes sujets affectés', icon: 'pi pi-check-square', routerLink: ['/tuteur/mes-sujets'] },
+      { label: 'Mes demandes', icon: 'pi pi-arrow-right-arrow-left', routerLink: ['/tuteur/mes-demandes'] },
     ],
   },
   {
@@ -44,16 +42,16 @@ const GROUPES: Groupe[] = [
   {
     libelle: 'Pilotage', roles: ['RESPONSABLE_STAGE'], icone: 'pi pi-compass',
     elements: [
-      { label: 'Campagnes de stage', icon: 'pi pi-calendar', routerLink: aVenir('campagnes') },
-      { label: 'Sujets de la campagne', icon: 'pi pi-file', routerLink: aVenir('sujets') },
-      { label: 'Tuteurs positionnés', icon: 'pi pi-users', routerLink: aVenir('tuteurs-positionnes') },
-      { label: 'Affectation et calcul', icon: 'pi pi-sliders-h', routerLink: aVenir('affectation') },
-      { label: 'Demandes de modification', icon: 'pi pi-arrow-right-arrow-left', routerLink: aVenir('demandes-modification') },
-      { label: 'Validation finale', icon: 'pi pi-verified', routerLink: aVenir('validation-finale') },
-      { label: 'Étudiants et enseignants', icon: 'pi pi-address-book', routerLink: aVenir('etudiants-enseignants') },
+      { label: 'Campagnes de stage', icon: 'pi pi-calendar', routerLink: ['/pilotage/campagnes'] },
+      { label: 'Sujets de la campagne', icon: 'pi pi-file', routerLink: ['/pilotage/sujets'] },
+      { label: 'Tuteurs positionnés', icon: 'pi pi-users', routerLink: ['/pilotage/tuteurs-positionnes'] },
+      { label: 'Affectation et calcul', icon: 'pi pi-sliders-h', routerLink: ['/pilotage/affectation'] },
+      { label: 'Demandes de modification', icon: 'pi pi-arrow-right-arrow-left', routerLink: ['/pilotage/demandes'] },
+      { label: 'Validation finale', icon: 'pi pi-verified', routerLink: ['/pilotage/validation-finale'] },
+      { label: 'Étudiants et enseignants', icon: 'pi pi-address-book', routerLink: ['/pilotage/etudiants-enseignants'] },
       { label: 'Import des enseignants', icon: 'pi pi-upload', routerLink: ['/pilotage/import-enseignants'] },
-      { label: 'Référentiels', icon: 'pi pi-database', routerLink: aVenir('referentiels') },
-      { label: 'Bilans et indicateurs', icon: 'pi pi-chart-bar', routerLink: aVenir('bilans') },
+      { label: 'Référentiels', icon: 'pi pi-database', routerLink: ['/pilotage/referentiels'] },
+      { label: 'Bilans et indicateurs', icon: 'pi pi-chart-bar', routerLink: ['/pilotage/bilans'] },
     ],
   },
   {

@@ -153,3 +153,250 @@ model JournalAudit {
 
   @@map("journal_audit")
 }
+
+// ---------------------------------------------------------------------------
+// Sous-schémas 2 et 3 : référentiels, préférences, campagnes, sujets, affectation.
+// Modèles sans champs de relation (clés étrangères en scalaires) : les jointures
+// complexes sont faites en SQL (vue v_sujet_critere, requêtes $queryRaw).
+// ---------------------------------------------------------------------------
+
+model PeriodeAcademique {
+  idPeriodeAcademique Int       @id @default(autoincrement()) @map("id_periode_academique")
+  code                String    @unique @db.VarChar(30)
+  libelle             String    @db.VarChar(100)
+  dateDebut           DateTime? @map("date_debut") @db.Date
+  dateFin             DateTime? @map("date_fin") @db.Date
+
+  @@map("periode_academique")
+}
+
+model SecteurActivite {
+  idSecteurActivite     Int     @id @default(autoincrement()) @map("id_secteur_activite")
+  libelle               String  @db.VarChar(200)
+  estActif              Boolean @default(true) @map("est_actif")
+  idUtilisateurCreation String? @map("id_utilisateur_creation") @db.Uuid
+
+  @@map("secteur_activite")
+}
+
+model TypeStage {
+  idTypeStage Int     @id @default(autoincrement()) @map("id_type_stage")
+  code        String  @unique @db.VarChar(30)
+  libelle     String  @db.VarChar(100)
+  estActif    Boolean @default(true) @map("est_actif")
+
+  @@map("type_stage")
+}
+
+model DomaineSujet {
+  idDomaineSujet  Int     @id @default(autoincrement()) @map("id_domaine_sujet")
+  idDomaineParent Int?    @map("id_domaine_parent")
+  code            String  @unique @db.VarChar(30)
+  libelle         String  @db.VarChar(150)
+  estActif        Boolean @default(true) @map("est_actif")
+
+  @@map("domaine_sujet")
+}
+
+model CampagneStage {
+  idCampagne                    Int       @id @default(autoincrement()) @map("id_campagne")
+  titre                         String    @db.VarChar(200)
+  idNiveauFormation             Int       @map("id_niveau_formation")
+  idPeriodeAcademique           Int       @map("id_periode_academique")
+  idResponsable                 String    @map("id_responsable") @db.Uuid
+  dateDebut                     DateTime  @map("date_debut") @db.Timestamptz(6)
+  dateFin                       DateTime? @map("date_fin") @db.Timestamptz(6)
+  dateOuvertureSoumission       DateTime  @map("date_ouverture_soumission") @db.Timestamptz(6)
+  dateClotureSoumission         DateTime  @map("date_cloture_soumission") @db.Timestamptz(6)
+  dateLancementAffectation      DateTime? @map("date_lancement_affectation") @db.Timestamptz(6)
+  dateOuvertureValidationTuteurs DateTime? @map("date_ouverture_validation_tuteurs") @db.Timestamptz(6)
+  dateClotureValidationTuteurs  DateTime? @map("date_cloture_validation_tuteurs") @db.Timestamptz(6)
+  dateValidationFinale          DateTime? @map("date_validation_finale") @db.Timestamptz(6)
+  statut                        Int       @default(0) @db.SmallInt
+  dateCreation                  DateTime  @default(now()) @map("date_creation") @db.Timestamptz(6)
+  idUtilisateurCreation         String?   @map("id_utilisateur_creation") @db.Uuid
+  dateModification              DateTime? @map("date_modification") @db.Timestamptz(6)
+  idUtilisateurModification     String?   @map("id_utilisateur_modification") @db.Uuid
+
+  @@map("campagne_stage")
+}
+
+model SujetStage {
+  idSujet                     Int       @id @default(autoincrement()) @map("id_sujet")
+  codeSujet                   String    @unique @default(dbgenerated()) @map("code_sujet") @db.VarChar(20)
+  idCampagne                  Int       @map("id_campagne")
+  titre                       String    @db.VarChar(200)
+  description                 String    @db.VarChar(4000)
+  nomEntreprise               String    @map("nom_entreprise") @db.VarChar(200)
+  emailEntreprise             String    @map("email_entreprise") @db.VarChar(255)
+  telephoneEntreprise         String    @map("telephone_entreprise") @db.VarChar(20)
+  adresseEntreprise           String?   @map("adresse_entreprise") @db.VarChar(500)
+  codePostalEntreprise        String?   @map("code_postal_entreprise") @db.VarChar(10)
+  villeEntreprise             String?   @map("ville_entreprise") @db.VarChar(100)
+  codePaysEntreprise          String?   @map("code_pays_entreprise") @db.Char(2)
+  idSecteurActivite           Int       @map("id_secteur_activite")
+  idTypeStage                 Int       @map("id_type_stage")
+  idDomaine                   Int       @map("id_domaine")
+  idSousDomaine               Int?      @map("id_sous_domaine")
+  lieuAdresse                 String    @map("lieu_adresse") @db.VarChar(255)
+  lieuCodePostal              String    @map("lieu_code_postal") @db.VarChar(10)
+  lieuDepartement             String?   @map("lieu_departement") @db.VarChar(10)
+  lieuVille                   String    @map("lieu_ville") @db.VarChar(100)
+  lieuCodePays                String    @map("lieu_code_pays") @db.Char(2)
+  nomReferentEntreprise       String?   @map("nom_referent_entreprise") @db.VarChar(150)
+  emailReferentEntreprise     String?   @map("email_referent_entreprise") @db.VarChar(255)
+  telephoneReferentEntreprise String?   @map("telephone_referent_entreprise") @db.VarChar(20)
+  dateDebutStage              DateTime  @map("date_debut_stage") @db.Date
+  dateFinStage                DateTime  @map("date_fin_stage") @db.Date
+  nombreStagiaires            Int       @map("nombre_stagiaires") @db.SmallInt
+  statut                      Int       @default(0) @db.SmallInt
+  dateCreation                DateTime  @default(now()) @map("date_creation") @db.Timestamptz(6)
+  idUtilisateurCreation       String?   @map("id_utilisateur_creation") @db.Uuid
+  dateModification            DateTime? @map("date_modification") @db.Timestamptz(6)
+  idUtilisateurModification   String?   @map("id_utilisateur_modification") @db.Uuid
+
+  @@map("sujet_stage")
+}
+
+model SujetEtudiant {
+  idSujet          Int       @map("id_sujet")
+  idEtudiant       String    @map("id_etudiant") @db.Uuid
+  idCampagne       Int       @map("id_campagne")
+  numeroStagiaire  Int       @map("numero_stagiaire") @db.SmallInt
+  dateConfirmation DateTime? @map("date_confirmation") @db.Timestamptz(6)
+
+  @@id([idSujet, idEtudiant])
+  @@map("sujet_etudiant")
+}
+
+model CriterePreference {
+  idCritere         Int     @id @default(autoincrement()) @map("id_critere")
+  code              String  @unique @db.VarChar(30)
+  libelle           String  @db.VarChar(150)
+  source            String  @db.VarChar(20)
+  typeValeur        String  @map("type_valeur") @db.VarChar(20)
+  referentiel       String? @db.VarChar(60)
+  modeComparaison   String  @map("mode_comparaison") @db.VarChar(20)
+  autoriseInclusion Boolean @default(false) @map("autorise_inclusion")
+  autoriseExclusion Boolean @default(false) @map("autorise_exclusion")
+  autoriseRang      Boolean @default(false) @map("autorise_rang")
+  nombreMaxChoix    Int?    @map("nombre_max_choix") @db.SmallInt
+  poidsParDefaut    Decimal @map("poids_par_defaut") @db.Decimal(5, 2)
+  estActif          Boolean @default(true) @map("est_actif")
+  champ             String  @db.VarChar(40)
+
+  @@map("critere_preference")
+}
+
+model JeuPreferencesTuteur {
+  idJeuPreferences      Int       @id @default(autoincrement()) @map("id_jeu_preferences")
+  idEnseignant          String    @map("id_enseignant") @db.Uuid
+  idCampagne            Int       @map("id_campagne")
+  nombreMaxSujets       Int       @map("nombre_max_sujets") @db.SmallInt
+  dateDebutDisponibilite DateTime? @map("date_debut_disponibilite") @db.Date
+  dateFinDisponibilite  DateTime? @map("date_fin_disponibilite") @db.Date
+  dateValidation        DateTime? @map("date_validation") @db.Timestamptz(6)
+  dateFigeage           DateTime? @map("date_figeage") @db.Timestamptz(6)
+  dateCreation          DateTime  @default(now()) @map("date_creation") @db.Timestamptz(6)
+  dateModification      DateTime? @map("date_modification") @db.Timestamptz(6)
+  criteresIndifferents  Int[]     @default([]) @map("criteres_indifferents")
+
+  @@unique([idEnseignant, idCampagne])
+  @@map("jeu_preferences_tuteur")
+}
+
+model PreferenceTuteur {
+  idPreference     Int      @id @default(autoincrement()) @map("id_preference")
+  idJeuPreferences Int      @map("id_jeu_preferences")
+  idCritere        Int      @map("id_critere")
+  typePreference   String   @map("type_preference") @db.Char(1)
+  rangPreference   Int?     @map("rang_preference") @db.SmallInt
+  valeurRef        Int?     @map("valeur_ref")
+  valeurTexte      String?  @map("valeur_texte") @db.VarChar(200)
+  niveauZone       String?  @map("niveau_zone") @db.VarChar(12)
+  valeurMin        Decimal? @map("valeur_min") @db.Decimal(12, 2)
+  valeurMax        Decimal? @map("valeur_max") @db.Decimal(12, 2)
+
+  @@map("preference_tuteur")
+}
+
+model RegleAffectation {
+  idRegle    Int     @id @default(autoincrement()) @map("id_regle")
+  idCampagne Int     @map("id_campagne")
+  idCritere  Int?    @map("id_critere")
+  codeRegle  String  @map("code_regle") @db.VarChar(50)
+  poids      Decimal @db.Decimal(5, 2)
+  estActif   Boolean @default(true) @map("est_actif")
+  parametres Json?
+
+  @@map("regle_affectation")
+}
+
+model ExecutionAffectation {
+  idExecution                Int      @id @default(autoincrement()) @map("id_execution")
+  idCampagne                 Int      @map("id_campagne")
+  dateLancement              DateTime @default(now()) @map("date_lancement") @db.Timestamptz(6)
+  idUtilisateurLancement     String   @map("id_utilisateur_lancement") @db.Uuid
+  statut                     Int      @default(0) @db.SmallInt
+  nombreSujets               Int?     @map("nombre_sujets")
+  nombreAffectes             Int?     @map("nombre_affectes")
+  nombrePremierChoix         Int?     @map("nombre_premier_choix")
+  nombreChoix1a3             Int?     @map("nombre_choix1a3")
+  nombreDepassementsCapacite Int?     @map("nombre_depassements_capacite")
+  dureeMs                    Int?     @map("duree_ms")
+  parametresUtilises         Json?    @map("parametres_utilises")
+
+  @@map("execution_affectation")
+}
+
+/// origine : 1 automatique, 2 manuelle, 3 suite à une demande ; statut : 0 proposée, 1 contestée, 2 validée, 3 remplacée
+model Affectation {
+  idAffectation            Int       @id @default(autoincrement()) @map("id_affectation")
+  idSujet                  Int       @map("id_sujet")
+  idEnseignant             String    @map("id_enseignant") @db.Uuid
+  idExecution              Int?      @map("id_execution")
+  origine                  Int       @db.SmallInt
+  rangPreferenceSatisfaite Int?      @map("rang_preference_satisfaite") @db.SmallInt
+  score                    Decimal?  @db.Decimal(9, 4)
+  estCourante              Boolean   @default(true) @map("est_courante")
+  statut                   Int       @default(0) @db.SmallInt
+  estDerogationCapacite    Boolean   @default(false) @map("est_derogation_capacite")
+  motifDerogation          String?   @map("motif_derogation") @db.VarChar(500)
+  dateCreation             DateTime  @default(now()) @map("date_creation") @db.Timestamptz(6)
+  idUtilisateurCreation    String?   @map("id_utilisateur_creation") @db.Uuid
+  dateValidation           DateTime? @map("date_validation") @db.Timestamptz(6)
+  idUtilisateurValidation  String?   @map("id_utilisateur_validation") @db.Uuid
+
+  @@map("affectation")
+}
+
+/// type : 1 retrait, 2 autre sujet ; statut : 0 en attente, 1 acceptée, 2 refusée
+model DemandeModification {
+  idDemandeModification  Int       @id @default(autoincrement()) @map("id_demande_modification")
+  idAffectation          Int       @map("id_affectation")
+  idEnseignantDemandeur  String    @map("id_enseignant_demandeur") @db.Uuid
+  typeDemande            Int       @map("type_demande") @db.SmallInt
+  idSujetDemande         Int?      @map("id_sujet_demande")
+  motif                  String    @db.VarChar(1000)
+  statut                 Int       @default(0) @db.SmallInt
+  dateDemande            DateTime  @default(now()) @map("date_demande") @db.Timestamptz(6)
+  idUtilisateurValideur  String?   @map("id_utilisateur_valideur") @db.Uuid
+  dateTraitement         DateTime? @map("date_traitement") @db.Timestamptz(6)
+  commentaireTraitement  String?   @map("commentaire_traitement") @db.VarChar(1000)
+  idAffectationResultante Int?     @map("id_affectation_resultante")
+
+  @@map("demande_modification")
+}
+
+model Notification {
+  idNotification   BigInt    @id @default(autoincrement()) @map("id_notification")
+  idDestinataire   String    @map("id_destinataire") @db.Uuid
+  typeNotification String    @map("type_notification") @db.VarChar(50)
+  titre            String    @db.VarChar(200)
+  message          String    @db.VarChar(2000)
+  idCampagne       Int?      @map("id_campagne")
+  dateCreation     DateTime  @default(now()) @map("date_creation") @db.Timestamptz(6)
+  dateLecture      DateTime? @map("date_lecture") @db.Timestamptz(6)
+
+  @@map("notification")
+}

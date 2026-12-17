@@ -14,5 +14,5 @@ export async function enTantQue<T>(idUtilisateur: string, fn: (tx: Prisma.Transa
     const claims = JSON.stringify({ sub: idUtilisateur, role: 'authenticated' });
     await tx.$executeRaw`select set_config('request.jwt.claims', ${claims}, true)`;
     return fn(tx);
-  });
+  }, { maxWait: 10_000, timeout: 60_000 });
 }

@@ -39,11 +39,12 @@ export function gestionErreurs(err: unknown, _req: Request, res: Response, _next
       return;
     }
   }
-  // Exceptions levées par les triggers PostgreSQL (raise exception) : message métier
+  // Exceptions levées par les triggers et fonctions PostgreSQL (raise exception) : message métier
   if (err instanceof Prisma.PrismaClientUnknownRequestError || err instanceof Prisma.PrismaClientKnownRequestError) {
-    const m = /ERROR: ([^\n]+)/.exec(err.message);
-    if (m) {
-      res.status(422).json({ message: m[1] });
+    const texte = err.message;
+    const m = /ERROR: ([^\n`"]+)/.exec(texte) ?? /message: "([^"]+)"/.exec(texte) ?? /Message: `([^`]+)`/.exec(texte);
+    if (m && (texte.includes('P0001') || texte.includes('ERROR:') || texte.includes('Message:'))) {
+      res.status(422).json({ message: m[1].replace(/^ERROR: /, '') });
       return;
     }
   }

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
 import { HttpError, asyncHandler } from '../lib/http';
+import { notifier } from '../lib/notifications';
 
 /**
  * Accès public (visiteur non inscrit) — spécifications § 1.3 et § 3.2.5.1.
@@ -56,14 +57,22 @@ publicRouter.post('/inscriptions', asyncHandler(async (req, res) => {
     throw new HttpError(409, 'Une demande est déjà en attente pour cet e-mail.');
   }
 
-  await prisma.demandeInscription.create({
-    data: {
-      email: d.email,
-      prenom: d.prenom,
-      nom: d.nom,
-      numeroEtudiant: d.numeroEtudiant,
-      idNiveauFormation: d.idNiveauFormation,
-    },
+  await prisma.$transaction(async (tx) => {
+    await tx.demandeInscription.create({
+      data: {
+        email: d.email,
+        prenom: d.prenom,
+        nom: d.nom,
+        numeroEtudiant: d.numeroEtudiant,
+        idNiveauFormation: d.idNiveauFormation,
+      },
+    });
+    // Les référents actifs de la formation sont prévenus
+    const referents = await tx.$queryRaw<{ id_enseignant: string }[]>`
+      select r.id_enseignant from public.referent_formation r
+      where r.id_formation = ${niveau.idFormation} and r.date_debut <= current_date and (r.date_fin is null or r.date_fin >= current_date)`;
+    await notifier(tx, referents.map((r) => r.id_enseignant), 'DEMANDE_INSCRIPTION', 'Nouvelle demande d’inscription',
+      `${d.prenom} ${d.nom} demande une inscription en ${niveau.libelle}.`);
   });
   res.status(201).json({ message: 'Demande envoyée.' });
 }));

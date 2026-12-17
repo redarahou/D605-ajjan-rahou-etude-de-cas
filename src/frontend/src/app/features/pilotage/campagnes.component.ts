@@ -1,0 +1,294 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { TableModule } from 'primeng/table';
+import { ButtonModule } from 'primeng/button';
+import { TagModule } from 'primeng/tag';
+import { StepsModule } from 'primeng/steps';
+import { DrawerModule } from 'primeng/drawer';
+import { InputTextModule } from 'primeng/inputtext';
+import { SelectModule } from 'primeng/select';
+import { DatePickerModule } from 'primeng/datepicker';
+import { MessageModule } from 'primeng/message';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { MetierApiService } from '../../core/metier-api.service';
+import { CampagneActiveService } from '../../core/campagne-active.service';
+import { messageErreur } from '../../core/admin-api.service';
+import { CampagneResume, ETAPES_CAMPAGNE, STATUTS_CAMPAGNE, severiteCampagne } from '../../core/metier';
+
+interface Formulaire {
+  titre: string;
+  idNiveauFormation: number | null;
+  idPeriodeAcademique: number | null;
+  dateDebut: Date | null;
+  dateFin: Date | null;
+  dateOuvertureSoumission: Date | null;
+  dateClotureSoumission: Date | null;
+  dateOuvertureValidationTuteurs: Date | null;
+  dateClotureValidationTuteurs: Date | null;
+}
+
+/** Libellé du bouton de passage à la phase suivante selon le statut. */
+const ACTIONS: Record<number, { libelle: string; message: string; lien?: string }> = {
+  0: { libelle: 'Ouvrir la soumission des sujets', message: 'Les étudiants de la formation pourront déposer leur sujet.' },
+  1: { libelle: 'Clôturer la soumission', message: 'Les sujets soumis seront figés ; les brouillons (binôme non confirmé…) seront exclus du calcul.' },
+  2: { libelle: 'Lancer le calcul', message: '', lien: '/pilotage/affectation' },
+  3: { libelle: 'Ouvrir la validation des tuteurs', message: 'Les tuteurs verront leurs sujets et pourront contester pendant cette phase.' },
+  4: { libelle: 'Clôturer la validation des tuteurs', message: 'Plus aucune contestation ne sera acceptée ; sans retour, la proposition fait foi.' },
+  5: { libelle: 'Validation finale', message: '', lien: '/pilotage/validation-finale' },
+};
+
+/** « Campagnes de stage » (spécifications § 3.2.2.1). */
+@Component({
+  selector: 'app-campagnes',
+  standalone: true,
+  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, TableModule, ButtonModule, TagModule, StepsModule, DrawerModule,
+    InputTextModule, SelectModule, DatePickerModule, MessageModule],
+  template: `
+    <div class="page">
+      <div class="page-head">
+        <div>
+          <h1>Campagnes de stage</h1>
+          <p class="lead">Vos campagnes, leur statut et leur cycle de vie. Vous n'accédez jamais aux campagnes d'un autre responsable.</p>
+        </div>
+        <p-button label="Nouvelle campagne" icon="pi pi-plus" (onClick)="nouvelle()" />
+      </div>
+
+      <p-table [value]="campagnes()" [loading]="chargement()" selectionMode="single" dataKey="idCampagne"
+               [selection]="selection()" (onRowSelect)="selectionner($any($event.data))" styleClass="p-datatable-sm"
+               [tableStyle]="{ 'min-width': '760px' }">
+        <ng-template #header>
+          <tr><th>Campagne</th><th>Niveau · période</th><th>Statut</th><th>Sujets</th><th>Tuteurs validés</th><th>Taux d'affectation</th></tr>
+        </ng-template>
+        <ng-template #body let-c>
+          <tr [pSelectableRow]="c" style="cursor:pointer">
+            <td><b>{{ c.titre }}</b></td>
+            <td class="small">{{ c.niveau }} · {{ c.periode }}</td>
+            <td><p-tag [value]="statuts[c.statut]" [severity]="severite(c.statut)" /></td>
+            <td>{{ c.nbSujets }} @if (c.nbBrouillons) { <span class="small">(+{{ c.nbBrouillons }} brouillon{{ c.nbBrouillons > 1 ? 's' : '' }})</span> }</td>
+            <td>{{ c.nbTuteursValides }}</td>
+            <td>{{ c.nbSujets ? (c.nbAffectes / c.nbSujets * 100 | number: '1.0-0') + ' %' : '—' }}</td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage><tr><td colspan="6" class="help">Aucune campagne : créez votre première campagne.</td></tr></ng-template>
+      </p-table>
+
+      @if (selection(); as c) {
+        <div class="card">
+          <div class="page-head">
+            <h2>{{ c.titre }}</h2>
+            <div class="toolbar">
+              @if (c.statut < 6) { <p-button label="Modifier" icon="pi pi-pencil" size="small" [text]="true" (onClick)="modifier(c)" /> }
+              @if (c.statut === 0) { <p-button label="Supprimer" icon="pi pi-trash" size="small" [text]="true" severity="danger" (onClick)="supprimer(c)" /> }
+            </div>
+          </div>
+          <p-steps [model]="etapes" [activeIndex]="c.statut" [readonly]="true" />
+          <div class="grid small">
+            <div>Soumission : <b>{{ c.dateOuvertureSoumission | date: 'dd/MM/yyyy' }} → {{ c.dateClotureSoumission | date: 'dd/MM/yyyy' }}</b></div>
+            <div>Lancement de l'affectation : <b>{{ c.dateLancementAffectation ? (c.dateLancementAffectation | date: 'dd/MM/yyyy HH:mm') : '—' }}</b></div>
+            <div>Validation des tuteurs : <b>{{ c.dateOuvertureValidationTuteurs ? (c.dateOuvertureValidationTuteurs | date: 'dd/MM/yyyy') : '—' }} → {{ c.dateClotureValidationTuteurs ? (c.dateClotureValidationTuteurs | date: 'dd/MM/yyyy') : '—' }}</b></div>
+            <div>Validation finale : <b>{{ c.dateValidationFinale ? (c.dateValidationFinale | date: 'dd/MM/yyyy HH:mm') : '—' }}</b></div>
+          </div>
+          @if (action(); as a) {
+            <div class="actions" style="justify-content:flex-start">
+              @if (a.lien) {
+                <p-button [label]="a.libelle" icon="pi pi-arrow-right" iconPos="right" [routerLink]="a.lien" />
+              } @else {
+                <p-button [label]="a.libelle" icon="pi pi-forward" [loading]="enCours()" (onClick)="phaseSuivante(c, a.message)" />
+              }
+            </div>
+          } @else {
+            <p-message severity="success" text="Campagne validée : les résultats sont publiés." />
+          }
+        </div>
+      }
+    </div>
+
+    <p-drawer [(visible)]="panneau" position="right" [style]="{ width: '34rem' }" [header]="edition ? 'Modifier la campagne' : 'Nouvelle campagne'">
+      <div style="display:flex;flex-direction:column;gap:.9rem">
+        <div class="field">
+          <label for="titre">Titre *</label>
+          <input pInputText id="titre" [(ngModel)]="f.titre" placeholder="Stage PFE 2026/2027 - MIAGE M2" />
+        </div>
+        <div class="grid">
+          <div class="field">
+            <label for="niveau">Niveau de formation *</label>
+            <p-select inputId="niveau" [options]="niveaux()" optionLabel="libelle" optionValue="idNiveauFormation" [(ngModel)]="f.idNiveauFormation"
+                      [disabled]="!!edition && edition.statut >= 1" appendTo="body" placeholder="Choisir" styleClass="w-full" />
+          </div>
+          <div class="field">
+            <label for="periode">Période académique *</label>
+            <p-select inputId="periode" [options]="periodes()" optionLabel="libelle" optionValue="idPeriodeAcademique" [(ngModel)]="f.idPeriodeAcademique"
+                      [disabled]="!!edition && edition.statut >= 1" appendTo="body" placeholder="Choisir" styleClass="w-full" />
+          </div>
+        </div>
+        @if (!periodes().length) { <p-message severity="warn" text="Créez d'abord une période académique dans Référentiels." /> }
+        <div class="grid">
+          <div class="field"><label>Début de la campagne *</label><p-datepicker [(ngModel)]="f.dateDebut" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" /></div>
+          <div class="field"><label>Fin (facultative)</label><p-datepicker [(ngModel)]="f.dateFin" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" /></div>
+        </div>
+        <div class="grid">
+          <div class="field"><label>Ouverture de la soumission *</label><p-datepicker [(ngModel)]="f.dateOuvertureSoumission" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" [disabled]="!!edition && edition.statut >= 2" /></div>
+          <div class="field"><label>Clôture de la soumission *</label><p-datepicker [(ngModel)]="f.dateClotureSoumission" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" [disabled]="!!edition && edition.statut >= 2" /></div>
+        </div>
+        <div class="grid">
+          <div class="field"><label>Ouverture validation tuteurs</label><p-datepicker [(ngModel)]="f.dateOuvertureValidationTuteurs" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" /></div>
+          <div class="field"><label>Clôture validation tuteurs</label><p-datepicker [(ngModel)]="f.dateClotureValidationTuteurs" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" /></div>
+        </div>
+        <p class="help">Les dates guident les étudiants et les tuteurs ; chaque changement de phase est déclenché par vous depuis cet écran.</p>
+        <div class="actions">
+          <p-button label="Annuler" severity="secondary" [outlined]="true" (onClick)="panneau = false" />
+          <p-button [label]="edition ? 'Enregistrer' : 'Créer la campagne'" icon="pi pi-check" [loading]="enCours()" (onClick)="enregistrer()" />
+        </div>
+      </div>
+    </p-drawer>
+  `,
+})
+export class CampagnesComponent implements OnInit {
+  private readonly api = inject(MetierApiService);
+  private readonly actif = inject(CampagneActiveService);
+  private readonly toast = inject(MessageService);
+  private readonly confirmation = inject(ConfirmationService);
+
+  readonly campagnes = signal<CampagneResume[]>([]);
+  readonly niveaux = signal<Record<string, unknown>[]>([]);
+  readonly periodes = signal<Record<string, unknown>[]>([]);
+  readonly chargement = signal(true);
+  readonly enCours = signal(false);
+  readonly selection = computed(() => this.campagnes().find((c) => c.idCampagne === this.actif.id()) ?? null);
+  readonly action = computed(() => {
+    const c = this.selection();
+    return c ? ACTIONS[c.statut] ?? null : null;
+  });
+  readonly statuts = STATUTS_CAMPAGNE;
+  readonly etapes = ETAPES_CAMPAGNE;
+  readonly severite = severiteCampagne;
+
+  panneau = false;
+  edition: CampagneResume | null = null;
+  f: Formulaire = this.vide();
+
+  ngOnInit(): void {
+    this.charger();
+    this.api.optionsCampagne().subscribe({
+      next: (o) => {
+        this.niveaux.set(o.niveaux.map((n) => ({ ...n, libelle: `${n['libelle']}` })));
+        this.periodes.set(o.periodes);
+      },
+    });
+  }
+
+  charger(): void {
+    this.api.campagnes().subscribe({
+      next: (l) => {
+        this.campagnes.set(l);
+        if (!l.some((c) => c.idCampagne === this.actif.id())) this.actif.choisir(l[0]?.idCampagne ?? null);
+        this.chargement.set(false);
+      },
+      error: (e) => { this.chargement.set(false); this.erreur(e); },
+    });
+  }
+
+  selectionner(c: CampagneResume): void {
+    this.actif.choisir(c.idCampagne);
+  }
+
+  private vide(): Formulaire {
+    return {
+      titre: '', idNiveauFormation: null, idPeriodeAcademique: null, dateDebut: new Date(), dateFin: null,
+      dateOuvertureSoumission: null, dateClotureSoumission: null, dateOuvertureValidationTuteurs: null, dateClotureValidationTuteurs: null,
+    };
+  }
+
+  nouvelle(): void {
+    this.edition = null;
+    this.f = this.vide();
+    this.panneau = true;
+  }
+
+  modifier(c: CampagneResume): void {
+    const d = (x: string | null) => (x ? new Date(x) : null);
+    this.edition = c;
+    this.f = {
+      titre: c.titre,
+      idNiveauFormation: c.idNiveauFormation,
+      idPeriodeAcademique: c.idPeriodeAcademique,
+      dateDebut: d(c.dateDebut),
+      dateFin: d(c.dateFin),
+      dateOuvertureSoumission: d(c.dateOuvertureSoumission),
+      dateClotureSoumission: d(c.dateClotureSoumission),
+      dateOuvertureValidationTuteurs: d(c.dateOuvertureValidationTuteurs),
+      dateClotureValidationTuteurs: d(c.dateClotureValidationTuteurs),
+    };
+    this.panneau = true;
+  }
+
+  enregistrer(): void {
+    const f = this.f;
+    if (!f.titre.trim() || !f.idNiveauFormation || !f.idPeriodeAcademique || !f.dateDebut || !f.dateOuvertureSoumission || !f.dateClotureSoumission) {
+      this.toast.add({ severity: 'warn', summary: 'Champs obligatoires', detail: 'Titre, niveau, période et dates de soumission sont obligatoires.' });
+      return;
+    }
+    const d: Record<string, unknown> = { titre: f.titre.trim(), dateDebut: f.dateDebut, dateFin: f.dateFin,
+      dateOuvertureValidationTuteurs: f.dateOuvertureValidationTuteurs, dateClotureValidationTuteurs: f.dateClotureValidationTuteurs };
+    if (!this.edition || this.edition.statut === 0) {
+      d['idNiveauFormation'] = f.idNiveauFormation;
+      d['idPeriodeAcademique'] = f.idPeriodeAcademique;
+    }
+    if (!this.edition || this.edition.statut <= 1) {
+      d['dateOuvertureSoumission'] = f.dateOuvertureSoumission;
+      d['dateClotureSoumission'] = f.dateClotureSoumission;
+    }
+    this.enCours.set(true);
+    const appel = this.edition ? this.api.modifierCampagne(this.edition.idCampagne, d) : this.api.creerCampagne(d);
+    appel.subscribe({
+      next: (c) => {
+        this.enCours.set(false);
+        this.panneau = false;
+        if (!this.edition) this.actif.choisir(c['idCampagne'] as number);
+        this.toast.add({ severity: 'success', summary: this.edition ? 'Campagne modifiée' : 'Campagne créée' });
+        this.charger();
+      },
+      error: (e) => { this.enCours.set(false); this.erreur(e); },
+    });
+  }
+
+  phaseSuivante(c: CampagneResume, message: string): void {
+    this.confirmation.confirm({
+      header: ACTIONS[c.statut].libelle,
+      message,
+      acceptLabel: 'Confirmer',
+      rejectLabel: 'Annuler',
+      accept: () => {
+        this.enCours.set(true);
+        this.api.phaseSuivante(c.idCampagne).subscribe({
+          next: (r) => {
+            this.enCours.set(false);
+            this.toast.add({ severity: 'success', summary: `Phase : ${r.libelle}` });
+            this.charger();
+          },
+          error: (e) => { this.enCours.set(false); this.erreur(e); },
+        });
+      },
+    });
+  }
+
+  supprimer(c: CampagneResume): void {
+    this.confirmation.confirm({
+      header: 'Supprimer la campagne',
+      message: `Supprimer « ${c.titre} » ? Seule une campagne en initialisation peut être supprimée.`,
+      acceptLabel: 'Supprimer',
+      rejectLabel: 'Annuler',
+      acceptButtonStyleClass: 'p-button-danger',
+      accept: () => this.api.supprimerCampagne(c.idCampagne).subscribe({
+        next: () => { this.actif.choisir(null); this.charger(); },
+        error: (e) => this.erreur(e),
+      }),
+    });
+  }
+
+  private erreur(e: unknown): void {
+    this.toast.add({ severity: 'error', summary: 'Erreur', detail: messageErreur(e), life: 6000 });
+  }
+}

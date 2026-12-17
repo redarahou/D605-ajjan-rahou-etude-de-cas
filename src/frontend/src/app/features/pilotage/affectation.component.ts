@@ -1,0 +1,283 @@
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
+import { ButtonModule } from 'primeng/button';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { DialogModule } from 'primeng/dialog';
+import { TextareaModule } from 'primeng/textarea';
+import { MessageModule } from 'primeng/message';
+import { SliderModule } from 'primeng/slider';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { MetierApiService } from '../../core/metier-api.service';
+import { messageErreur } from '../../core/admin-api.service';
+import { CampagneResume, ORIGINES_AFFECTATION, STATUTS_AFFECTATION } from '../../core/metier';
+import { CampagneSelecteurComponent } from '../../shared/campagne-selecteur.component';
+
+type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+/** « Affectation et calcul » (spécifications § 3.2.2.4). */
+@Component({
+  selector: 'app-affectation',
+  standalone: true,
+  imports: [DatePipe, DecimalPipe, FormsModule, TableModule, TagModule, ButtonModule, InputNumberModule, ToggleSwitchModule,
+    DialogModule, TextareaModule, MessageModule, SliderModule, CampagneSelecteurComponent],
+  template: `
+    <div class="page">
+      <div class="page-head">
+        <div>
+          <h1>Affectation et calcul</h1>
+          <p class="lead">Poids des critères pour la campagne, lancement du calcul et ajustements manuels.</p>
+        </div>
+      </div>
+      <app-campagne-selecteur (campagneChange)="choisir($event)" />
+
+      @if (campagne(); as c) {
+        <div class="row">
+          <div class="col-side">
+            <div class="card">
+              <h2>Poids des critères</h2>
+              <p class="help">Initialisés avec les poids par défaut du catalogue. 0 = simple filtre (« Uniquement » / « Exclu »).</p>
+              @for (r of regles(); track r['idRegle']) {
+                <div style="display:flex;flex-direction:column;gap:.3rem;padding:.35rem 0;border-bottom:1px solid var(--p-content-border-color)">
+                  <div class="toolbar" style="justify-content:space-between">
+                    <span [style.opacity]="r['estActif'] ? 1 : .5"><b>{{ r['libelle'] }}</b></span>
+                    <p-toggleswitch [(ngModel)]="r['estActif']" [disabled]="!modifiable()" />
+                  </div>
+                  <div class="toolbar">
+                    <p-slider [(ngModel)]="r['poids']" [min]="0" [max]="100" [style]="{ width: '9rem' }" [disabled]="!modifiable() || !r['estActif']" />
+                    <p-inputnumber [(ngModel)]="r['poids']" [min]="0" [max]="100" [inputStyle]="{ width: '4rem' }" [disabled]="!modifiable() || !r['estActif']" />
+                  </div>
+                </div>
+              } @empty { <p class="help">Aucun critère actif.</p> }
+              @if (modifiable()) {
+                <div class="actions"><p-button label="Enregistrer les poids" size="small" [outlined]="true" [loading]="enregistrement()" (onClick)="enregistrerPoids()" /></div>
+              }
+            </div>
+          </div>
+
+          <div class="col-main">
+            <div class="card">
+              <div class="page-head">
+                <h2>Calcul</h2>
+                @if (c.statut === 2 || c.statut === 3) {
+                  <p-button [label]="c.statut === 2 ? 'Lancer le calcul' : 'Relancer le calcul'" icon="pi pi-play" [loading]="calcul()" (onClick)="lancer(c)" />
+                }
+              </div>
+              @if (c.statut < 2) {
+                <p-message severity="info" text="Le calcul est possible une fois la soumission des sujets clôturée." />
+              }
+              @if (execution(); as x) {
+                <div class="kpis">
+                  <div class="kpi"><span>Sujets affectés</span><b>{{ x['nombreAffectes'] }} / {{ x['nombreSujets'] }}</b></div>
+                  <div class="kpi"><span>1ers choix satisfaits</span><b>{{ x['nombrePremierChoix'] }}</b></div>
+                  <div class="kpi"><span>Choix 1 à 3</span><b>{{ x['nombreChoix1a3'] }}</b></div>
+                  <div class="kpi"><span>Dépassements de capacité</span><b>{{ derogations() }}</b></div>
+                </div>
+                <p class="small">Dernier calcul le {{ x['dateLancement'] | date: 'dd/MM/yyyy HH:mm' }} ({{ x['dureeMs'] }} ms).</p>
+              }
+            </div>
+
+            @if (nonAffectes().length) {
+              <p-message severity="warn" [text]="nonAffectes().length + ' sujet(s) sans tuteur : affectez-les manuellement.'" />
+              <p-table [value]="nonAffectes()" styleClass="p-datatable-sm">
+                <ng-template #header><tr><th>Sujet sans tuteur</th><th></th></tr></ng-template>
+                <ng-template #body let-s>
+                  <tr>
+                    <td><b>{{ s.titre }}</b><div class="small">{{ s.codeSujet }} · {{ s.nomEntreprise }}</div></td>
+                    <td style="text-align:right">
+                      @if (ajustable()) { <p-button label="Affecter" size="small" [outlined]="true" (onClick)="ajuster(s)" /> }
+                    </td>
+                  </tr>
+                </ng-template>
+              </p-table>
+            }
+
+            <p-table [value]="affectations()" [loading]="chargement()" [paginator]="affectations().length > 20" [rows]="20"
+                     styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '760px' }">
+              <ng-template #header>
+                <tr>
+                  <th pSortableColumn="titre">Sujet <p-sortIcon field="titre" /></th><th>Stagiaires</th>
+                  <th pSortableColumn="tuteur">Tuteur <p-sortIcon field="tuteur" /></th>
+                  <th pSortableColumn="rang">Rang <p-sortIcon field="rang" /></th><th pSortableColumn="score">Score <p-sortIcon field="score" /></th>
+                  <th>Statut</th><th></th>
+                </tr>
+              </ng-template>
+              <ng-template #body let-a>
+                <tr>
+                  <td><b>{{ a.titre }}</b><div class="small">{{ a.codeSujet }} · {{ a.nomEntreprise }}</div></td>
+                  <td class="small">{{ a.stagiaires }}</td>
+                  <td>{{ a.tuteur }} @if (a.derogation) { <p-tag value="Dérogation" severity="danger" [title]="a.motifDerogation" /> }</td>
+                  <td>{{ a.rang ? a.rang + (a.rang === 1 ? 'er' : 'e') + ' choix' : '—' }}</td>
+                  <td>{{ a.score | number: '1.0-1' }}</td>
+                  <td><p-tag [value]="statutsAff[a.statut]" [severity]="a.statut === 1 ? 'warn' : a.statut === 2 ? 'success' : 'info'" />
+                      <div class="small">{{ origines[a.origine] }}</div></td>
+                  <td style="text-align:right">@if (ajustable()) { <p-button icon="pi pi-pencil" size="small" [text]="true" ariaLabel="Ajuster" (onClick)="ajuster(a)" /> }</td>
+                </tr>
+              </ng-template>
+              <ng-template #emptymessage><tr><td colspan="7" class="help">Aucune affectation : lancez le calcul.</td></tr></ng-template>
+            </p-table>
+
+            @if (tuteurs().length) {
+              <div class="card">
+                <h2>Charge des tuteurs</h2>
+                <div class="toolbar">
+                  @for (t of tuteurs(); track t['idEnseignant']) {
+                    <p-tag [value]="t['nom'] + ' : ' + t['charge'] + '/' + t['capacite']" [severity]="t['charge'] > t['capacite'] ? 'danger' : t['charge'] === t['capacite'] ? 'warn' : 'secondary'" />
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+
+    <p-dialog [visible]="!!sujetAjuste()" (visibleChange)="!$event && sujetAjuste.set(null)" [modal]="true" [style]="{ width: '44rem' }"
+              [header]="'Tuteur de « ' + (sujetAjuste()?.['titre'] ?? '') + ' »'">
+      <p-table [value]="candidats()" selectionMode="single" dataKey="idEnseignant" [selection]="choix()" (onRowSelect)="choix.set($any($event.data))" styleClass="p-datatable-sm">
+        <ng-template #header><tr><th>Tuteur</th><th>Éligible</th><th>Score</th><th>Charge</th></tr></ng-template>
+        <ng-template #body let-t>
+          <tr [pSelectableRow]="t" style="cursor:pointer">
+            <td>{{ t.nom }}</td>
+            <td>@if (t.eligible) { <p-tag value="Oui" severity="success" /> } @else { <span class="small">{{ t.motif }}</span> }</td>
+            <td>{{ t.eligible ? (t.score | number: '1.0-1') : '—' }}</td>
+            <td [style.color]="t.charge >= t.capacite ? 'var(--p-red-600)' : null">{{ t.charge }} / {{ t.capacite }}</td>
+          </tr>
+        </ng-template>
+      </p-table>
+      @if (depassement()) {
+        <div class="field" style="margin-top:.8rem">
+          <label for="motif">Motif de dérogation (capacité dépassée) *</label>
+          <textarea pTextarea id="motif" rows="2" [(ngModel)]="motif"></textarea>
+        </div>
+      }
+      <ng-template #footer>
+        <p-button label="Annuler" severity="secondary" [outlined]="true" (onClick)="sujetAjuste.set(null)" />
+        <p-button label="Affecter" [disabled]="!choix() || (depassement() && !motif.trim())" [loading]="enregistrement()" (onClick)="confirmerAjustement()" />
+      </ng-template>
+    </p-dialog>
+  `,
+})
+export class AffectationComponent {
+  private readonly api = inject(MetierApiService);
+  private readonly toast = inject(MessageService);
+  private readonly confirmation = inject(ConfirmationService);
+  private readonly selecteur = viewChild.required(CampagneSelecteurComponent);
+
+  readonly campagne = signal<CampagneResume | null>(null);
+  readonly regles = signal<Ligne[]>([]);
+  readonly affectations = signal<Ligne[]>([]);
+  readonly nonAffectes = signal<Ligne[]>([]);
+  readonly tuteurs = signal<Ligne[]>([]);
+  readonly execution = signal<Ligne | null>(null);
+  readonly chargement = signal(false);
+  readonly calcul = signal(false);
+  readonly enregistrement = signal(false);
+  readonly sujetAjuste = signal<Ligne | null>(null);
+  readonly candidats = signal<Ligne[]>([]);
+  readonly choix = signal<Ligne | null>(null);
+  motif = '';
+
+  readonly modifiable = computed(() => (this.campagne()?.statut ?? 9) <= 3);
+  readonly ajustable = computed(() => [3, 4, 5].includes(this.campagne()?.statut ?? -1));
+  readonly derogations = computed(() => this.affectations().filter((a) => a['derogation']).length);
+  readonly depassement = computed(() => {
+    const c = this.choix();
+    const s = this.sujetAjuste();
+    if (!c || !s) return false;
+    const dejaLui = s['idEnseignant'] === c['idEnseignant'];
+    return !dejaLui && c['charge'] + 1 > c['capacite'];
+  });
+  readonly statutsAff = STATUTS_AFFECTATION;
+  readonly origines = ORIGINES_AFFECTATION;
+
+  choisir(c: CampagneResume | null): void {
+    this.campagne.set(c);
+    this.regles.set([]);
+    this.affectations.set([]);
+    this.nonAffectes.set([]);
+    this.execution.set(null);
+    if (!c) return;
+    this.api.regles(c.idCampagne).subscribe({ next: (l) => this.regles.set(l), error: (e) => this.erreur(e) });
+    this.chargerAffectations();
+  }
+
+  private chargerAffectations(): void {
+    const c = this.campagne();
+    if (!c) return;
+    this.chargement.set(true);
+    this.api.affectations(c.idCampagne).subscribe({
+      next: (r) => {
+        this.affectations.set(r.affectations);
+        this.nonAffectes.set(r.nonAffectes);
+        this.tuteurs.set(r.tuteurs);
+        this.execution.set(r.execution);
+        this.chargement.set(false);
+      },
+      error: (e) => { this.chargement.set(false); this.erreur(e); },
+    });
+  }
+
+  enregistrerPoids(): void {
+    const c = this.campagne();
+    if (!c) return;
+    this.enregistrement.set(true);
+    this.api.enregistrerRegles(c.idCampagne, this.regles().map((r) => ({ idRegle: r['idRegle'], poids: Number(r['poids']), estActif: !!r['estActif'] }))).subscribe({
+      next: () => { this.enregistrement.set(false); this.toast.add({ severity: 'success', summary: 'Poids enregistrés' }); },
+      error: (e) => { this.enregistrement.set(false); this.erreur(e); },
+    });
+  }
+
+  lancer(c: CampagneResume): void {
+    this.confirmation.confirm({
+      header: c.statut === 2 ? 'Lancer le calcul' : 'Relancer le calcul',
+      message: 'Les positionnements validés seront figés et une nouvelle proposition remplacera la précédente (historique conservé). Pensez à enregistrer les poids.',
+      acceptLabel: 'Lancer',
+      rejectLabel: 'Annuler',
+      accept: () => {
+        this.calcul.set(true);
+        this.api.lancerCalcul(c.idCampagne).subscribe({
+          next: (r) => {
+            this.calcul.set(false);
+            this.toast.add({ severity: 'success', summary: 'Calcul terminé', detail: `${r.execution['nombreAffectes']} / ${r.execution['nombreSujets']} sujets affectés.` });
+            this.selecteur().recharger();
+          },
+          error: (e) => { this.calcul.set(false); this.erreur(e); },
+        });
+      },
+    });
+  }
+
+  ajuster(s: Ligne): void {
+    const c = this.campagne();
+    if (!c) return;
+    this.sujetAjuste.set(s);
+    this.choix.set(null);
+    this.motif = '';
+    this.api.candidats(c.idCampagne, s['idSujet']).subscribe({ next: (l) => this.candidats.set(l), error: (e) => this.erreur(e) });
+  }
+
+  confirmerAjustement(): void {
+    const c = this.campagne();
+    const s = this.sujetAjuste();
+    const t = this.choix();
+    if (!c || !s || !t) return;
+    this.enregistrement.set(true);
+    this.api.affecterManuellement(c.idCampagne, { idSujet: s['idSujet'], idEnseignant: t['idEnseignant'], motifDerogation: this.motif.trim() || null }).subscribe({
+      next: () => {
+        this.enregistrement.set(false);
+        this.sujetAjuste.set(null);
+        this.toast.add({ severity: 'success', summary: 'Affectation modifiée' });
+        this.chargerAffectations();
+      },
+      error: (e) => { this.enregistrement.set(false); this.erreur(e); },
+    });
+  }
+
+  private erreur(e: unknown): void {
+    this.toast.add({ severity: 'error', summary: 'Erreur', detail: messageErreur(e), life: 6000 });
+  }
+}

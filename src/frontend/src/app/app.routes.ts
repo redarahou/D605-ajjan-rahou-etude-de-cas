@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, roleGuard } from './core/guards';
+import { authGuard } from './core/guards';
 import { ShellComponent } from './layout/shell.component';
 
 export const routes: Routes = [
@@ -29,14 +29,9 @@ export const routes: Routes = [
         path: 'referent',
         loadChildren: () => import('./features/referent/referent.routes').then((m) => m.REFERENT_ROUTES),
       },
-      {
-        path: 'pilotage/import-enseignants',
-        title: 'Import des enseignants',
-        canActivate: [roleGuard('RESPONSABLE_STAGE')],
-        loadComponent: () =>
-          import('./features/admin/import-enseignants/import-enseignants.component').then((m) => m.ImportEnseignantsComponent),
-      },
-      // Écrans des autres rôles : réalisés dans les prochaines itérations
+      { path: 'pilotage', loadChildren: () => import('./features/pilotage/pilotage.routes').then((m) => m.PILOTAGE_ROUTES) },
+      { path: 'tuteur', loadChildren: () => import('./features/tuteur/tuteur.routes').then((m) => m.TUTEUR_ROUTES) },
+      { path: 'etudiant', loadChildren: () => import('./features/etudiant/etudiant.routes').then((m) => m.ETUDIANT_ROUTES) },
       { path: 'a-venir/:ecran', loadComponent: () => import('./pages/a-venir.component').then((m) => m.AVenirComponent) },
     ],
   },
