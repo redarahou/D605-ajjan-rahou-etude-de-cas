@@ -19,6 +19,11 @@ export const REFERENT_ROUTES: Routes = [
         loadComponent: () => import('./etudiants-formation.component').then((m) => m.EtudiantsFormationComponent),
       },
       {
+        path: 'lien-inscription',
+        title: "Lien d'inscription",
+        loadComponent: () => import('./lien-inscription.component').then((m) => m.LienInscriptionComponent),
+      },
+      {
         path: 'historique',
         title: 'Historique des décisions',
         loadComponent: () => import('./historique-decisions.component').then((m) => m.HistoriqueDecisionsComponent),

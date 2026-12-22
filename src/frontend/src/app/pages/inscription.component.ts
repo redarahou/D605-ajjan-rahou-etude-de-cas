@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { CheckboxModule } from 'primeng/checkbox';
@@ -117,6 +117,7 @@ import { FormationPublique } from '../core/models';
 })
 export class InscriptionComponent implements OnInit {
   private readonly api = inject(InscriptionApiService);
+  private readonly route = inject(ActivatedRoute);
 
   readonly formations = signal<FormationPublique[]>([]);
   readonly chargement = signal(true);
@@ -136,7 +137,10 @@ export class InscriptionComponent implements OnInit {
     this.api.formationsPubliques().subscribe({
       next: (l) => {
         this.formations.set(l);
-        if (l.length === 1) this.choisirFormation(l[0].idFormation);
+        const code = (this.route.snapshot.queryParamMap.get('formation') ?? '').trim().toUpperCase();
+        const ciblee = code ? l.find((f) => f.code.toUpperCase() === code) : undefined;
+        if (ciblee) this.choisirFormation(ciblee.idFormation);
+        else if (l.length === 1) this.choisirFormation(l[0].idFormation);
         this.chargement.set(false);
       },
       error: (e) => { this.chargement.set(false); this.erreur.set(messageErreur(e)); },

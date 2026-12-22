@@ -23,7 +23,7 @@ export interface Moi {
 }
 
 // ---------- Inscription des étudiants (spécifications § 1.3 et § 2.3) ----------
-export interface FormationPublique { idFormation: number; libelle: string; niveaux: { idNiveauFormation: number; libelle: string }[] }
+export interface FormationPublique { idFormation: number; code: string; libelle: string; niveaux: { idNiveauFormation: number; libelle: string }[] }
 export interface DemandeInscriptionSaisie {
   prenom: string;
   nom: string;

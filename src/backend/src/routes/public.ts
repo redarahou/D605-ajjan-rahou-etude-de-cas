@@ -20,6 +20,7 @@ publicRouter.get('/formations', asyncHandler(async (_req, res) => {
     .filter((f) => f.niveaux.length)
     .map((f) => ({
       idFormation: f.idFormation,
+      code: f.code,
       libelle: f.libelle,
       niveaux: f.niveaux.map((n) => ({ idNiveauFormation: n.idNiveauFormation, libelle: n.libelle })),
     })));

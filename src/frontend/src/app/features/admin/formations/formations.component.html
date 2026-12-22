@@ -39,6 +39,12 @@
         </div>
 
         <div class="card">
+          <h2>Lien d'inscription des étudiants</h2>
+          <p class="help">À transmettre au référent ou directement aux étudiants de la formation.</p>
+          <app-liens-inscription [formations]="[{ code: f.code, libelle: f.libelle }]" [avecLienGeneral]="true" />
+        </div>
+
+        <div class="card">
           <div class="page-head">
             <h2>Niveaux</h2>
             <p-button label="Ajouter un niveau" icon="pi pi-plus" size="small" [outlined]="true" (onClick)="ouvrirNiveau(null)" />

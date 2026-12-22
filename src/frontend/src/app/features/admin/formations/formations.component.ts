@@ -10,6 +10,7 @@ import { DialogModule } from 'primeng/dialog';
 import { TagModule } from 'primeng/tag';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { AdminApiService, messageErreur, versDateIso } from '../../../core/admin-api.service';
+import { LiensInscriptionComponent } from '../../../shared/liens-inscription.component';
 import { EnseignantResume, Formation, Niveau, Referent } from '../../../core/models';
 
 /**
@@ -19,7 +20,7 @@ import { EnseignantResume, Formation, Niveau, Referent } from '../../../core/mod
 @Component({
   selector: 'app-formations',
   standalone: true,
-  imports: [DatePipe, FormsModule, TableModule, ButtonModule, InputTextModule, SelectModule, DatePickerModule, DialogModule, TagModule],
+  imports: [DatePipe, FormsModule, TableModule, ButtonModule, InputTextModule, SelectModule, DatePickerModule, DialogModule, TagModule, LiensInscriptionComponent],
   templateUrl: './formations.component.html',
 })
 export class FormationsComponent implements OnInit {
