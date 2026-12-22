@@ -54,7 +54,13 @@ export class AdminApiService {
   }
   creerNiveau(idFormation: number, d: { code: string; libelle: string }): Observable<unknown> {
     return this.http.post(`${this.url}/formations/${idFormation}/niveaux`, d);
+  }  modifierNiveau(id: number, d: { code?: string; libelle?: string }): Observable<unknown> {
+    return this.http.patch(`${this.url}/niveaux/${id}`, d);
   }
+  supprimerNiveau(id: number): Observable<unknown> {
+    return this.http.delete(`${this.url}/niveaux/${id}`);
+  }
+
   enseignants(): Observable<EnseignantResume[]> {
     return this.http.get<EnseignantResume[]>(`${this.url}/enseignants`);
   }

@@ -10,7 +10,7 @@ import { DialogModule } from 'primeng/dialog';
 import { TagModule } from 'primeng/tag';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { AdminApiService, messageErreur, versDateIso } from '../../../core/admin-api.service';
-import { EnseignantResume, Formation, Referent } from '../../../core/models';
+import { EnseignantResume, Formation, Niveau, Referent } from '../../../core/models';
 
 /**
  * Écran « Formations et référents » (spécifications § 3.2.1.3) : formations, niveaux
@@ -85,9 +85,12 @@ export class FormationsComponent implements OnInit {
   }
 
   // ---------- Niveau ----------
-  ouvrirNiveau(): void {
+  niveauEdite: Niveau | null = null;
+
+  ouvrirNiveau(n: Niveau | null): void {
     const f = this.selection();
-    this.saisie = { code: f ? `${f.code} ` : '', libelle: f ? `${f.libelle} ` : '' };
+    this.niveauEdite = n;
+    this.saisie = n ? { code: n.code, libelle: n.libelle } : { code: '', libelle: f ? `${f.libelle} ` : '' };
     this.dialogue.set('niveau');
   }
 
@@ -95,7 +98,22 @@ export class FormationsComponent implements OnInit {
     const f = this.selection();
     const d = { code: this.saisie.code.trim(), libelle: this.saisie.libelle.trim() };
     if (!f || !d.code || !d.libelle) return;
-    this.api.creerNiveau(f.idFormation, d).subscribe({ next: () => this.succes('Niveau ajouté'), error: (e) => this.erreur(e) });
+    const appel = this.niveauEdite ? this.api.modifierNiveau(this.niveauEdite.idNiveauFormation, d) : this.api.creerNiveau(f.idFormation, d);
+    appel.subscribe({ next: () => this.succes(this.niveauEdite ? 'Niveau modifié' : 'Niveau ajouté'), error: (e) => this.erreur(e) });
+  }
+
+  supprimerNiveau(n: Niveau): void {
+    this.confirmation.confirm({
+      header: 'Retirer le niveau',
+      message: `Retirer « ${n.libelle} » de la formation ? Ce n'est possible que si aucun étudiant, aucune campagne ni aucune demande d'inscription ne l'utilise.`,
+      acceptLabel: 'Retirer',
+      rejectLabel: 'Annuler',
+      acceptButtonStyleClass: 'p-button-danger',
+      accept: () => this.api.supprimerNiveau(n.idNiveauFormation).subscribe({
+        next: () => this.succes('Niveau retiré'),
+        error: (e) => this.erreur(e),
+      }),
+    });
   }
 
   // ---------- Référent ----------

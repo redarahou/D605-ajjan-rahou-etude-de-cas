@@ -73,6 +73,28 @@ formationsRouter.patch('/niveaux/:id', asyncHandler(async (req, res) => {
   res.json(await enTantQue(req.utilisateur!.id, (tx) => tx.niveauFormation.update({ where: { idNiveauFormation: id }, data: d })));
 }));
 
+/** DELETE /api/admin/niveaux/:id : retire un niveau jamais utilisé (ni campagne, ni étudiant, ni demande d'inscription) */
+formationsRouter.delete('/niveaux/:id', asyncHandler(async (req, res) => {
+  const id = idParam.parse(req.params.id);
+  const niveau = await prisma.niveauFormation.findUnique({ where: { idNiveauFormation: id } });
+  if (!niveau) throw new HttpError(404, 'Niveau introuvable.');
+  const [campagnes, etudiants, demandes] = await Promise.all([
+    prisma.campagneStage.count({ where: { idNiveauFormation: id } }),
+    prisma.etudiant.count({ where: { idDernierNiveauFormation: id } }),
+    prisma.demandeInscription.count({ where: { idNiveauFormation: id } }),
+  ]);
+  const usages = [
+    campagnes && `${campagnes} campagne(s) de stage`,
+    etudiants && `${etudiants} étudiant(s)`,
+    demandes && `${demandes} demande(s) d'inscription`,
+  ].filter(Boolean);
+  if (usages.length) {
+    throw new HttpError(409, `Le niveau « ${niveau.libelle} » est utilisé par ${usages.join(', ')} : il ne peut pas être retiré.`);
+  }
+  await enTantQue(req.utilisateur!.id, (tx) => tx.niveauFormation.delete({ where: { idNiveauFormation: id } }));
+  res.status(204).end();
+}));
+
 /** GET /api/admin/enseignants : liste pour choisir un référent */
 formationsRouter.get('/enseignants', asyncHandler(async (_req, res) => {
   const liste = await prisma.enseignant.findMany({

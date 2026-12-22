@@ -41,12 +41,25 @@
         <div class="card">
           <div class="page-head">
             <h2>Niveaux</h2>
-            <p-button label="Ajouter un niveau" icon="pi pi-plus" size="small" [outlined]="true" (onClick)="ouvrirNiveau()" />
+            <p-button label="Ajouter un niveau" icon="pi pi-plus" size="small" [outlined]="true" (onClick)="ouvrirNiveau(null)" />
           </div>
-          <div class="toolbar">
-            @for (n of f.niveaux; track n.idNiveauFormation) { <p-tag [value]="n.libelle" severity="secondary" /> }
-            @empty { <span class="help">Aucun niveau : ajoutez par exemple {{ f.code }} M1 et {{ f.code }} M2.</span> }
-          </div>
+          <p-table [value]="f.niveaux" styleClass="p-datatable-sm">
+            <ng-template #header><tr><th>Code</th><th>Libellé</th><th></th></tr></ng-template>
+            <ng-template #body let-n>
+              <tr>
+                <td class="small">{{ n.code }}</td>
+                <td>{{ n.libelle }}</td>
+                <td style="text-align:right;white-space:nowrap">
+                  <p-button icon="pi pi-pencil" size="small" [text]="true" ariaLabel="Modifier le niveau" (onClick)="ouvrirNiveau(n)" />
+                  <p-button icon="pi pi-trash" size="small" [text]="true" severity="danger" ariaLabel="Retirer le niveau" (onClick)="supprimerNiveau(n)" />
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+              <tr><td colspan="3" class="help">Aucun niveau : ajoutez par exemple {{ f.code }} M1 et {{ f.code }} M2.</td></tr>
+            </ng-template>
+          </p-table>
+          <p class="help">Un niveau déjà utilisé (campagne, étudiant ou demande d'inscription) ne peut pas être retiré.</p>
         </div>
 
         <div class="card">
@@ -96,14 +109,14 @@
 
 <!-- Niveau -->
 <p-dialog [visible]="dialogue() === 'niveau'" (visibleChange)="!$event && dialogue.set(null)" [modal]="true"
-          header="Ajouter un niveau" [style]="{ width: '28rem' }">
+          [header]="niveauEdite ? 'Modifier le niveau' : 'Ajouter un niveau'" [style]="{ width: '28rem' }">
   <div style="display:flex;flex-direction:column;gap:.8rem">
     <div class="field"><label for="ncode">Code *</label><input pInputText id="ncode" [(ngModel)]="saisie.code" placeholder="M2" /></div>
     <div class="field"><label for="nlib">Libellé *</label><input pInputText id="nlib" [(ngModel)]="saisie.libelle" placeholder="MIAGE M2" /></div>
   </div>
   <ng-template #footer>
     <p-button label="Annuler" severity="secondary" [outlined]="true" (onClick)="dialogue.set(null)" />
-    <p-button label="Ajouter" (onClick)="enregistrerNiveau()" />
+    <p-button [label]="niveauEdite ? 'Enregistrer' : 'Ajouter'" (onClick)="enregistrerNiveau()" />
   </ng-template>
 </p-dialog>
 
