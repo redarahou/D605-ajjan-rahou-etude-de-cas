@@ -6,6 +6,7 @@ import { PasswordModule } from 'primeng/password';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
 import { AuthService } from '../core/auth.service';
+import { InscriptionApiService } from '../core/inscription-api.service';
 
 @Component({
   selector: 'app-login',
@@ -27,6 +28,9 @@ import { AuthService } from '../core/auth.service';
                       autocomplete="current-password" styleClass="w-full" [inputStyle]="{ width: '100%' }" required />
         </div>
         <p-button type="submit" label="Se connecter" [loading]="enCours()" [disabled]="!f.valid" styleClass="w-full" />
+        @if (info()) { <p-message severity="success" [text]="info()!" /> }
+        <p-button type="button" label="Mot de passe oublié ou jamais défini ?" [link]="true" size="small" [loading]="envoiLien()"
+                  (onClick)="motDePasseOublie()" />
         <p class="help">
           Étudiant sans compte ? <a routerLink="/inscription">Demander une inscription</a>.
           Le lien pour définir votre mot de passe est envoyé par e-mail après l'acceptation par le référent de votre formation.
@@ -51,6 +55,24 @@ export class LoginComponent {
   motDePasse = '';
   readonly enCours = signal(false);
   readonly erreur = signal<string | null>(null);
+  readonly info = signal<string | null>(null);
+  readonly envoiLien = signal(false);
+  private readonly api = inject(InscriptionApiService);
+
+  motDePasseOublie(): void {
+    this.erreur.set(null);
+    this.info.set(null);
+    const email = this.email.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      this.erreur.set('Saisissez votre adresse e-mail ci-dessus, puis cliquez de nouveau.');
+      return;
+    }
+    this.envoiLien.set(true);
+    this.api.motDePasseOublie(email).subscribe({
+      next: (r) => { this.envoiLien.set(false); this.info.set(r.message); },
+      error: () => { this.envoiLien.set(false); this.erreur.set('Envoi impossible pour le moment, réessayez plus tard.'); },
+    });
+  }
 
   async valider(): Promise<void> {
     this.enCours.set(true);

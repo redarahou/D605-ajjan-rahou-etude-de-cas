@@ -1,11 +1,21 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+
 import { environment } from '../../environments/environment';
 import {
   EnseignantResume, Formation, LigneImport, OptionsImport, PageAudit, ResultatImport,
   Utilisateur, UtilisateurSaisie, Verification,
 } from './models';
+
+export interface SaisieSmtp {
+  hote: string; port: number; securite: 'STARTTLS' | 'SSL' | 'AUCUNE'; utilisateur: string | null; motDePasse: string | null;
+  expediteurEmail: string; expediteurNom: string | null; repondreA: string | null; estActif: boolean;
+}
+export interface ConfigurationSmtp extends Omit<SaisieSmtp, 'motDePasse'> {
+  motDePasseEnregistre: boolean; dateDerniereModification: string; dateDernierTest: string | null; resultatDernierTest: string | null;
+}
+
 
 function params(filtres: Record<string, string | number | null | undefined>): HttpParams {
   let p = new HttpParams();
@@ -40,6 +50,17 @@ export class AdminApiService {
   }
   importer(lignes: LigneImport[], options: OptionsImport): Observable<ResultatImport> {
     return this.http.post<ResultatImport>(`${this.url}/enseignants/import`, { lignes, options });
+  }
+
+  // Serveur d'envoi des e-mails (SMTP)
+  smtp(): Observable<ConfigurationSmtp | null> {
+    return this.http.get<ConfigurationSmtp | null>(`${this.url}/smtp`);
+  }
+  enregistrerSmtp(d: SaisieSmtp): Observable<ConfigurationSmtp> {
+    return this.http.put<ConfigurationSmtp>(`${this.url}/smtp`, d);
+  }
+  testerSmtp(destinataire: string, configuration?: SaisieSmtp): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.url}/smtp/test`, { destinataire, configuration });
   }
 
   // Formations et référents

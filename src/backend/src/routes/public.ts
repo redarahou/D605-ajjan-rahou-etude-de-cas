@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { envoyerLienMotDePasse } from '../lib/comptes';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
 import { HttpError, asyncHandler } from '../lib/http';
@@ -76,4 +77,25 @@ publicRouter.post('/inscriptions', asyncHandler(async (req, res) => {
       `${d.prenom} ${d.nom} demande une inscription en ${niveau.libelle}.`);
   });
   res.status(201).json({ message: 'Demande envoyée.' });
+}));
+
+/**
+ * POST /api/public/mot-de-passe-oublie { email } : envoie un lien pour (re)définir le mot de passe.
+ * Réponse identique que le compte existe ou non (pas de divulgation des adresses enregistrées).
+ */
+const derniersEnvois = new Map<string, number>();
+publicRouter.post('/mot-de-passe-oublie', asyncHandler(async (req, res) => {
+  const { email } = z.object({ email: z.string().trim().toLowerCase().email().max(255) }).parse(req.body);
+  const reponse = { message: 'Si un compte actif existe pour cette adresse, un e-mail vient de lui être envoyé.' };
+  const maintenant = Date.now();
+  if ((derniersEnvois.get(email) ?? 0) > maintenant - 60_000) {
+    res.json(reponse);
+    return;
+  }
+  derniersEnvois.set(email, maintenant);
+  const u = await prisma.utilisateur.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } });
+  if (u?.estActif) {
+    await envoyerLienMotDePasse(u.idUtilisateur).catch((e) => console.error('mot-de-passe-oublie', (e as Error).message));
+  }
+  res.json(reponse);
 }));

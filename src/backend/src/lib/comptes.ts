@@ -3,6 +3,7 @@ import { env } from './env';
 import { supabaseAdmin } from './supabase';
 import { HttpError } from './http';
 import { prisma } from './prisma';
+import { envoyerLienParSmtp, inviterParSmtp } from './mail';
 import type { CodeRole } from '../middleware/auth';
 
 const ROLES_ENSEIGNANT: CodeRole[] = ['RESPONSABLE_STAGE', 'TUTEUR', 'REFERENT_FORMATION'];
@@ -21,6 +22,10 @@ export interface CompteCree {
  * Le trigger tr_auth_creer_profil crée la ligne public.utilisateur à partir des métadonnées.
  */
 export async function creerCompte(email: string, prenom: string, nom: string): Promise<CompteCree> {
+  // SMTP de l'application configuré par l'administrateur : prioritaire
+  const parSmtp = await inviterParSmtp(email, prenom, nom);
+  if (parSmtp) return parSmtp;
+
   const invitation = await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
     data: { prenom, nom },
     redirectTo: `${env.frontendUrl}/definir-mot-de-passe`,
@@ -51,6 +56,9 @@ export async function inviterCompte(email: string, prenom: string, nom: string):
 export async function envoyerLienMotDePasse(idUtilisateur: string): Promise<'invitation' | 'reinitialisation'> {
   const { data, error } = await supabaseAdmin.auth.admin.getUserById(idUtilisateur);
   if (error || !data.user?.email) throw new HttpError(404, 'Compte Supabase introuvable.');
+  const prenom = (data.user.user_metadata?.['prenom'] as string | undefined) ?? null;
+  const parSmtp = await envoyerLienParSmtp(data.user.email, prenom, !!data.user.email_confirmed_at);
+  if (parSmtp) return parSmtp;
   const redirectTo = `${env.frontendUrl}/definir-mot-de-passe`;
   if (!data.user.email_confirmed_at) {
     const r = await supabaseAdmin.auth.admin.inviteUserByEmail(data.user.email, { redirectTo });

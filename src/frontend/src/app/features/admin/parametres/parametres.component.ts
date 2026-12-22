@@ -3,16 +3,17 @@ import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
 import { environment } from '../../../../environments/environment';
+import { SmtpComponent } from './smtp.component';
 
 /**
  * Écran « Paramètres » (spécifications § 3.2.1.5).
- * Les modèles d'e-mails et la politique de sécurité sont gérés par Supabase Auth :
- * l'écran les présente et renvoie vers la console Supabase pour les modifier.
+ * Serveur SMTP de l'application (envoi des e-mails), sécurité et environnement.
+ * Sans SMTP actif, les e-mails d'authentification passent par le service de test de Supabase Auth.
  */
 @Component({
   selector: 'app-parametres',
   standalone: true,
-  imports: [ButtonModule, TagModule, MessageModule],
+  imports: [ButtonModule, TagModule, MessageModule, SmtpComponent],
   template: `
     <div class="page">
       <div class="page-head">
@@ -22,8 +23,7 @@ import { environment } from '../../../../environments/environment';
         </div>
       </div>
 
-      <p-message severity="info"
-                 text="L'authentification est assurée par Supabase Auth : ces paramètres se modifient dans la console Supabase du projet." />
+      <app-smtp />
 
       <div class="grid">
         <div class="card">
@@ -37,7 +37,7 @@ import { environment } from '../../../../environments/environment';
             }
           </table>
           <div>
-            <p-button label="Modifier les modèles" icon="pi pi-external-link" [outlined]="true" size="small"
+            <p-button label="Modèles Supabase (secours)" icon="pi pi-external-link" [outlined]="true" size="small"
                       (onClick)="ouvrir('/auth/templates')" />
           </div>
         </div>
@@ -83,9 +83,9 @@ export class ParametresComponent {
   readonly production = environment.production;
 
   readonly modeles = [
-    { libelle: "Invitation (définir son mot de passe)", source: 'Supabase Auth' },
-    { libelle: 'Réinitialisation du mot de passe', source: 'Supabase Auth' },
-    { libelle: "Acceptation d'une demande d'inscription", source: 'Supabase Auth' },
+    { libelle: "Invitation (définir son mot de passe)", source: 'Application (SMTP)' },
+    { libelle: 'Réinitialisation du mot de passe', source: 'Application (SMTP)' },
+    { libelle: "Acceptation d'une demande d'inscription", source: 'Application (SMTP)' },
     { libelle: "Refus d'une demande d'inscription", source: 'Application' },
     { libelle: 'Binôme rattaché au sujet', source: 'Application' },
     { libelle: 'Sujet soumis', source: 'Application' },

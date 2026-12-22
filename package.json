@@ -2,7 +2,9 @@
   "name": "d605-tuteurs-stage",
   "private": true,
   "description": "Déploiement Vercel : front Angular (src/frontend) + API Express en fonction serverless (api/ -> src/backend)",
-  "engines": { "node": "22.x" },
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "vercel-build": "prisma generate --schema src/backend/prisma/schema.prisma && npm --prefix src/frontend run build"
   },
@@ -13,12 +15,14 @@
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "helmet": "^8.0.0",
+    "nodemailer": "^6.9.16",
     "zod": "^3.24.1"
   },
   "devDependencies": {
     "@types/cors": "^2.8.17",
     "@types/express": "^4.17.21",
     "@types/node": "^22.10.2",
+    "@types/nodemailer": "^6.4.17",
     "@vercel/node": "^5.0.0",
     "prisma": "^6.1.0",
     "typescript": "~5.6.3"

@@ -400,3 +400,23 @@ model Notification {
 
   @@map("notification")
 }
+
+/// Serveur SMTP de l'application (une seule ligne, id = 1) ; mot de passe chiffré par l'API
+model ConfigurationSmtp {
+  idConfiguration           Int       @id @default(1) @map("id_configuration") @db.SmallInt
+  hote                      String    @db.VarChar(255)
+  port                      Int
+  securite                  String    @default("STARTTLS") @db.VarChar(10)
+  utilisateur               String?   @db.VarChar(255)
+  motDePasseChiffre         String?   @map("mot_de_passe_chiffre")
+  expediteurEmail           String    @map("expediteur_email") @db.VarChar(255)
+  expediteurNom             String?   @map("expediteur_nom") @db.VarChar(150)
+  repondreA                 String?   @map("repondre_a") @db.VarChar(255)
+  estActif                  Boolean   @default(true) @map("est_actif")
+  dateDerniereModification  DateTime  @default(now()) @map("date_derniere_modification") @db.Timestamptz(6)
+  idUtilisateurModification String?   @map("id_utilisateur_modification") @db.Uuid
+  dateDernierTest           DateTime? @map("date_dernier_test") @db.Timestamptz(6)
+  resultatDernierTest       String?   @map("resultat_dernier_test") @db.VarChar(500)
+
+  @@map("configuration_smtp")
+}

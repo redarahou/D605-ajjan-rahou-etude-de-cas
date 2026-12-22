@@ -14,6 +14,9 @@ export class InscriptionApiService {
   formationsPubliques(): Observable<FormationPublique[]> {
     return this.http.get<FormationPublique[]>(`${this.url}/public/formations`);
   }
+  motDePasseOublie(email: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.url}/public/mot-de-passe-oublie`, { email });
+  }
   deposerDemande(d: DemandeInscriptionSaisie): Observable<{ message: string }> {
     return this.http.post<{ message: string }>(`${this.url}/public/inscriptions`, d);
   }
