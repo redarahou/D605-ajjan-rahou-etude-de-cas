@@ -176,10 +176,14 @@ export class UtilisateursComponent implements OnInit {
       next: (u) => {
         this.enregistrement.set(false);
         this.panneauOuvert.set(false);
+        const sansEmail = !this.form.id && (u as { emailEnvoye?: boolean }).emailEnvoye === false;
         this.toast.add({
-          severity: 'success',
-          summary: this.form.id ? 'Utilisateur modifié' : 'Compte créé',
-          detail: this.form.id ? `${u.prenom} ${u.nom}` : `Invitation envoyée à ${u.email}`,
+          severity: sansEmail ? 'warn' : 'success',
+          summary: this.form.id ? 'Utilisateur modifié' : sansEmail ? 'Compte créé, e-mail non envoyé' : 'Compte créé',
+          ...(sansEmail ? { life: 10000 } : {}),
+          detail: this.form.id ? `${u.prenom} ${u.nom}`
+            : sansEmail ? `L'invitation n'a pas pu partir : renvoyez le lien à ${u.email} plus tard avec « Envoyer un lien pour définir le mot de passe ».`
+            : `Invitation envoyée à ${u.email}`,
         });
         this.charger();
       },

@@ -60,7 +60,11 @@ import { EtudiantFormation, STATUTS_SUJET } from '../../core/models';
               @else { <span class="small">Aucun sujet</span> }
             </td>
             <td><p-tag [value]="e.estActif ? 'Actif' : 'Désactivé'" [severity]="e.estActif ? 'success' : 'secondary'" /></td>
-            <td style="text-align:right">
+            <td style="text-align:right;white-space:nowrap">
+              @if (e.estActif) {
+                <p-button icon="pi pi-envelope" size="small" [text]="true" ariaLabel="Renvoyer le lien pour définir le mot de passe"
+                          title="Renvoyer le lien pour définir le mot de passe" [loading]="envoi() === e.id" (onClick)="renvoyerLien(e)" />
+              }
               <p-button size="small" [text]="true" [severity]="e.estActif ? 'danger' : 'success'"
                         [label]="e.estActif ? 'Désactiver' : 'Réactiver'" (onClick)="basculer(e)" />
             </td>
@@ -104,6 +108,16 @@ export class EtudiantsFormationComponent implements OnInit {
     this.api.etudiants().subscribe({
       next: (l) => { this.etudiants.set(l); this.chargement.set(false); },
       error: (e) => { this.chargement.set(false); this.toast.add({ severity: 'error', summary: 'Erreur', detail: messageErreur(e) }); },
+    });
+  }
+
+  readonly envoi = signal<string | null>(null);
+
+  renvoyerLien(e: EtudiantFormation): void {
+    this.envoi.set(e.id);
+    this.api.envoyerLienEtudiant(e.id).subscribe({
+      next: (r) => { this.envoi.set(null); this.toast.add({ severity: 'success', summary: r.message }); },
+      error: (err) => { this.envoi.set(null); this.toast.add({ severity: 'error', summary: 'Envoi impossible', detail: messageErreur(err), life: 8000 }); },
     });
   }
 

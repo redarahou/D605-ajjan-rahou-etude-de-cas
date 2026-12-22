@@ -25,14 +25,17 @@ export class InscriptionApiService {
   demandes(statut: '0' | 'traitees'): Observable<DemandeInscription[]> {
     return this.http.get<DemandeInscription[]>(`${this.url}/referent/demandes`, { params: { statut } });
   }
-  accepter(id: number): Observable<{ message: string }> {
-    return this.http.post<{ message: string }>(`${this.url}/referent/demandes/${id}/accepter`, {});
+  accepter(id: number): Observable<{ message: string; emailEnvoye?: boolean }> {
+    return this.http.post<{ message: string; emailEnvoye?: boolean }>(`${this.url}/referent/demandes/${id}/accepter`, {});
   }
   refuser(id: number, motif: string): Observable<{ message: string }> {
     return this.http.post<{ message: string }>(`${this.url}/referent/demandes/${id}/refuser`, { motif });
   }
   etudiants(): Observable<EtudiantFormation[]> {
     return this.http.get<EtudiantFormation[]>(`${this.url}/referent/etudiants`);
+  }
+  envoyerLienEtudiant(id: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.url}/referent/etudiants/${id}/lien-mot-de-passe`, {});
   }
   activerEtudiant(id: string, estActif: boolean): Observable<{ estActif: boolean }> {
     return this.http.patch<{ estActif: boolean }>(`${this.url}/referent/etudiants/${id}`, { estActif });

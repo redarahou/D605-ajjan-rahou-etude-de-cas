@@ -63,7 +63,7 @@ import { DemandeInscription } from '../../core/models';
               <p class="help">{{ d.email }} · {{ d.numeroEtudiant }}</p>
               <div class="toolbar"><p-tag [value]="d.formation" /><p-tag [value]="d.niveau" severity="secondary" /></div>
               <p-message severity="info"
-                text="À l'acceptation, le compte est créé (formation du niveau demandé, dernier niveau vide) et un e-mail permet à l'étudiant de définir son mot de passe." />
+                text="À l'acceptation, le compte est créé (formation du niveau demandé, dernier niveau vide) et un e-mail permet à l'étudiant de définir son mot de passe. Si l'e-mail ne part pas, le compte est quand même créé : le lien se renvoie depuis « Étudiants de ma formation »." />
               <div class="field">
                 <label for="motif">Motif du refus</label>
                 <textarea pTextarea id="motif" rows="3" [(ngModel)]="motif" [class.ng-invalid]="motifManquant()" [class.ng-dirty]="motifManquant()"
@@ -131,7 +131,14 @@ export class DemandesInscriptionComponent implements OnInit {
       accept: () => {
         this.action.set('acceptation');
         this.api.accepter(d.idDemande).subscribe({
-          next: (r) => this.termine(r.message),
+          next: (r) => {
+            if (r.emailEnvoye === false) {
+              this.toast.add({ severity: 'warn', summary: 'Compte créé, e-mail non envoyé', detail: r.message, life: 10000 });
+              this.termine(null);
+            } else {
+              this.termine(r.message);
+            }
+          },
           error: (e) => { this.action.set(null); this.erreur(e); },
         });
       },
@@ -150,12 +157,12 @@ export class DemandesInscriptionComponent implements OnInit {
     });
   }
 
-  private termine(message: string): void {
+  private termine(message: string | null): void {
     this.action.set(null);
     this.motif = '';
     this.motifManquant.set(false);
     this.selection.set(null);
-    this.toast.add({ severity: 'success', summary: message });
+    if (message) this.toast.add({ severity: 'success', summary: message });
     this.charger();
   }
 

@@ -4,7 +4,7 @@ import { Prisma } from '@prisma/client';
 import { prisma, enTantQue } from '../lib/prisma';
 import { HttpError, asyncHandler } from '../lib/http';
 import { supabaseAdmin } from '../lib/supabase';
-import { definirRoles, inviterCompte, synchroniserActivation } from '../lib/comptes';
+import { creerCompte, definirRoles, envoyerLienMotDePasse, synchroniserActivation } from '../lib/comptes';
 
 /**
  * Espace référent de formation — spécifications § 1.3, § 2.3 et § 3.2.3.4 à 3.2.3.6.
@@ -97,7 +97,8 @@ referentRouter.post('/demandes/:id/accepter', asyncHandler(async (req, res) => {
     throw new HttpError(409, 'Ce numéro étudiant est déjà associé à un compte : refusez la demande en indiquant ce motif.');
   }
 
-  const idUtilisateur = await inviterCompte(d.email, d.prenom, d.nom);
+  const compte = await creerCompte(d.email, d.prenom, d.nom);
+  const idUtilisateur = compte.id;
   try {
     await enTantQue(idReferent, async (tx) => {
       await tx.etudiant.create({
@@ -115,7 +116,15 @@ referentRouter.post('/demandes/:id/accepter', asyncHandler(async (req, res) => {
     await supabaseAdmin.auth.admin.deleteUser(idUtilisateur).catch(() => undefined);
     throw e;
   }
-  res.json({ message: `Compte créé : invitation envoyée à ${d.email}.` });
+  if (compte.emailEnvoye) {
+    res.json({ message: `Compte créé : invitation envoyée à ${d.email}.`, emailEnvoye: true });
+  } else {
+    res.json({
+      message: `Compte créé, mais l'e-mail n'a pas pu être envoyé à ${d.email} (${compte.erreurEmail}). `
+        + 'Renvoyez le lien plus tard depuis « Étudiants de ma formation ».',
+      emailEnvoye: false,
+    });
+  }
 }));
 
 /** POST /api/referent/demandes/:id/refuser { motif } : le motif est obligatoire */
@@ -186,6 +195,23 @@ referentRouter.get('/etudiants', asyncHandler(async (req, res) => {
     sujet: l.sujet,
     statutSujet: l.statut_sujet,
   })));
+}));
+
+/** POST /api/referent/etudiants/:id/lien-mot-de-passe : renvoie à l'étudiant le lien pour définir son mot de passe */
+referentRouter.post('/etudiants/:id/lien-mot-de-passe', asyncHandler(async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  const etu = await prisma.etudiant.findUnique({ where: { idEtudiant: id }, include: { utilisateur: true } });
+  if (!etu) throw new HttpError(404, 'Étudiant introuvable.');
+  if (!(await formationsDuReferent(req.utilisateur!.id)).includes(etu.idFormation)) {
+    throw new HttpError(403, 'Cet étudiant n’appartient pas à vos formations.');
+  }
+  if (!etu.utilisateur.estActif) throw new HttpError(400, 'Le compte est désactivé : réactivez-le avant d’envoyer un lien.');
+  const type = await envoyerLienMotDePasse(id);
+  res.json({
+    message: type === 'invitation'
+      ? `Nouvelle invitation envoyée à ${etu.utilisateur.email}.`
+      : `Lien de réinitialisation du mot de passe envoyé à ${etu.utilisateur.email}.`,
+  });
 }));
 
 /** PATCH /api/referent/etudiants/:id { estActif } : désactivation / réactivation du compte */

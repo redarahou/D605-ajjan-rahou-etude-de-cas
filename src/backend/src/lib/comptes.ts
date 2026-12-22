@@ -2,23 +2,46 @@ import type { Prisma } from '@prisma/client';
 import { env } from './env';
 import { supabaseAdmin } from './supabase';
 import { HttpError } from './http';
+import { prisma } from './prisma';
 import type { CodeRole } from '../middleware/auth';
 
 const ROLES_ENSEIGNANT: CodeRole[] = ['RESPONSABLE_STAGE', 'TUTEUR', 'REFERENT_FORMATION'];
 
+export interface CompteCree {
+  id: string;
+  /** false si le compte a été créé mais que l'e-mail d'invitation n'a pas pu partir */
+  emailEnvoye: boolean;
+  erreurEmail?: string;
+}
+
 /**
- * Crée le compte Supabase Auth et envoie l'e-mail d'invitation (définition du mot de passe).
+ * Crée le compte Supabase Auth et tente d'envoyer l'e-mail d'invitation (définition du mot de passe).
+ * Un échec d'envoi ne bloque pas la création : le compte est créé sans e-mail, et le lien pourra être
+ * renvoyé plus tard (« Envoyer un lien pour définir le mot de passe »).
  * Le trigger tr_auth_creer_profil crée la ligne public.utilisateur à partir des métadonnées.
  */
-export async function inviterCompte(email: string, prenom: string, nom: string): Promise<string> {
-  const { data, error } = await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
+export async function creerCompte(email: string, prenom: string, nom: string): Promise<CompteCree> {
+  const invitation = await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
     data: { prenom, nom },
     redirectTo: `${env.frontendUrl}/definir-mot-de-passe`,
   });
-  if (error || !data.user) {
-    throw new HttpError(422, `Impossible de créer le compte ${email} : ${error?.message ?? 'erreur inconnue'}`);
+  if (!invitation.error && invitation.data.user) return { id: invitation.data.user.id, emailEnvoye: true };
+
+  const erreurEmail = invitation.error?.message ?? 'erreur inconnue';
+  // Le compte a pu être créé avant l'échec de l'envoi : on le réutilise
+  const existant = await prisma.$queryRaw<{ id: string }[]>`select id from auth.users where lower(email) = lower(${email}) limit 1`;
+  if (existant.length) return { id: existant[0].id, emailEnvoye: false, erreurEmail };
+
+  const creation = await supabaseAdmin.auth.admin.createUser({ email, email_confirm: false, user_metadata: { prenom, nom } });
+  if (creation.error || !creation.data.user) {
+    throw new HttpError(422, `Impossible de créer le compte ${email} : ${creation.error?.message ?? erreurEmail}`);
   }
-  return data.user.id;
+  return { id: creation.data.user.id, emailEnvoye: false, erreurEmail };
+}
+
+/** Compatibilité : crée le compte (sans bloquer si l'e-mail échoue) et renvoie son identifiant. */
+export async function inviterCompte(email: string, prenom: string, nom: string): Promise<string> {
+  return (await creerCompte(email, prenom, nom)).id;
 }
 
 /**

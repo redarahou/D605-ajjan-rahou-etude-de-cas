@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma, enTantQue } from '../../lib/prisma';
 import { HttpError, asyncHandler } from '../../lib/http';
-import { definirRoles, envoyerLienMotDePasse, inviterCompte, synchroniserActivation } from '../../lib/comptes';
+import { creerCompte, definirRoles, envoyerLienMotDePasse, synchroniserActivation } from '../../lib/comptes';
 
 const CODES_ROLES = ['ADMIN', 'RESPONSABLE_STAGE', 'TUTEUR', 'REFERENT_FORMATION', 'ETUDIANT'] as const;
 
@@ -103,13 +103,14 @@ utilisateursRouter.post('/utilisateurs', asyncHandler(async (req, res) => {
   if (await prisma.utilisateur.findUnique({ where: { email: d.email } })) {
     throw new HttpError(409, 'Un compte existe déjà avec cet e-mail.');
   }
-  const id = await inviterCompte(d.email, d.prenom, d.nom);
+  const compte = await creerCompte(d.email, d.prenom, d.nom);
+  const id = compte.id;
   await enTantQue(req.utilisateur!.id, async (tx) => {
     if (d.telephone) await tx.utilisateur.update({ where: { idUtilisateur: id }, data: { telephone: d.telephone } });
     const profil = d.departement || d.bureau ? { departement: d.departement, bureau: d.bureau } : undefined;
     await definirRoles(tx, id, d.roles, profil);
   });
-  res.status(201).json(versDto((await chargerUtilisateur(id))!));
+  res.status(201).json({ ...versDto((await chargerUtilisateur(id))!), emailEnvoye: compte.emailEnvoye, erreurEmail: compte.erreurEmail ?? null });
 }));
 
 /** PATCH /api/admin/utilisateurs/:id : profil, rôles, activation/désactivation */
