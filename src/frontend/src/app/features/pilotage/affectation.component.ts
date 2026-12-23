@@ -56,6 +56,21 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
                 <div class="actions"><p-button label="Enregistrer les poids" size="small" [outlined]="true" [loading]="enregistrement()" (onClick)="enregistrerPoids()" /></div>
               }
             </div>
+            <details class="card legende-calcul" open>
+              <summary><i class="pi pi-info-circle"></i> Méthode de calcul</summary>
+              <ol>
+                <li><b>Filtrage</b> : un couple sujet / tuteur est écarté si le sujet a une valeur <i>Exclue</i> par le tuteur, s'il n'a pas la valeur
+                  <i>Uniquement</i> du tuteur, ou si le stage sort de sa disponibilité. Seuls les positionnements validés comptent.</li>
+                <li><b>Score</b> = Σ (poids du critère × coefficient du meilleur choix satisfait) :
+                  <div class="coefs">
+                    <span>1er choix <b>100 %</b></span><span>2e choix <b>70 %</b></span><span>3e choix <b>40 %</b></span>
+                    <span>Souhaité sans rang <b>30 %</b></span><span>Uniquement <b>100 %</b></span><span>Domaine parent <b>× 85 %</b></span>
+                  </div>
+                  Le rang ne compare que les valeurs d'un même critère ; l'importance entre critères vient des poids ci-dessus (0 = simple filtre).</li>
+                <li><b>Affectation optimale</b> (flot à coût minimal) : d'abord le maximum de sujets affectés, puis le meilleur score total,
+                  puis l'équilibre de charge entre tuteurs, sans dépasser la capacité déclarée (dépassement possible seulement en ajustement manuel, avec motif).</li>
+              </ol>
+            </details>
           </div>
 
           <div class="col-main">
@@ -168,6 +183,13 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
       </ng-template>
     </p-dialog>
   `,
+  styles: [`
+    .legende-calcul summary { cursor: pointer; font-weight: 600; display: flex; gap: .4rem; align-items: center; }
+    .legende-calcul ol { margin: .2rem 0 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: .45rem; font-size: .82rem; color: var(--p-text-muted-color); }
+    .legende-calcul b { color: var(--p-text-color); }
+    .coefs { display: flex; flex-wrap: wrap; gap: .3rem; margin: .35rem 0; }
+    .coefs span { background: var(--p-content-hover-background); border-radius: 6px; padding: .1rem .45rem; font-size: .76rem; }
+  `],
 })
 export class AffectationComponent {
   private readonly api = inject(MetierApiService);
