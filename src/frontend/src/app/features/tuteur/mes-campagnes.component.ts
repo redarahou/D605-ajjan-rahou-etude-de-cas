@@ -109,7 +109,8 @@ const cle = (v: { valeurRef: number | null; valeurTexte: string | null; niveauZo
                 @for (v of s.valeurs; track v.cle) {
                   <div class="toolbar valeur" [class.hors-campagne]="v.horsCampagne" [attr.title]="v.horsCampagne ? 'Hors campagne : non sélectionnable' : null">
                     <span style="flex:1">{{ v.libelle }} <span class="small">· {{ v.horsCampagne ? 'hors campagne' : v.nbSujets + ' sujet(s)' }}</span></span>
-                    <p-selectbutton [options]="optionsChoix(c)" optionLabel="label" optionValue="value" [(ngModel)]="v.type" [disabled]="!p.modifiable || !!v.horsCampagne"
+                    <p-selectbutton [options]="aUniquement(s) ? optionsRestreintes(c) : optionsChoix(c)" optionLabel="label" optionValue="value" optionDisabled="disabled"
+                                    [(ngModel)]="v.type" [disabled]="!p.modifiable || !!v.horsCampagne"
                                     (onChange)="choixChange(s, v)" />
                     @if (c.autoriseRang) {
                       <p-select [options]="rangs" [(ngModel)]="v.rang" [disabled]="!p.modifiable || !!v.horsCampagne || (v.type !== 'S' && v.type !== 'I')" placeholder="Rang"
@@ -232,11 +233,30 @@ export class MesCampagnesComponent implements OnInit {
     });
   }
 
-  optionsChoix(c: CriterePositionnement): { label: string; value: Choix }[] {
-    const o: { label: string; value: Choix }[] = [{ label: '—', value: '' }, { label: 'Souhaité', value: 'S' }];
-    if (c.autoriseInclusion) o.push({ label: 'Uniquement', value: 'I' });
-    if (c.autoriseExclusion) o.push({ label: 'Exclu', value: 'N' });
-    return o;
+  private readonly cacheOptions = new Map<string, { label: string; value: Choix; disabled?: boolean }[]>();
+
+  optionsChoix(c: CriterePositionnement): { label: string; value: Choix; disabled?: boolean }[] {
+    const k = `${c.idCritere}`;
+    if (!this.cacheOptions.has(k)) {
+      const o: { label: string; value: Choix; disabled?: boolean }[] = [{ label: '—', value: '' }, { label: 'Souhaité', value: 'S' }];
+      if (c.autoriseInclusion) o.push({ label: 'Uniquement', value: 'I' });
+      if (c.autoriseExclusion) o.push({ label: 'Exclu', value: 'N' });
+      this.cacheOptions.set(k, o);
+    }
+    return this.cacheOptions.get(k)!;
+  }
+
+  /** Dès qu'une valeur est « Uniquement », seules d'autres valeurs « Uniquement » ont un sens : Souhaité et Exclu sont grisés. */
+  optionsRestreintes(c: CriterePositionnement): { label: string; value: Choix; disabled?: boolean }[] {
+    const k = `${c.idCritere}-I`;
+    if (!this.cacheOptions.has(k)) {
+      this.cacheOptions.set(k, this.optionsChoix(c).map((o) => ({ ...o, disabled: o.value === 'S' || o.value === 'N' })));
+    }
+    return this.cacheOptions.get(k)!;
+  }
+
+  aUniquement(s: Saisie): boolean {
+    return s.valeurs.some((v) => v.type === 'I');
   }
 
   marquer(s: Saisie): void {
@@ -247,6 +267,14 @@ export class MesCampagnesComponent implements OnInit {
   choixChange(s: Saisie, v: LigneValeur): void {
     s.modifie = true;
     if (v.type !== 'S' && v.type !== 'I') v.rang = null;
+    if (v.type === 'I') {
+      // « Uniquement » : les choix Souhaité / Exclu des autres valeurs du critère n'ont plus de sens
+      const retires = s.valeurs.filter((x) => x !== v && (x.type === 'S' || x.type === 'N'));
+      for (const x of retires) { x.type = ''; x.rang = null; }
+      if (retires.length) {
+        this.toast.add({ severity: 'info', summary: '« Uniquement » choisi', detail: `${retires.length} autre(s) choix « Souhaité » ou « Exclu » de ce critère retiré(s).`, life: 4000 });
+      }
+    }
     this.version.update((x) => x + 1);
   }
 
