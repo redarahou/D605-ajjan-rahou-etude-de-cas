@@ -420,3 +420,16 @@ model ConfigurationSmtp {
 
   @@map("configuration_smtp")
 }
+
+/// Modèle d'e-mail personnalisé (absence de ligne = modèle par défaut défini dans le code)
+model ModeleEmail {
+  code                      String   @id @db.VarChar(40)
+  sujet                     String   @db.VarChar(200)
+  titre                     String   @db.VarChar(200)
+  corps                     String
+  libelleBouton             String?  @map("libelle_bouton") @db.VarChar(80)
+  dateDerniereModification  DateTime @default(now()) @map("date_derniere_modification") @db.Timestamptz(6)
+  idUtilisateurModification String?  @map("id_utilisateur_modification") @db.Uuid
+
+  @@map("modele_email")
+}

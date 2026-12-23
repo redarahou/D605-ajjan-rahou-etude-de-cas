@@ -5,6 +5,7 @@ import { prisma, enTantQue } from '../lib/prisma';
 import { HttpError, asyncHandler } from '../lib/http';
 import { supabaseAdmin } from '../lib/supabase';
 import { ficheEtudiant, modifierEtudiant } from '../lib/personnes';
+import { envoyerModele } from '../lib/mail';
 import { creerCompte, definirRoles, envoyerLienMotDePasse, synchroniserActivation } from '../lib/comptes';
 
 /**
@@ -140,7 +141,17 @@ referentRouter.post('/demandes/:id/refuser', asyncHandler(async (req, res) => {
     });
     if (maj.count !== 1) throw new HttpError(409, 'Cette demande a déjà été traitée.');
   });
-  res.json({ message: 'Demande refusée.' });
+  // E-mail d'information à l'étudiant (si un serveur SMTP est actif) ; un échec ne bloque pas le refus
+  let information = '';
+  try {
+    const envoye = await envoyerModele('REFUS_INSCRIPTION', d.email, {
+      prenom: d.prenom, nom: d.nom, formation: d.niveau.formation?.libelle ?? d.niveau.libelle, motif,
+    });
+    information = envoye ? ` L'étudiant a été prévenu par e-mail (${d.email}).` : '';
+  } catch (e) {
+    information = ` L'e-mail d'information n'a pas pu être envoyé (${(e as Error).message}).`;
+  }
+  res.json({ message: `Demande refusée.${information}` });
 }));
 
 interface LigneEtudiant {

@@ -4,6 +4,7 @@ import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
 import { environment } from '../../../../environments/environment';
 import { SmtpComponent } from './smtp.component';
+import { ModelesEmailComponent } from './modeles-email.component';
 
 /**
  * Écran « Paramètres » (spécifications § 3.2.1.5).
@@ -13,7 +14,7 @@ import { SmtpComponent } from './smtp.component';
 @Component({
   selector: 'app-parametres',
   standalone: true,
-  imports: [ButtonModule, TagModule, MessageModule, SmtpComponent],
+  imports: [ButtonModule, TagModule, MessageModule, SmtpComponent, ModelesEmailComponent],
   template: `
     <div class="page">
       <div class="page-head">
@@ -24,24 +25,9 @@ import { SmtpComponent } from './smtp.component';
       </div>
 
       <app-smtp />
+      <app-modeles-email />
 
       <div class="grid">
-        <div class="card">
-          <h2>Modèles d'e-mails</h2>
-          <table class="liste">
-            @for (m of modeles; track m.libelle) {
-              <tr>
-                <td>{{ m.libelle }}</td>
-                <td><p-tag [value]="m.source" [severity]="m.source === 'Supabase Auth' ? 'info' : 'secondary'" /></td>
-              </tr>
-            }
-          </table>
-          <div>
-            <p-button label="Modèles Supabase (secours)" icon="pi pi-external-link" [outlined]="true" size="small"
-                      (onClick)="ouvrir('/auth/templates')" />
-          </div>
-        </div>
-
         <div class="card">
           <h2>Sécurité</h2>
           <ul class="help">
@@ -82,15 +68,6 @@ export class ParametresComponent {
   readonly apiUrl = environment.apiUrl;
   readonly production = environment.production;
 
-  readonly modeles = [
-    { libelle: "Invitation (définir son mot de passe)", source: 'Application (SMTP)' },
-    { libelle: 'Réinitialisation du mot de passe', source: 'Application (SMTP)' },
-    { libelle: "Acceptation d'une demande d'inscription", source: 'Application (SMTP)' },
-    { libelle: "Refus d'une demande d'inscription", source: 'Application' },
-    { libelle: 'Binôme rattaché au sujet', source: 'Application' },
-    { libelle: 'Sujet soumis', source: 'Application' },
-    { libelle: 'Résultats publiés', source: 'Application' },
-  ];
 
   ouvrir(chemin: string): void {
     window.open(`https://supabase.com/dashboard/project/${this.refProjet}${chemin}`, '_blank', 'noopener');

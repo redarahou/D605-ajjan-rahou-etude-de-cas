@@ -12,6 +12,8 @@ export interface SaisieSmtp {
   hote: string; port: number; securite: 'STARTTLS' | 'SSL' | 'AUCUNE'; utilisateur: string | null; motDePasse: string | null;
   expediteurEmail: string; expediteurNom: string | null; repondreA: string | null; estActif: boolean;
 }
+export interface ContenuModele { sujet: string; titre: string; corps: string; libelleBouton: string | null }
+export interface ModeleEmail extends ContenuModele { code: string; libelle: string; variables: string[]; avecLien: boolean; personnalise: boolean }
 export interface ConfigurationSmtp extends Omit<SaisieSmtp, 'motDePasse'> {
   motDePasseEnregistre: boolean; dateDerniereModification: string; dateDernierTest: string | null; resultatDernierTest: string | null;
 }
@@ -50,6 +52,23 @@ export class AdminApiService {
   }
   importer(lignes: LigneImport[], options: OptionsImport): Observable<ResultatImport> {
     return this.http.post<ResultatImport>(`${this.url}/enseignants/import`, { lignes, options });
+  }
+
+  // Modèles d'e-mails
+  modelesEmail(): Observable<ModeleEmail[]> {
+    return this.http.get<ModeleEmail[]>(`${this.url}/modeles-email`);
+  }
+  enregistrerModele(code: string, d: ContenuModele): Observable<ModeleEmail> {
+    return this.http.put<ModeleEmail>(`${this.url}/modeles-email/${code}`, d);
+  }
+  reinitialiserModele(code: string): Observable<ModeleEmail> {
+    return this.http.delete<ModeleEmail>(`${this.url}/modeles-email/${code}`);
+  }
+  apercuModele(code: string, d: ContenuModele): Observable<{ sujet: string; html: string; texte: string }> {
+    return this.http.post<{ sujet: string; html: string; texte: string }>(`${this.url}/modeles-email/${code}/apercu`, d);
+  }
+  testerModele(code: string, destinataire: string, modele: ContenuModele): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.url}/modeles-email/${code}/test`, { destinataire, modele });
   }
 
   // Serveur d'envoi des e-mails (SMTP)
