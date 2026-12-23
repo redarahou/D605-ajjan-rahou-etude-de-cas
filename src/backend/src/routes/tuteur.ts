@@ -168,8 +168,8 @@ tuteurRouter.put('/campagnes/:id/positionnement/criteres/:idCritere', asyncHandl
   if (permises && d.valeurs.some((v) => v.valeurRef == null || !permises.includes(v.valeurRef))) {
     throw new HttpError(400, `« ${critere.libelle} » : seules les valeurs de la campagne peuvent être choisies.`);
   }
-  if (d.valeurs.some((v) => v.type === 'I') && d.valeurs.some((v) => v.type !== 'I')) {
-    throw new HttpError(400, `« ${critere.libelle} » : avec « Uniquement », les autres valeurs du critère ne peuvent être que « Uniquement ».`);
+  if (d.valeurs.some((v) => v.type === 'I') && d.valeurs.length > 1) {
+    throw new HttpError(400, `« ${critere.libelle} » : une seule valeur « Uniquement » par critère, sans autre choix sur ce critère.`);
   }
   const rangs = d.valeurs.map((v) => v.rang).filter(Boolean);
   if (new Set(rangs).size !== rangs.length) throw new HttpError(400, 'Chaque rang ne peut être utilisé qu’une fois par critère.');
