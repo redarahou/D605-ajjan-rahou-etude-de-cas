@@ -145,7 +145,7 @@ campagnesRouter.patch('/campagnes/:id', asyncHandler(async (req, res) => {
     ['idNiveauFormation', 1, 'La soumission est ouverte : le niveau n’est plus modifiable.'],
     ['idPeriodeAcademique', 1, 'La soumission est ouverte : la période n’est plus modifiable.'],
     ['dateOuvertureSoumission', 1, 'La soumission est ouverte : sa date d’ouverture n’est plus modifiable.'],
-    ['dateClotureSoumission', 3, 'L’affectation est calculée : la soumission ne peut plus être prolongée.'],
+    ['dateClotureSoumission', 3, 'Le calcul de l’affectation est lancé : la phase de soumission ne peut plus être rouverte ni sa date de clôture modifiée.'],
     ['dateOuvertureValidationTuteurs', 4, 'La validation des tuteurs est ouverte : sa date d’ouverture n’est plus modifiable.'],
   ];
   for (const [k, statutMin, message] of verrous) {

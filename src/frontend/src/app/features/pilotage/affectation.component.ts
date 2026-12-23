@@ -234,7 +234,9 @@ export class AffectationComponent {
   lancer(c: CampagneResume): void {
     this.confirmation.confirm({
       header: c.statut === 2 ? 'Lancer le calcul' : 'Relancer le calcul',
-      message: 'Les positionnements validés seront figés et une nouvelle proposition remplacera la précédente (historique conservé). Pensez à enregistrer les poids.',
+      message: (c.statut === 2
+        ? 'Attention : une fois le calcul lancé, la phase de soumission ne pourra plus être rouverte, même en prolongeant sa date de clôture. '
+        : '') + 'Les positionnements validés seront figés et une nouvelle proposition remplacera la précédente (historique conservé). Pensez à enregistrer les poids.',
       acceptLabel: 'Lancer',
       rejectLabel: 'Annuler',
       accept: () => {

@@ -106,6 +106,9 @@ const ACTIONS: Record<number, { libelle: string; message: string; lien?: string 
           } @else if (c.statut === 2 || c.statut === 5) {
             <p class="help"><i class="pi pi-replay"></i> Pour rouvrir la phase, prolongez sa date de clôture (bouton « Modifier »){{ c.statut === 2 ? ' tant que l’affectation n’est pas calculée' : '' }}.</p>
           }
+          @if (c.statut >= 3 && c.statut <= 5) {
+            <p class="help"><i class="pi pi-lock"></i> Affectation calculée{{ c.statut >= 4 ? ' et validation des tuteurs ouverte' : '' }} : la phase de soumission ne peut plus être rouverte.</p>
+          }
           @if (action(); as a) {
             <div class="actions" style="justify-content:flex-start">
               @if (a.lien) {
@@ -168,7 +171,8 @@ const ACTIONS: Record<number, { libelle: string; message: string; lien?: string 
         </div>
         <div class="grid">
           <div class="field"><label>Ouverture de la soumission *</label><p-datepicker [(ngModel)]="f.dateOuvertureSoumission" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" [disabled]="!!edition && edition.statut >= 1" /></div>
-          <div class="field"><label>Clôture de la soumission * <span class="help">(prévisionnelle)</span></label><p-datepicker [(ngModel)]="f.dateClotureSoumission" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" [disabled]="!!edition && edition.statut >= 3" [minDate]="lendemain(f.dateOuvertureSoumission)" /></div>
+          <div class="field"><label>Clôture de la soumission * <span class="help">(prévisionnelle)</span></label><p-datepicker [(ngModel)]="f.dateClotureSoumission" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" [disabled]="!!edition && edition.statut >= 3" [minDate]="lendemain(f.dateOuvertureSoumission)" />
+            @if (edition && edition.statut >= 3) { <small class="help">Figée : l’affectation est calculée, la soumission ne peut plus être rouverte.</small> }</div>
         </div>
         <div class="grid">
           <div class="field"><label>Ouverture validation tuteurs</label><p-datepicker [(ngModel)]="f.dateOuvertureValidationTuteurs" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" [disabled]="!!edition && edition.statut >= 4" [minDate]="f.dateClotureSoumission" [showClear]="true" /></div>
