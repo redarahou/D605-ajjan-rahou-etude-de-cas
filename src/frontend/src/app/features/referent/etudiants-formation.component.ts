@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FichePersonneComponent } from '../../shared/fiche-personne.component';
 import { FormsModule } from '@angular/forms';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
@@ -18,7 +19,7 @@ import { EtudiantFormation, STATUTS_SUJET } from '../../core/models';
 @Component({
   selector: 'app-etudiants-formation',
   standalone: true,
-  imports: [FormsModule, TableModule, TagModule, ButtonModule, InputTextModule, IconFieldModule, InputIconModule],
+  imports: [FormsModule, TableModule, TagModule, ButtonModule, InputTextModule, IconFieldModule, InputIconModule, FichePersonneComponent],
   template: `
     <div class="page">
       <div class="page-head">
@@ -61,6 +62,7 @@ import { EtudiantFormation, STATUTS_SUJET } from '../../core/models';
             </td>
             <td><p-tag [value]="e.estActif ? 'Actif' : 'Désactivé'" [severity]="e.estActif ? 'success' : 'secondary'" /></td>
             <td style="text-align:right;white-space:nowrap">
+              <p-button icon="pi pi-pencil" size="small" [text]="true" ariaLabel="Modifier l'étudiant" title="Modifier les données" (onClick)="edite.set(e.id)" />
               @if (e.estActif) {
                 <p-button icon="pi pi-envelope" size="small" [text]="true" ariaLabel="Renvoyer le lien pour définir le mot de passe"
                           title="Renvoyer le lien pour définir le mot de passe" [loading]="envoi() === e.id" (onClick)="renvoyerLien(e)" />
@@ -73,6 +75,7 @@ import { EtudiantFormation, STATUTS_SUJET } from '../../core/models';
         <ng-template #emptymessage><tr><td colspan="7" class="help">Aucun étudiant.</td></tr></ng-template>
       </p-table>
     </div>
+    <app-fiche-personne type="etudiant" portee="referent" [id]="edite()" (fermer)="edite.set(null)" (enregistre)="charger()" />
   `,
 })
 export class EtudiantsFormationComponent implements OnInit {
@@ -112,6 +115,7 @@ export class EtudiantsFormationComponent implements OnInit {
   }
 
   readonly envoi = signal<string | null>(null);
+  readonly edite = signal<string | null>(null);
 
   renvoyerLien(e: EtudiantFormation): void {
     this.envoi.set(e.id);

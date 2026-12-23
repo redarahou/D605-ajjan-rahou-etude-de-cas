@@ -1,3 +1,4 @@
+import { ficheEnseignant, ficheEtudiant, modifierEnseignant, modifierEtudiant } from '../../lib/personnes';
 import { Router } from 'express';
 import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
@@ -666,6 +667,20 @@ campagnesRouter.get('/campagnes/:id/bilan', asyncHandler(async (req, res) => {
 }));
 
 // ---------------------------------------------------------------- Étudiants et enseignants
+/** Fiches modifiables : étudiants (toutes formations) et enseignants — responsable de stage */
+campagnesRouter.get('/etudiants/:id', asyncHandler(async (req, res) => {
+  res.json(await ficheEtudiant(z.string().uuid().parse(req.params.id)));
+}));
+campagnesRouter.put('/etudiants/:id', asyncHandler(async (req, res) => {
+  res.json(await modifierEtudiant(req.utilisateur!.id, z.string().uuid().parse(req.params.id), req.body, null));
+}));
+campagnesRouter.get('/enseignants/:id', asyncHandler(async (req, res) => {
+  res.json(await ficheEnseignant(z.string().uuid().parse(req.params.id)));
+}));
+campagnesRouter.put('/enseignants/:id', asyncHandler(async (req, res) => {
+  res.json(await modifierEnseignant(req.utilisateur!.id, z.string().uuid().parse(req.params.id), req.body));
+}));
+
 campagnesRouter.get('/personnes', asyncHandler(async (_req, res) => {
   const [enseignants, etudiants] = await Promise.all([
     prisma.$queryRaw`

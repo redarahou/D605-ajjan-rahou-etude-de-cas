@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { prisma, enTantQue } from '../lib/prisma';
 import { HttpError, asyncHandler } from '../lib/http';
 import { supabaseAdmin } from '../lib/supabase';
+import { ficheEtudiant, modifierEtudiant } from '../lib/personnes';
 import { creerCompte, definirRoles, envoyerLienMotDePasse, synchroniserActivation } from '../lib/comptes';
 
 /**
@@ -195,6 +196,22 @@ referentRouter.get('/etudiants', asyncHandler(async (req, res) => {
     sujet: l.sujet,
     statutSujet: l.statut_sujet,
   })));
+}));
+
+/** GET /api/referent/etudiants/:id/fiche : données modifiables d'un étudiant de ses formations */
+referentRouter.get('/etudiants/:id/fiche', asyncHandler(async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  const fiche = await ficheEtudiant(id);
+  if (!(await formationsDuReferent(req.utilisateur!.id)).includes(fiche.idFormation)) {
+    throw new HttpError(403, 'Cet étudiant n’appartient pas à vos formations.');
+  }
+  res.json(fiche);
+}));
+
+/** PUT /api/referent/etudiants/:id : modifie les données d'un étudiant de ses formations */
+referentRouter.put('/etudiants/:id', asyncHandler(async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  res.json(await modifierEtudiant(req.utilisateur!.id, id, req.body, await formationsDuReferent(req.utilisateur!.id)));
 }));
 
 /** POST /api/referent/etudiants/:id/lien-mot-de-passe : renvoie à l'étudiant le lien pour définir son mot de passe */

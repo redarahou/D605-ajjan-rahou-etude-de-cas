@@ -108,6 +108,18 @@ export class MetierApiService {
   bilan(id: number): Observable<{ campagne: Ligne; indicateurs: Ligne; charges: Ligne[] }> {
     return this.http.get<{ campagne: Ligne; indicateurs: Ligne; charges: Ligne[] }>(`${this.api}/pilotage/campagnes/${id}/bilan`);
   }
+  ficheEtudiant(portee: 'pilotage' | 'referent', id: string): Observable<Ligne> {
+    return this.http.get<Ligne>(portee === 'referent' ? `${this.api}/referent/etudiants/${id}/fiche` : `${this.api}/pilotage/etudiants/${id}`);
+  }
+  modifierEtudiant(portee: 'pilotage' | 'referent', id: string, d: Ligne): Observable<Ligne> {
+    return this.http.put<Ligne>(`${this.api}/${portee}/etudiants/${id}`, d);
+  }
+  ficheEnseignant(id: string): Observable<Ligne> {
+    return this.http.get<Ligne>(`${this.api}/pilotage/enseignants/${id}`);
+  }
+  modifierEnseignant(id: string, d: Ligne): Observable<Ligne> {
+    return this.http.put<Ligne>(`${this.api}/pilotage/enseignants/${id}`, d);
+  }
   personnes(): Observable<{ enseignants: Ligne[]; etudiants: Ligne[] }> {
     return this.http.get<{ enseignants: Ligne[]; etudiants: Ligne[] }>(`${this.api}/pilotage/personnes`);
   }
