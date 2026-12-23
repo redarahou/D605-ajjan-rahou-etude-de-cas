@@ -137,11 +137,15 @@ interface Form {
             </div>
 
             <h2>Lieu du stage</h2>
-            <div class="field"><label>Adresse *</label><input pInputText [(ngModel)]="f.lieuAdresse" /></div>
+            <label class="toolbar"><p-checkbox [(ngModel)]="memeLieu" [binary]="true" (onChange)="basculerMemeLieu()" /> Même lieu que l'adresse de l'entreprise</label>
+            @if (memeLieu && !f.adresseEntreprise.trim()) {
+              <small class="help">Renseignez d'abord l'adresse, le code postal et la ville de l'entreprise ci-dessus.</small>
+            }
+            <div class="field"><label>Adresse *</label><input pInputText [ngModel]="memeLieu ? f.adresseEntreprise : f.lieuAdresse" (ngModelChange)="f.lieuAdresse = $event" [disabled]="memeLieu" /></div>
             <div class="grid3">
-              <div class="field"><label>Code postal *</label><input pInputText [(ngModel)]="f.lieuCodePostal" /></div>
-              <div class="field"><label>Ville *</label><input pInputText [(ngModel)]="f.lieuVille" /></div>
-              <div class="field"><label>Pays (code) *</label><input pInputText [(ngModel)]="f.lieuCodePays" maxlength="2" /></div>
+              <div class="field"><label>Code postal *</label><input pInputText [ngModel]="memeLieu ? f.codePostalEntreprise : f.lieuCodePostal" (ngModelChange)="f.lieuCodePostal = $event" [disabled]="memeLieu" /></div>
+              <div class="field"><label>Ville *</label><input pInputText [ngModel]="memeLieu ? f.villeEntreprise : f.lieuVille" (ngModelChange)="f.lieuVille = $event" [disabled]="memeLieu" /></div>
+              <div class="field"><label>Pays (code) *</label><input pInputText [ngModel]="memeLieu ? f.codePaysEntreprise : f.lieuCodePays" (ngModelChange)="f.lieuCodePays = $event" maxlength="2" [disabled]="memeLieu" /></div>
             </div>
 
             <h2>Référent en entreprise</h2>
@@ -187,6 +191,7 @@ export class MonSujetComponent implements OnInit {
 
   idCampagne: number | null = null;
   edition = false;
+  memeLieu = false;
   code = '';
   f: Form = this.vide();
 
@@ -209,6 +214,7 @@ export class MonSujetComponent implements OnInit {
         this.campagne.set(r.campagne);
         this.sujet.set(r.sujet);
         this.edition = false;
+        this.memeLieu = false;
         this.f = this.vide();
         this.chargement.set(false);
       },
@@ -239,9 +245,25 @@ export class MonSujetComponent implements OnInit {
       nombreStagiaires: s.nombreStagiaires === 2 ? 2 : 1,
     };
     this.domaineChoisi.set(s.idDomaine);
+    const f = this.f;
+    this.memeLieu = !!f.adresseEntreprise && f.adresseEntreprise === f.lieuAdresse && f.codePostalEntreprise === f.lieuCodePostal
+      && f.villeEntreprise === f.lieuVille;
+  }
+
+  basculerMemeLieu(): void {
+    if (this.memeLieu) this.copierLieu();
+  }
+
+  private copierLieu(): void {
+    const f = this.f;
+    f.lieuAdresse = f.adresseEntreprise;
+    f.lieuCodePostal = f.codePostalEntreprise;
+    f.lieuVille = f.villeEntreprise;
+    f.lieuCodePays = f.codePaysEntreprise || 'FR';
   }
 
   enregistrer(): void {
+    if (this.memeLieu) this.copierLieu();
     const f = this.f;
     const manquants = [
       !f.titre.trim() && 'titre', f.description.trim().length < 10 && 'description (10 caractères min.)', !f.idTypeStage && 'type de stage',
