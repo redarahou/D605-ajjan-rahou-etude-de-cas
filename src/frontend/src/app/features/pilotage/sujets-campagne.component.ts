@@ -1,10 +1,14 @@
-import { Component, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ButtonModule } from 'primeng/button';
 import { DrawerModule } from 'primeng/drawer';
+import { SelectModule } from 'primeng/select';
+import { DatePickerModule } from 'primeng/datepicker';
+import { TextareaModule } from 'primeng/textarea';
+import { MessageModule } from 'primeng/message';
 import { InputTextModule } from 'primeng/inputtext';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
@@ -20,7 +24,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
 @Component({
   selector: 'app-sujets-campagne',
   standalone: true,
-  imports: [DatePipe, FormsModule, TableModule, TagModule, ButtonModule, DrawerModule, InputTextModule, IconFieldModule, InputIconModule, CampagneSelecteurComponent],
+  imports: [DatePipe, FormsModule, TableModule, TagModule, ButtonModule, DrawerModule, InputTextModule, IconFieldModule, InputIconModule, SelectModule, DatePickerModule, TextareaModule, MessageModule, CampagneSelecteurComponent],
   template: `
     <div class="page">
       <div class="page-head">
@@ -65,21 +69,85 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
       </p-table>
     </div>
 
-    <p-drawer [(visible)]="panneau" position="right" [style]="{ width: '34rem' }" [header]="detail()?.['titre'] ?? 'Sujet'">
+    <p-drawer [(visible)]="panneau" position="right" [style]="{ width: '38rem' }" [header]="edition ? 'Modifier le sujet' : (detail()?.['titre'] ?? 'Sujet')">
       @if (detail(); as d) {
-        <div style="display:flex;flex-direction:column;gap:.6rem">
-          <p class="small">N° {{ d['codeSujet'] }} · {{ statutsSujet[d['statut']] }}</p>
-          <p style="white-space:pre-wrap;margin:0">{{ d['description'] }}</p>
-          <h2 style="font-size:.95rem;margin:.5rem 0 0">Entreprise</h2>
-          <p class="help">{{ d['nomEntreprise'] }} · {{ d['emailEntreprise'] }} · {{ d['telephoneEntreprise'] }}</p>
-          @if (d['adresseEntreprise']) { <p class="help">{{ d['adresseEntreprise'] }} {{ d['codePostalEntreprise'] }} {{ d['villeEntreprise'] }}</p> }
-          @if (d['nomReferentEntreprise']) { <p class="help">Référent : {{ d['nomReferentEntreprise'] }} {{ d['emailReferentEntreprise'] ?? '' }}</p> }
-          <h2 style="font-size:.95rem;margin:.5rem 0 0">Lieu et dates</h2>
-          <p class="help">{{ d['lieuAdresse'] }}, {{ d['lieuCodePostal'] }} {{ d['lieuVille'] }} ({{ d['lieuCodePays'] }})</p>
-          <p class="help">Du {{ d['dateDebutStage'] | date: 'dd/MM/yyyy' }} au {{ d['dateFinStage'] | date: 'dd/MM/yyyy' }} · {{ d['nombreStagiaires'] === 2 ? 'Binôme' : 'Stagiaire seul' }}</p>
-        </div>
+        @if (!edition) {
+          <div style="display:flex;flex-direction:column;gap:.6rem">
+            <div class="toolbar" style="justify-content:space-between">
+              <p class="small" style="margin:0">N° {{ d['codeSujet'] }} · {{ statutsSujet[d['statut']] }}</p>
+              @if (modifiable()) { <p-button label="Modifier" icon="pi pi-pencil" size="small" [outlined]="true" (onClick)="ouvrirEdition(d)" /> }
+            </div>
+            <p style="white-space:pre-wrap;margin:0">{{ d['description'] }}</p>
+            <h2 style="font-size:.95rem;margin:.5rem 0 0">Entreprise</h2>
+            <p class="help">{{ d['nomEntreprise'] }} · {{ d['emailEntreprise'] }} · {{ d['telephoneEntreprise'] }}</p>
+            @if (d['adresseEntreprise']) { <p class="help">{{ d['adresseEntreprise'] }} {{ d['codePostalEntreprise'] }} {{ d['villeEntreprise'] }}</p> }
+            @if (d['nomReferentEntreprise']) { <p class="help">Référent : {{ d['nomReferentEntreprise'] }} {{ d['emailReferentEntreprise'] ?? '' }}</p> }
+            <h2 style="font-size:.95rem;margin:.5rem 0 0">Lieu et dates</h2>
+            <p class="help">{{ d['lieuAdresse'] }}, {{ d['lieuCodePostal'] }} {{ d['lieuVille'] }} ({{ d['lieuCodePays'] }})</p>
+            <p class="help">Du {{ d['dateDebutStage'] | date: 'dd/MM/yyyy' }} au {{ d['dateFinStage'] | date: 'dd/MM/yyyy' }} · {{ d['nombreStagiaires'] === 2 ? 'Binôme' : 'Stagiaire seul' }}</p>
+            @if (!modifiable()) { <p class="help">Modification possible de l'ouverture de la soumission jusqu'au calcul de l'affectation.</p> }
+          </div>
+        } @else {
+          <div class="form-sujet">
+            @if (campagne()?.statut === 3) { <p-message severity="warn" text="L'affectation est déjà calculée : relancez le calcul après la modification." /> }
+            <div class="field"><label>Titre *</label><input pInputText [(ngModel)]="f['titre']" /></div>
+            <div class="field"><label>Description *</label><textarea pTextarea rows="5" [(ngModel)]="f['description']"></textarea></div>
+            <div class="g2">
+              <div class="field"><label>Type de stage *</label>
+                <p-select [options]="types()" optionLabel="libelle" optionValue="id" [(ngModel)]="f['idTypeStage']" appendTo="body" styleClass="w-full" /></div>
+              <div class="field"><label>Secteur *</label>
+                <p-select [options]="secteurs()" optionLabel="libelle" optionValue="id" [(ngModel)]="f['idSecteurActivite']" [filter]="true" appendTo="body" styleClass="w-full" /></div>
+            </div>
+            <div class="g2">
+              <div class="field"><label>Domaine *</label>
+                <p-select [options]="domainesRacine()" optionLabel="libelle" optionValue="id" [(ngModel)]="f['idDomaine']" (onChange)="f['idSousDomaine'] = null" [filter]="true" appendTo="body" styleClass="w-full" /></div>
+              <div class="field"><label>Sous-domaine</label>
+                <p-select [options]="sousDomaines(f['idDomaine'])" optionLabel="libelle" optionValue="id" [(ngModel)]="f['idSousDomaine']" [showClear]="true" appendTo="body" styleClass="w-full" /></div>
+            </div>
+            <div class="g2">
+              <div class="field"><label>Début *</label><p-datepicker [(ngModel)]="f['dateDebutStage']" dateFormat="dd/mm/yy" appendTo="body" /></div>
+              <div class="field"><label>Fin *</label><p-datepicker [(ngModel)]="f['dateFinStage']" dateFormat="dd/mm/yy" appendTo="body" [minDate]="f['dateDebutStage']" /></div>
+            </div>
+            <h3>Entreprise</h3>
+            <div class="field"><label>Raison sociale *</label><input pInputText [(ngModel)]="f['nomEntreprise']" /></div>
+            <div class="g2">
+              <div class="field"><label>E-mail *</label><input pInputText [(ngModel)]="f['emailEntreprise']" /></div>
+              <div class="field"><label>Téléphone *</label><input pInputText [(ngModel)]="f['telephoneEntreprise']" /></div>
+            </div>
+            <div class="field"><label>Adresse</label><input pInputText [(ngModel)]="f['adresseEntreprise']" /></div>
+            <div class="g3">
+              <div class="field"><label>Code postal</label><input pInputText [(ngModel)]="f['codePostalEntreprise']" /></div>
+              <div class="field"><label>Ville</label><input pInputText [(ngModel)]="f['villeEntreprise']" /></div>
+              <div class="field"><label>Pays</label><input pInputText [(ngModel)]="f['codePaysEntreprise']" maxlength="2" /></div>
+            </div>
+            <h3>Lieu du stage</h3>
+            <div class="field"><label>Adresse *</label><input pInputText [(ngModel)]="f['lieuAdresse']" /></div>
+            <div class="g3">
+              <div class="field"><label>Code postal *</label><input pInputText [(ngModel)]="f['lieuCodePostal']" /></div>
+              <div class="field"><label>Ville *</label><input pInputText [(ngModel)]="f['lieuVille']" /></div>
+              <div class="field"><label>Pays *</label><input pInputText [(ngModel)]="f['lieuCodePays']" maxlength="2" /></div>
+            </div>
+            <h3>Référent en entreprise</h3>
+            <div class="g3">
+              <div class="field"><label>Nom</label><input pInputText [(ngModel)]="f['nomReferentEntreprise']" /></div>
+              <div class="field"><label>E-mail</label><input pInputText [(ngModel)]="f['emailReferentEntreprise']" /></div>
+              <div class="field"><label>Téléphone</label><input pInputText [(ngModel)]="f['telephoneReferentEntreprise']" /></div>
+            </div>
+            <p class="help">Le statut du sujet, les confirmations et le nombre de stagiaires sont conservés ; les stagiaires sont notifiés.</p>
+            <div class="actions">
+              <p-button label="Annuler" severity="secondary" [outlined]="true" (onClick)="edition = false" />
+              <p-button label="Enregistrer" icon="pi pi-check" [loading]="enCours()" (onClick)="enregistrer(d)" />
+            </div>
+          </div>
+        }
       }
     </p-drawer>
+  `,
+  styles: `
+    .form-sujet { display: flex; flex-direction: column; gap: .7rem; }
+    .form-sujet h3 { font-size: .95rem; margin: .4rem 0 0; }
+    .g2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .7rem; }
+    .g3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .7rem; }
   `,
 })
 export class SujetsCampagneComponent {
@@ -96,6 +164,65 @@ export class SujetsCampagneComponent {
   readonly statutsSujet = STATUTS_SUJET;
   readonly sevSujet = severiteSujet;
   panneau = false;
+  edition = false;
+  f: Ligne = {};
+  readonly types = signal<Ligne[]>([]);
+  readonly secteurs = signal<Ligne[]>([]);
+  readonly domaines = signal<Ligne[]>([]);
+  readonly domainesRacine = computed(() => this.domaines().filter((x) => !x['idParent']));
+  readonly modifiable = computed(() => [1, 2, 3].includes(this.campagne()?.statut ?? -1));
+
+  sousDomaines(idDomaine: number | null): Ligne[] {
+    return this.domaines().filter((x) => x['idParent'] && x['idParent'] === idDomaine);
+  }
+
+  ouvrirEdition(d: Ligne): void {
+    if (!this.types().length) {
+      this.api.referentiel('types-stage').subscribe({ next: (l) => this.types.set(l) });
+      this.api.referentiel('secteurs').subscribe({ next: (l) => this.secteurs.set(l) });
+      this.api.referentiel('domaines').subscribe({ next: (l) => this.domaines.set(l) });
+    }
+    const v = (x: unknown) => (x ?? '') as string;
+    this.f = {
+      ...d,
+      adresseEntreprise: v(d['adresseEntreprise']), codePostalEntreprise: v(d['codePostalEntreprise']), villeEntreprise: v(d['villeEntreprise']),
+      codePaysEntreprise: v(d['codePaysEntreprise']), nomReferentEntreprise: v(d['nomReferentEntreprise']),
+      emailReferentEntreprise: v(d['emailReferentEntreprise']), telephoneReferentEntreprise: v(d['telephoneReferentEntreprise']),
+      dateDebutStage: new Date(d['dateDebutStage']), dateFinStage: new Date(d['dateFinStage']),
+    };
+    this.edition = true;
+  }
+
+  enregistrer(d: Ligne): void {
+    const c = this.campagne();
+    if (!c) return;
+    const f = this.f;
+    const vide = (x: unknown) => String(x ?? '').trim() || null;
+    const corps = {
+      titre: String(f['titre'] ?? '').trim(), description: String(f['description'] ?? '').trim(),
+      idTypeStage: f['idTypeStage'], idDomaine: f['idDomaine'], idSousDomaine: f['idSousDomaine'] ?? null,
+      nomEntreprise: String(f['nomEntreprise'] ?? '').trim(), idSecteurActivite: f['idSecteurActivite'], autreSecteur: null,
+      emailEntreprise: String(f['emailEntreprise'] ?? '').trim(), telephoneEntreprise: String(f['telephoneEntreprise'] ?? '').trim(),
+      adresseEntreprise: vide(f['adresseEntreprise']), codePostalEntreprise: vide(f['codePostalEntreprise']), villeEntreprise: vide(f['villeEntreprise']),
+      codePaysEntreprise: String(f['codePaysEntreprise'] ?? '').trim().length === 2 ? String(f['codePaysEntreprise']).trim() : null,
+      lieuAdresse: String(f['lieuAdresse'] ?? '').trim(), lieuCodePostal: String(f['lieuCodePostal'] ?? '').trim(),
+      lieuDepartement: vide(f['lieuDepartement']), lieuVille: String(f['lieuVille'] ?? '').trim(), lieuCodePays: String(f['lieuCodePays'] ?? '').trim(),
+      nomReferentEntreprise: vide(f['nomReferentEntreprise']), emailReferentEntreprise: vide(f['emailReferentEntreprise']),
+      telephoneReferentEntreprise: vide(f['telephoneReferentEntreprise']),
+      dateDebutStage: f['dateDebutStage'], dateFinStage: f['dateFinStage'],
+    };
+    this.enCours.set(true);
+    this.api.modifierSujetCampagne(c.idCampagne, d['idSujet'], corps).subscribe({
+      next: (r) => {
+        this.enCours.set(false);
+        this.edition = false;
+        this.detail.set(r.sujet);
+        this.toast.add({ severity: c.statut === 3 ? 'warn' : 'success', summary: r.message, life: 6000 });
+        this.choisir(c);
+      },
+      error: (e) => { this.enCours.set(false); this.erreur(e); },
+    });
+  }
 
   choisir(c: CampagneResume | null): void {
     this.campagne.set(c);
@@ -112,7 +239,7 @@ export class SujetsCampagneComponent {
     const c = this.campagne();
     if (!c) return;
     this.api.sujetCampagne(c.idCampagne, s['idSujet']).subscribe({
-      next: (d) => { this.detail.set(d); this.panneau = true; },
+      next: (d) => { this.detail.set(d); this.edition = false; this.panneau = true; },
       error: (e) => this.erreur(e),
     });
   }

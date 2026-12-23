@@ -66,6 +66,9 @@ export class MetierApiService {
   sujetCampagne(id: number, idSujet: number): Observable<Ligne> {
     return this.http.get<Ligne>(`${this.api}/pilotage/campagnes/${id}/sujets/${idSujet}`);
   }
+  modifierSujetCampagne(id: number, idSujet: number, d: Ligne): Observable<{ sujet: Ligne; message: string }> {
+    return this.http.put<{ sujet: Ligne; message: string }>(`${this.api}/pilotage/campagnes/${id}/sujets/${idSujet}`, d);
+  }
   tuteursCampagne(id: number): Observable<Ligne[]> {
     return this.http.get<Ligne[]>(`${this.api}/pilotage/campagnes/${id}/tuteurs`);
   }

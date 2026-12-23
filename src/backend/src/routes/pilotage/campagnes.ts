@@ -5,6 +5,7 @@ import type { Prisma } from '@prisma/client';
 import { prisma, enTantQue } from '../../lib/prisma';
 import { HttpError, asyncHandler, jsonSafe } from '../../lib/http';
 import { notifier } from '../../lib/notifications';
+import { donneesSujet, resoudreSecteur, sujetSchema } from '../../lib/sujets';
 import { STATUTS_CAMPAGNE, campagneDuResponsable, exigerStatut, synchroniserRegles } from '../../lib/campagnes';
 import { Contexte, calculer, chargerContexte, evaluer } from '../../lib/affectation';
 
@@ -229,6 +230,36 @@ campagnesRouter.get('/campagnes/:id/sujets/:idSujet', asyncHandler(async (req, r
   const s = await prisma.sujetStage.findFirst({ where: { idSujet: idParam.parse(req.params.idSujet), idCampagne: c.idCampagne } });
   if (!s) throw new HttpError(404, 'Sujet introuvable.');
   res.json(s);
+}));
+
+/**
+ * PUT /api/pilotage/campagnes/:id/sujets/:idSujet : le responsable de stage corrige un sujet déposé.
+ * Possible jusqu'au calcul de l'affectation inclus (statuts 1 à 3) ; le statut du sujet et les confirmations
+ * des stagiaires sont conservés, ainsi que le nombre de stagiaires. Les stagiaires sont notifiés.
+ */
+campagnesRouter.put('/campagnes/:id/sujets/:idSujet', asyncHandler(async (req, res) => {
+  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req));
+  if (c.statut < 1 || c.statut > 3) {
+    throw new HttpError(409, 'Un sujet n’est modifiable par le responsable que de l’ouverture de la soumission jusqu’au calcul de l’affectation (avant la validation des tuteurs).');
+  }
+  const s = await prisma.sujetStage.findFirst({ where: { idSujet: idParam.parse(req.params.idSujet), idCampagne: c.idCampagne } });
+  if (!s) throw new HttpError(404, 'Sujet introuvable.');
+  const d = sujetSchema.parse({ ...req.body, nombreStagiaires: s.nombreStagiaires });
+  const maj = await enTantQue(moi(req), async (tx) => {
+    const idSecteur = await resoudreSecteur(tx, d, moi(req));
+    const { nombreStagiaires: _n, ...donnees } = donneesSujet(d, idSecteur) as ReturnType<typeof donneesSujet> & { nombreStagiaires?: number };
+    const r = await tx.sujetStage.update({ where: { idSujet: s.idSujet }, data: { ...donnees, idUtilisateurModification: moi(req) } });
+    const stagiaires = await tx.sujetEtudiant.findMany({ where: { idSujet: s.idSujet } });
+    await notifier(tx, stagiaires.map((x) => x.idEtudiant), 'SUJET_MODIFIE_RESPONSABLE', 'Sujet modifié par le responsable de stage',
+      `Le responsable de stage a modifié votre sujet « ${r.titre} ».`, c.idCampagne);
+    return r;
+  });
+  res.json({
+    sujet: maj,
+    message: c.statut === 3
+      ? 'Sujet modifié. L’affectation a déjà été calculée : relancez le calcul pour en tenir compte.'
+      : 'Sujet modifié.',
+  });
 }));
 
 // ---------------------------------------------------------------- Tuteurs positionnés
