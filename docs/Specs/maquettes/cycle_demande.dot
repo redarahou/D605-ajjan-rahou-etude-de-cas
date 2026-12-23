@@ -1,0 +1,23 @@
+digraph G {
+  graph [rankdir=TB, bgcolor="#fafaf9", pad="0.3", nodesep="0.9", ranksep="0.9", fontname="Inter"];
+  node [fontname="Inter", fontsize=15, shape=box, style="rounded,filled", penwidth=1.2, margin="0.25,0.12"];
+  edge [fontname="Inter", fontsize=12, color="#777777", fontcolor="#444444", penwidth=1.4];
+  i1 [shape=circle, label="", width=0.25, style=filled, fillcolor="#111111", color="#111111"];
+  i2 [shape=circle, label="", width=0.25, style=filled, fillcolor="#111111", color="#111111"];
+  i3 [shape=circle, label="", width=0.25, style=filled, fillcolor="#111111", color="#111111"];
+  att [label="En attente (0)", fillcolor="#eeedfe", color="#6b66d9", fontcolor="#2f2a8c"];
+  val [label="Validée (1)\ncompte créé (type 1) · nouveau niveau courant (type 2)", fillcolor="#e1f5ee", color="#3aa17e", fontcolor="#0b5a43"];
+  ref [label="Refusée (2)", fillcolor="#f1efe8", color="#888888", fontcolor="#333333"];
+  ann [label="Annulée (3)", fillcolor="#f1f5f9", color="#94a3b8", fontcolor="#334155"];
+  f1 [shape=doublecircle, label="", width=0.2, style=filled, fillcolor="#111111", color="#111111"];
+  f2 [shape=doublecircle, label="", width=0.2, style=filled, fillcolor="#111111", color="#111111"];
+  f3 [shape=doublecircle, label="", width=0.2, style=filled, fillcolor="#111111", color="#111111"];
+  i1 -> att [label="  type 1 – inscription\l  (formulaire public)\l"];
+  i2 -> att [label="  type 2 – changement de niveau\l  (demande de l'étudiant, ou proposition\l  d'un référent d'une autre formation)\l"];
+  i3 -> val [label="  changement groupé par\l  le référent de la formation cible\l  (appliqué directement, tracé)\l", style=dashed];
+  att -> val [label="  accepter, seule ou en lot\l  [référent actif de la formation cible ;\l  type 2 : aucun sujet dans une\l  campagne en cours]\l"];
+  att -> ref [label="  refuser\l  [motif renseigné]\l"];
+  att -> ann [label="  annuler\l  [l'étudiant, type 2]\l"];
+  val -> f1; ref -> f2; ann -> f3;
+  {rank=same; i1; i2; i3}
+}

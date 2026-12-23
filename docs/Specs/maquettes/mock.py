@@ -258,6 +258,51 @@ SHOTS['affectation']=(page(f"""<style>.aff td{{vertical-align:middle}}</style><d
 <div class="card" style="overflow:hidden"><table><tr><th>Critère</th><th>Poids</th></tr>{rows}</table></div><p class="help" style="margin-bottom:0">Total : <b>95</b> · règles fixes : capacité (jamais dépassée sans dérogation), disponibilité.</p></div>{leg}</div>
 <div class="card" style="width:270px;padding:16px 18px"><h2 style="font-size:16px;margin-bottom:12px">Dernier calcul</h2>{kpi('Sujets affectés','42 / 42')}{kpi('1ers choix','64 %')}{kpi('Choix 1 à 3','88 %')}{kpi('Dépassements','0')}<p class="help" style="margin:0">Exécuté le 05/11/2026 à 09:12 · 3 tuteurs en brouillon ignorés.</p></div></div>
 <div class="card" style="overflow:hidden;margin-top:16px"><table><tr><th>Sujet</th><th>Tuteur proposé</th><th>Rang satisfait</th><th>Score</th><th>Origine</th><th>Statut</th></tr>{arows}</table></div></div>""",1088),'.page')
+# ---------- passage de niveau
+CSS+=""".modal{width:560px;background:#fff;border-radius:14px;box-shadow:0 20px 50px rgba(15,23,42,.18);padding:20px 22px;border:1px solid #e2e8f0}
+.ck{width:18px;height:18px;border-radius:4px;border:1.5px solid #94a3b8;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}.ck.on{background:#4f46e5;border-color:#4f46e5}
+"""
+def ck(on): return f'<span class="ck{" on" if on else ""}">{ic("check",12,"#fff") if on else ""}</span>'
+SHOTS['niveau_etudiant']=(page(f"""<div class="page" style="width:1000px"><h1>Ma campagne de stage</h1><p class="lead">Calendrier de la campagne de votre niveau de formation et état de votre sujet.</p>
+<div class="card" style="padding:16px 18px;margin-bottom:14px"><div class="head" style="align-items:center"><div><h2>Mon niveau d'études</h2><p class="help" style="margin:4px 0 0">E-MIAGE – <b>E-MIAGE M1</b> · vous voyez les campagnes de stage de ce niveau.</p></div></div>
+<div class="msg i" style="margin-top:12px">{ic("info",17)}<span>Demande en attente : passage en <b>E-MIAGE – E-MIAGE M2</b> (envoyée le 02/09/2027). Votre niveau reste inchangé jusqu'à la décision du référent de la formation.</span></div>
+<span class="btn t" style="margin-top:6px;color:#475569">Annuler ma demande</span></div>
+<div style="display:flex;justify-content:center;padding:6px 0 4px"><div class="modal"><div class="dh" style="margin-bottom:10px"><b style="font-size:17px">Demander un changement de niveau</b><span style="color:#64748b">{ic("x",18)}</span></div>
+<p class="help" style="margin-top:0">Par exemple à la rentrée, pour passer de M1 à M2. Le référent de la formation choisie vérifie vos résultats puis valide ou refuse la demande.</p>
+<div class="field"><label>Formation</label><div class="inp">E-MIAGE {ic("chev",16)}</div></div>
+<div class="field"><label>Niveau demandé</label><div class="inp">E-MIAGE M2 {ic("chev",16)}</div></div>
+<div class="field"><label>Commentaire (facultatif)</label><div class="inp" style="min-height:52px;align-items:flex-start">M1 validé en juin 2027</div></div>
+<div style="display:flex;justify-content:flex-end;gap:10px"><span class="btn t" style="color:#475569">Annuler</span><span class="btn">{ic("send",15,"#fff")}Envoyer la demande</span></div></div></div></div>""",1000),'.page')
+
+dem=[(True,'Inès Bernard','ines.bernard@etud.example.org · 26100021','Changement de niveau','E-MIAGE – E-MIAGE M1 →','E-MIAGE – E-MIAGE M2','02/09/2027 10:14',True),
+(True,'Hugo Petit','hugo.petit@etud.example.org · 26100022','Changement de niveau','E-MIAGE – E-MIAGE M1 →','E-MIAGE – E-MIAGE M2','02/09/2027 11:02',False),
+(False,'Lina Morel','lina.morel@etud.example.org · 26100023','Changement de niveau','Master MIAGE – MIAGE M1 →','E-MIAGE – E-MIAGE M2','03/09/2027 09:40',False),
+(False,'Nathan Roux','nathan.roux@example.org · 26100030','Inscription','','E-MIAGE – E-MIAGE M1','03/09/2027 16:25',False)]
+drows=''.join(f'<tr style="{"background:#eef2ff" if act else ""}"><td>{ck(c)}</td><td><b>{n}</b><small>{m}</small></td><td><span class="tag {"b" if t.startswith("Ch") else "s"}">{t}</span></td><td>{f"<small style=margin:0>{o}</small>" if o else ""}{v}</td><td>{dt}</td></tr>' for c,n,m,t,o,v,dt,act in dem)
+SHOTS['demandes_niveau']=(page(f"""<style>.dn td{{vertical-align:middle}}</style><div class="page dn"><h1>Demandes d'inscription</h1><p class="lead">Demandes d'inscription et de changement de niveau des étudiants pour les formations dont vous êtes référent (E-MIAGE).</p>
+<div style="display:flex;gap:16px;align-items:flex-start"><div style="flex:1"><div style="display:flex;gap:12px;align-items:center;margin-bottom:10px"><span class="btn" style="padding:7px 12px;font-size:13px">{ic("check",15,"#fff")}Accepter la sélection (2)</span><span class="help">Cochez les demandes à valider en une fois ; chaque demande est contrôlée individuellement.</span></div>
+<div class="card" style="overflow:hidden"><table><tr><th style="width:38px">{ck(False)}</th><th>Étudiant</th><th>Demande</th><th>Niveau demandé</th><th>Reçue le</th></tr>{drows}</table></div></div>
+<div class="card" style="width:330px;padding:16px 18px"><h2 style="font-size:17px">Inès Bernard</h2><p class="help">ines.bernard@etud.example.org · 26100021</p>
+<div style="margin:6px 0"><span class="tag b">E-MIAGE</span> <span class="tag s">E-MIAGE M2</span></div>
+<p class="help" style="color:#334155">Niveau actuel : <b>E-MIAGE – E-MIAGE M1</b> → demandé : <b>E-MIAGE – E-MIAGE M2</b></p>
+<p class="help">Commentaire de l'étudiant : « M1 validé en juin 2027 »</p>
+<div class="msg i" style="font-size:12.5px">{ic("info",16)}<span>Vérifiez les résultats de l'étudiant avant d'accepter. À l'acceptation, son niveau courant change : il voit les campagnes de ce niveau ; ses sujets passés restent inchangés.</span></div>
+<div class="field" style="margin-top:12px"><label>Motif du refus</label><div class="inp" style="min-height:56px"><span class="ph">Ex. : numéro étudiant introuvable</span></div></div>
+<div style="display:flex;justify-content:flex-end;gap:8px"><span class="btn o" style="color:#dc2626;border-color:#fca5a5">Refuser</span><span class="btn">{ic("check",15,"#fff")}Accepter</span></div></div></div></div>""",1088),'.page')
+
+etu=[(True,'Inès Bernard','26100021','E-MIAGE','E-MIAGE M1','E-MIAGE M1','Aucun sujet'),(True,'Hugo Petit','26100022','E-MIAGE','E-MIAGE M1','E-MIAGE M1','Aucun sujet'),
+(False,'Sarah Lopez','26100024','E-MIAGE','E-MIAGE M1','E-MIAGE M1','Aucun sujet'),(True,'Malik Benali','26100025','E-MIAGE','E-MIAGE M1','—','Aucun sujet')]
+erows=''.join(f'<tr><td>{ck(c)}</td><td><b>{n}</b></td><td>{num}</td><td>{f}</td><td>{nv}</td><td>{dn}</td><td><small style="margin:0">{sj}</small></td><td><span class="tag g">Actif</span></td></tr>' for c,n,num,f,nv,dn,sj in etu)
+SHOTS['changement_groupe']=(page(f"""<style>.cg td{{vertical-align:middle}}</style><div class="page cg"><h1>Étudiants de ma formation</h1><p class="lead">Les comptes sont conservés d'une année sur l'autre : un étudiant ne refait pas de demande d'inscription.</p>
+<div style="display:flex;gap:12px;align-items:center;margin-bottom:10px"><div class="inp" style="width:280px"><span class="ph">Nom, e-mail ou numéro</span></div><span class="btn" style="padding:7px 12px;font-size:13px">Changer le niveau (3)</span><span class="help">Cochez les étudiants concernés après vérification de leurs résultats.</span></div>
+<div class="card" style="overflow:hidden"><table><tr><th style="width:38px">{ck(False)}</th><th>Étudiant</th><th>N° étudiant</th><th>Formation</th><th>Niveau actuel</th><th>Dernier niveau connu</th><th>Sujet en cours</th><th>Compte</th></tr>{erows}</table></div>
+<div style="display:flex;justify-content:center;margin-top:16px"><div class="modal" style="width:600px"><div class="dh" style="margin-bottom:10px"><b style="font-size:17px">Changement de niveau groupé</b><span style="color:#64748b">{ic("x",18)}</span></div>
+<p class="help" style="margin-top:0">3 étudiant(s) sélectionné(s). Choisissez le niveau cible ; changez la formation pour les étudiants qui basculent dans une autre formation.</p>
+<div class="row"><div class="field"><label>Formation cible</label><div class="inp">Master MIAGE {ic("chev",16)}</div></div><div class="field"><label>Niveau cible</label><div class="inp">MIAGE M2 {ic("chev",16)}</div></div></div>
+<div class="field"><label>Commentaire (facultatif)</label><div class="inp" style="min-height:48px;align-items:flex-start">Jury de juin 2027 : poursuite en Master MIAGE</div></div>
+<div class="msg w">{ic("info",17)}<span>Vous n'êtes pas référent de cette formation : une demande sera transmise à son référent, qui la validera. Le niveau des étudiants ne change qu'à sa validation.</span></div>
+<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px"><span class="btn t" style="color:#475569">Annuler</span><span class="btn">{ic("check",15,"#fff")}Appliquer</span></div></div></div></div>""",1088),'.page')
+
 import os
 if os.environ.get('ONLY'):
     keep=os.environ['ONLY'].split(','); SHOTS={k:v for k,v in SHOTS.items() if k in keep}
