@@ -1,0 +1,84 @@
+digraph G { rankdir=LR; compound=true; newrank=true; nodesep=0.35; ranksep=0.9; bgcolor=white; pad=0.3;
+node [shape=box style="rounded,filled" fillcolor=white fontname="DejaVu Sans" fontsize=13 margin="0.18,0.1"]; edge [color="#6b6b6b" arrowsize=0.8 dir=both arrowtail=tee arrowhead=crow fontname="DejaVu Sans" fontsize=11];
+subgraph cluster_1 { label="Partie 1 · Comptes, inscription et formations"; fontname="DejaVu Sans"; fontsize=15; fontcolor="#1b3f6b"; style="rounded,filled"; fillcolor="#eef4fb"; color="#5b7fae"; 
+  Formation [color="#5b7fae" fontcolor="#1b3f6b" ];
+  NiveauFormation [color="#5b7fae" fontcolor="#1b3f6b" ];
+  Etudiant [color="#5b7fae" fontcolor="#1b3f6b" ];
+  ReferentFormation [color="#5b7fae" fontcolor="#1b3f6b" ];
+  DemandeInscription [color="#5b7fae" fontcolor="#1b3f6b" ];
+  Role [color="#5b7fae" fontcolor="#1b3f6b" ];
+  UtilisateurRole [color="#5b7fae" fontcolor="#1b3f6b" ];
+  Utilisateur [color="#5b7fae" fontcolor="#1b3f6b" ];
+  Enseignant [color="#5b7fae" fontcolor="#1b3f6b" ];
+}
+subgraph cluster_2 { label="Partie 2 · Préférences tuteurs et référentiels"; fontname="DejaVu Sans"; fontsize=15; fontcolor="#3f2552"; style="rounded,filled"; fillcolor="#f5eff6"; color="#8e6aa3"; 
+  CriterePreference [color="#8e6aa3" fontcolor="#3f2552" ];
+  DomaineSujet [color="#8e6aa3" fontcolor="#3f2552" ];
+  SecteurActivite [color="#8e6aa3" fontcolor="#3f2552" ];
+  TypeStage [color="#8e6aa3" fontcolor="#3f2552" ];
+  JeuPreferencesTuteur [color="#8e6aa3" fontcolor="#3f2552" ];
+  PreferenceTuteur [color="#8e6aa3" fontcolor="#3f2552" ];
+}
+subgraph cluster_3 { label="Partie 3 · Campagnes, sujets et affectation"; fontname="DejaVu Sans"; fontsize=15; fontcolor="#5a4600"; style="rounded,filled"; fillcolor="#fdf9ec"; color="#c9a83c"; 
+  PeriodeAcademique [color="#c9a83c" fontcolor="#5a4600" ];
+  CampagneStage [color="#c9a83c" fontcolor="#5a4600" ];
+  RegleAffectation [color="#c9a83c" fontcolor="#5a4600" ];
+  SujetStage [color="#c9a83c" fontcolor="#5a4600" ];
+  SujetEtudiant [color="#c9a83c" fontcolor="#5a4600" ];
+  ExecutionAffectation [color="#c9a83c" fontcolor="#5a4600" ];
+  Affectation [color="#c9a83c" fontcolor="#5a4600" ];
+  DemandeModification [color="#c9a83c" fontcolor="#5a4600" ];
+}
+subgraph cluster_4 { label="Partie 4 · Délégation du responsable de stage (v6)"; fontname="DejaVu Sans"; fontsize=15; fontcolor="#1d5a33"; style="rounded,filled"; fillcolor="#eaf6ee"; color="#3d9a5d"; penwidth=2.2
+  Delegation [color="#3d9a5d" fontcolor="#1d5a33" penwidth=2];
+  DelegationCampagne [color="#3d9a5d" fontcolor="#1d5a33" penwidth=2];
+}
+subgraph cluster_5 { label="Traçabilité et paramétrage (transverse)"; fontname="DejaVu Sans"; fontsize=15; fontcolor="#333333"; style="rounded,filled"; fillcolor="#f7f7f7"; color="#888888"; 
+  JournalAudit [color="#888888" fontcolor="#333333" ];
+  Notification [color="#888888" fontcolor="#333333" ];
+  ConfigurationSmtp [color="#888888" fontcolor="#333333" ];
+  ModeleEmail [color="#888888" fontcolor="#333333" ];
+}
+PeriodeAcademique -> CampagneStage;
+NiveauFormation -> CampagneStage;
+Utilisateur -> CampagneStage;
+CampagneStage -> JeuPreferencesTuteur;
+Enseignant -> JeuPreferencesTuteur;
+JeuPreferencesTuteur -> PreferenceTuteur;
+CriterePreference -> PreferenceTuteur;
+CriterePreference -> RegleAffectation;
+CampagneStage -> RegleAffectation;
+CampagneStage -> SujetStage;
+DomaineSujet -> SujetStage;
+SecteurActivite -> SujetStage;
+TypeStage -> SujetStage;
+SujetStage -> SujetEtudiant;
+Etudiant -> SujetEtudiant;
+SujetStage -> Affectation;
+ExecutionAffectation -> Affectation;
+CampagneStage -> ExecutionAffectation;
+Enseignant -> Affectation;
+Affectation -> DemandeModification;
+SujetStage -> DemandeModification;
+Enseignant -> DemandeModification;
+Formation -> NiveauFormation;
+Formation -> ReferentFormation;
+Formation -> Etudiant;
+NiveauFormation -> Etudiant;
+NiveauFormation -> DemandeInscription;
+Enseignant -> ReferentFormation;
+Enseignant -> DemandeInscription;
+Utilisateur -> DemandeInscription;
+Role -> UtilisateurRole;
+Utilisateur -> UtilisateurRole;
+Utilisateur -> Etudiant;
+Utilisateur -> Enseignant;
+Utilisateur -> Notification;
+Utilisateur -> JournalAudit;
+Utilisateur -> Delegation [color="#2f8a50" penwidth=1.8 fontcolor="#2f8a50" ];
+Utilisateur -> Delegation [color="#2f8a50" penwidth=1.8 fontcolor="#2f8a50" ];
+Delegation -> DelegationCampagne [color="#2f8a50" penwidth=1.8 fontcolor="#2f8a50" ];
+CampagneStage -> DelegationCampagne [color="#2f8a50" penwidth=1.8 fontcolor="#2f8a50" ];
+Delegation -> JournalAudit [color="#2f8a50" penwidth=1.8 fontcolor="#2f8a50" ];
+ConfigurationSmtp -> ModeleEmail [style=invis];
+}
