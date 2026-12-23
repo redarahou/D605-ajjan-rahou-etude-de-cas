@@ -181,6 +181,7 @@ SHOTS['positionnement']=(page(f'''<div class="page" style="width:1000px"><h1>Mes
 {val("E-MIAGE M2","13 sujet(s)","Souhaité")}{val("E-MIAGE M1","hors campagne",None,ALL,True)}{val("MIAGE M2","hors campagne",None,ALL,True)}{val("MIAGE M1","hors campagne",None,ALL,True)}
 <div style="display:flex;justify-content:flex-end;margin-top:8px"><span class="btn" style="padding:6px 12px;font-size:13px">Enregistrer ce critère</span></div></div>
 <div class="card" style="padding:14px 18px;margin-bottom:12px"><div class="head" style="align-items:center"><div><h2 style="font-size:16px">Domaine et sous-domaine du sujet</h2><p class="help" style="margin:2px 0 0">Poids 35 · 3 choix max</p></div><label class="cb"><span class="box"></span>Indifférent</label></div>
+<p class="help" style="margin:0 0 4px">{ic("info",14)} Rang des valeurs « Souhaité » : 1er choix = 100 % du poids du critère, 2e = 70 %, 3e = 40 %, souhaité sans rang = 30 %. Le rang ne compare que les valeurs de ce critère ; « Uniquement » compte comme un 1er choix.</p>
 {val("Développement informatique › Web","3 sujet(s)","Souhaité",rang="1er choix")}{val("Développement informatique › Backend","1 sujet(s)","Souhaité",rang="2e choix")}{val("Intelligence artificielle › Data Science","1 sujet(s)","Exclu",rang="")}</div>
 <div style="display:flex;justify-content:flex-end;gap:10px"><span class="btn o">{ic("upload",15)}Enregistrer tout</span><span class="btn" style="opacity:.5">{ic("check",15,"#fff")}Valider mon positionnement</span></div>
 <p class="help" style="text-align:right">Enregistrez les critères modifiés (« Enregistrer tout » ou critère par critère) avant de valider.</p></div>''',1000),'body')
@@ -197,6 +198,18 @@ SHOTS['ajout_exceptionnel']=(page(f'''<div class="drawer" style="width:640px"><d
 <div class="row"><div class="field"><label>Lieu – ville *</label><div class="inp">Tétouan</div></div><div class="field"><label>Pays *</label><div class="inp">MA</div></div></div>
 <p class="help">Le sujet est figé d'emblée, sans confirmation des stagiaires ; il est marqué « Ajout exceptionnel » et les stagiaires sont notifiés.</p>
 <div style="display:flex;justify-content:flex-end;gap:10px"><span class="btn o">Annuler</span><span class="btn">Enregistrer</span></div></div>''',640),'.drawer')
+
+
+# ---------- préférences d'un tuteur (consultation par le responsable)
+def tg(t,txt): 
+    cls={'S':'g','I':'b','N':'r','X':'s','W':'y'}[t]; return f'<span class="tag {cls}" style="margin:2px 4px 2px 0">{txt}</span>'
+crit=[('Domaine et sous-domaine du sujet',35,[tg('S','Souhaité : Développement informatique › Web (1er choix)'),tg('S','Souhaité : Développement informatique › Backend (2e choix)')]),
+('Secteur d’activité',20,[tg('S','Souhaité : Entreprise de services du numérique (ESN) (1er choix)'),tg('S','Souhaité : Édition de logiciels et SaaS (2e choix)')]),
+('Type de stage',15,[tg('X','Indifférent')]),('Lieu du stage',15,[tg('S','Souhaité : 80 (1er choix)'),tg('S','Souhaité : 60 (2e choix)')]),
+('Niveau de formation',5,[tg('X','Indifférent')]),('Formation (spécialité)',5,[tg('X','Indifférent')]),('Durée du stage',0,[tg('I','Uniquement : entre 4 et 6')]),('Entreprise d’accueil',0,[tg('N','Exclu : nexaconseil')])]
+body=''.join(f'<div style="padding:10px 0;border-bottom:1px solid #e2e8f0"><div style="display:flex;justify-content:space-between"><b>{n}</b><span class="help">Poids {p}</span></div><div style="margin-top:6px">{"".join(v)}</div></div>' for n,p,v in crit)
+SHOTS['preferences_tuteur']=(page(f'''<div class="drawer" style="width:640px"><div class="dh"><b>Préférences de Claire Martin</b><span style="color:#64748b">{ic("x",20)}</span></div>
+<p class="help" style="margin-top:0">Consultation seule. Capacité 4 sujet(s) · disponibilité 01/02/2027 → 31/08/2027 · validé le 23/12/2026 20:36</p>{body}</div>''',640),'.drawer')
 
 async def main():
     async with async_playwright() as p:
