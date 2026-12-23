@@ -51,7 +51,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
         <ng-template #header>
           <tr>
             <th>N°</th><th pSortableColumn="titre">Titre <p-sortIcon field="titre" /></th><th>Stagiaires</th><th>Type · domaine</th>
-            <th>Lieu</th><th pSortableColumn="statut">Statut <p-sortIcon field="statut" /></th><th>Tuteur</th>
+            <th>Lieu</th><th pSortableColumn="statut">Statut <p-sortIcon field="statut" /></th><th>Tuteur</th><th></th>
           </tr>
         </ng-template>
         <ng-template #body let-s>
@@ -63,9 +63,15 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
             <td class="small">{{ s.lieu }}</td>
             <td><p-tag [value]="statutsSujet[s.statut]" [severity]="sevSujet(s.statut)" /></td>
             <td class="small">{{ s.tuteur ?? '—' }}</td>
+            <td style="text-align:right;white-space:nowrap">
+              @if (modifiable()) {
+                <p-button icon="pi pi-pencil" size="small" [text]="true" ariaLabel="Modifier le sujet" title="Modifier le sujet"
+                          (onClick)="$event.stopPropagation(); modifierDepuisGrille(s)" />
+              }
+            </td>
           </tr>
         </ng-template>
-        <ng-template #emptymessage><tr><td colspan="7" class="help">Aucun sujet déposé.</td></tr></ng-template>
+        <ng-template #emptymessage><tr><td colspan="8" class="help">Aucun sujet déposé.</td></tr></ng-template>
       </p-table>
     </div>
 
@@ -232,6 +238,16 @@ export class SujetsCampagneComponent {
     this.api.sujetsCampagne(c.idCampagne).subscribe({
       next: (l) => { this.sujets.set(l); this.chargement.set(false); },
       error: (e) => { this.chargement.set(false); this.erreur(e); },
+    });
+  }
+
+  /** Bouton crayon de la grille : ouvre directement le formulaire de modification. */
+  modifierDepuisGrille(s: Ligne): void {
+    const c = this.campagne();
+    if (!c) return;
+    this.api.sujetCampagne(c.idCampagne, s['idSujet']).subscribe({
+      next: (d) => { this.detail.set(d); this.ouvrirEdition(d); this.panneau = true; },
+      error: (e) => this.erreur(e),
     });
   }
 
