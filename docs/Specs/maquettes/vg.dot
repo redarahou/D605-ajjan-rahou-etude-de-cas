@@ -30,6 +30,7 @@ subgraph cluster_3 { label="Partie 3 · Campagnes, sujets, affectation et délé
   DemandeModification [color="#c9a83c" fontcolor="#5a4600" ];
   Delegation [color="#c9a83c" fontcolor="#5a4600" ];
   DelegationCampagne [color="#c9a83c" fontcolor="#5a4600" ];
+  CampagneNiveau [color="#c9a83c" fontcolor="#5a4600" ];
 }
 subgraph cluster_5 { label="Traçabilité et paramétrage (transverse)"; fontname="DejaVu Sans"; fontsize=15; fontcolor="#333333"; style="rounded,filled"; fillcolor="#f7f7f7"; color="#888888"; 
   JournalAudit [color="#888888" fontcolor="#333333" ];
@@ -38,6 +39,9 @@ subgraph cluster_5 { label="Traçabilité et paramétrage (transverse)"; fontnam
   ModeleEmail [color="#888888" fontcolor="#333333" ];
 }
 PeriodeAcademique -> CampagneStage;
+CampagneStage -> CampagneNiveau;
+NiveauFormation -> CampagneNiveau;
+NiveauFormation -> SujetStage;
 NiveauFormation -> CampagneStage;
 Utilisateur -> CampagneStage;
 CampagneStage -> JeuPreferencesTuteur;

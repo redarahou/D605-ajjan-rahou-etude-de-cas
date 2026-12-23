@@ -115,7 +115,7 @@ def steps(n,ann=None,date=''):
             cls='done' if k<n else ('cur' if k==n else '')
             h+=f'<div class="st {cls}"><i>{"✓" if k<n else k+1}</i>{l}</div>'
     return h+'</div>'
-crow=[('Stage PFE 2026/2027 – MIAGE M2','MIAGE M2 · PFE 2026/2027','<span class="tag g">Soumission ouverte</span>','42 <small style="display:inline">(+3 brouillons)</small>','14','—',True),
+crow=[('Stage PFE 2026/2027 – MIAGE M2','MIAGE M2, E-MIAGE M2 · PFE 2026/2027','<span class="tag g">Soumission ouverte</span>','42 <small style="display:inline">(+3 brouillons)</small>','14','—',True),
 ('Stage S2 2027 – MIAGE M1','MIAGE M1 · S2 2027','<span class="tag s">Initialisation</span>','0','5','—',False),
 ('Stage Mi-saison E-MIAGE M2','E-MIAGE M2 · S1 2027','<span class="tag r">Annulée</span>','7','3','—',False),
 ('Stage PFE 2025/2026 – MIAGE M2','MIAGE M2 · PFE 2025/2026','<span class="tag v">Validation finale</span>','39','13','100 %',False)]
@@ -124,7 +124,7 @@ SHOTS['campagnes']=(page(f'''<div class="page"><div class="head"><div><h1>Campag
 <div class="card" style="overflow:hidden;margin-bottom:16px"><table><tr><th>Campagne</th><th>Niveau · période</th><th>Statut</th><th>Sujets</th><th>Tuteurs validés</th><th>Taux d'affectation</th></tr>{ctb}</table></div>
 <div class="card" style="padding:18px 20px"><div class="head" style="align-items:center;margin-bottom:12px"><h2>Stage PFE 2026/2027 – MIAGE M2</h2><div><span class="btn t">{ic("pen",15)}Modifier</span><span class="btn d">{ic("ban",15)}Annuler la campagne</span></div></div>
 {steps(1)}
-<div class="grid"><div>Soumission : <b>05/01/2027 → 31/01/2027</b> <span class="help">(clôture prévisionnelle)</span></div><div>Lancement de l'affectation : <b>—</b></div><div>Validation des tuteurs : <b>08/02/2027 → 19/02/2027</b></div><div>Validation finale : <b>—</b></div></div>
+<div class="help" style="margin-bottom:6px">Formations et niveaux : <b>MIAGE M2</b> (principal), <b>E-MIAGE M2</b></div><div class="grid"><div>Soumission : <b>05/01/2027 → 31/01/2027</b> <span class="help">(clôture prévisionnelle)</span></div><div>Lancement de l'affectation : <b>—</b></div><div>Validation des tuteurs : <b>08/02/2027 → 19/02/2027</b></div><div>Validation finale : <b>—</b></div></div>
 <p class="help" style="display:flex;gap:6px;align-items:center">{ic("clock",15)} Clôture automatique de la soumission à la fin du 31/01/2027 (date prévisionnelle, modifiable). Prolonger la date rouvre la soumission tant que le calcul n'est pas lancé.</p>
 <span class="btn">{ic("fwd",15)}Clôturer la soumission maintenant</span></div>
 <div class="card" style="padding:18px 20px;margin-top:16px"><div class="head" style="align-items:center;margin-bottom:12px"><h2>Stage Mi-saison E-MIAGE M2</h2></div>
@@ -148,6 +148,56 @@ SHOTS['parametres_email']=(page(f'''<div class="page" style="width:1000px"><h1>P
 <div class="field"><label>Texte *</label><div class="inp" style="min-height:96px;align-items:flex-start;line-height:1.5">Votre inscription pour la formation {{{{formation}}}} est acceptée. Cliquez sur le bouton pour définir votre mot de passe.</div></div>
 <div class="field"><label>Libellé du bouton *</label><div class="inp">Définir mon mot de passe</div></div>
 <p class="help">Variables : {{{{prenom}}}}, {{{{formation}}}}, {{{{lien}}}}, {{{{motif}}}}</p><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="btn t">Revenir au modèle par défaut</span><span class="btn o">Aperçu</span><span class="btn">Enregistrer</span></div></div></div></div>''',1000),'body')
+
+# ---------- formulaire de campagne (multi-niveaux)
+SHOTS['campagne_form']=(page(f'''<div class="drawer" style="width:640px"><div class="dh"><b>Nouvelle campagne</b><span style="color:#64748b">{ic("x",20)}</span></div>
+<div class="field"><label>Titre *</label><div class="inp">Stage PFE 2026/2027 – Masters M2</div></div>
+<div class="field"><label>Formations et niveaux * <span class="help" style="font-weight:400">(un ou plusieurs)</span></label>
+<div class="inp" style="flex-wrap:wrap;justify-content:flex-start"><span class="tag b">Master MIAGE – MIAGE M2 ✕</span><span class="tag b">E-MIAGE – E-MIAGE M2 ✕</span><span class="tag b">Master Informatique – M2 ✕</span><span style="margin-left:auto">{ic("chev",16)}</span></div>
+<div class="card" style="margin-top:4px;padding:6px 0;box-shadow:0 6px 18px rgba(15,23,42,.08)">''' + ''.join(f'<div class="cb" style="padding:6px 12px"><span class="box{" on" if o else ""}">{ic("check",12,"#fff") if o else ""}</span><span>{l}</span></div>' for l,o in [('E-MIAGE – E-MIAGE M1',False),('E-MIAGE – E-MIAGE M2',True),('Master MIAGE – MIAGE M1',False),('Master MIAGE – MIAGE M2',True),('Master Informatique – M2',True)]) + f'''</div>
+<p class="help" style="margin:4px 0 0">Le premier couple choisi est le niveau principal. Les étudiants de toutes ces formations voient la campagne ; non modifiable une fois la soumission ouverte.</p></div>
+<div class="field"><label>Période académique *</label><div class="inp">PFE 2026/2027 {ic("chev",16)}</div></div>
+<div class="row"><div class="field"><label>Ouverture de la soumission *</label><div class="inp">05/01/2027 {ic("calsm",16)}</div></div><div class="field"><label>Clôture de la soumission * <span class="help">(prévisionnelle)</span></label><div class="inp">31/01/2027 {ic("calsm",16)}</div></div></div>
+<div class="row"><div class="field"><label>Ouverture validation tuteurs</label><div class="inp">08/02/2027 {ic("calsm",16)}</div></div><div class="field"><label>Clôture validation tuteurs <span class="help">(prévisionnelle)</span></label><div class="inp">19/02/2027 {ic("calsm",16)}</div></div></div>
+<div style="display:flex;justify-content:flex-end;gap:10px"><span class="btn o">Annuler</span><span class="btn">Créer la campagne</span></div></div>''',640),'.drawer')
+
+# ---------- positionnement du tuteur
+def seg(opts, on=None, dis=()):
+    return '<div class="seg" style="margin:0">'+''.join(f'<span class="{"on" if o==on else ""}" style="{"opacity:.35" if o in dis else ""};padding:6px 11px">{o}</span>' for o in opts)+'</div>'
+def val(lib, n, on=None, dis=(), grise=False, rang=None):
+    st='opacity:.45' if grise else ''
+    r=f'<div class="inp" style="min-height:34px;padding:5px 9px;width:96px;font-size:13px">{rang or "Rang"} {ic("chev",14)}</div>' if rang is not None else ''
+    return f'<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #e2e8f0;{st}"><span style="flex:1">{lib} <span class="help">· {n}</span></span>{seg(["—","Souhaité","Uniquement","Exclu"],on,dis)}{r}</div>'
+ALL=("Souhaité","Uniquement","Exclu")
+SHOTS['positionnement']=(page(f'''<div class="page" style="width:1000px"><h1>Mes campagnes et préférences</h1><p class="lead">Positionnez-vous sur les campagnes ouvertes : capacité, disponibilité et préférences pour chaque critère.</p>
+<div class="card" style="padding:16px 18px;margin-bottom:12px"><div class="head" style="align-items:center"><div><h2>Stage PFE 2026/2027 – E-MIAGE M2</h2><p class="help" style="margin:4px 0 0">Brouillon : non pris en compte tant qu'il n'est pas validé.</p></div><span class="btn t">{ic("pen",15)}Capacité et disponibilité</span></div>
+<div style="display:flex;gap:28px;margin-top:10px;font-size:13px;color:#475569"><div>Capacité <b style="display:block;font-size:17px;color:#0f172a">3 sujet(s)</b></div><div>Disponibilité <b style="display:block;font-size:17px;color:#0f172a">01/02/27 → 31/08/27</b></div><div>Critères traités <b style="display:block;font-size:17px;color:#0f172a">6 / 8</b></div></div>
+<div style="height:6px;background:#e2e8f0;border-radius:4px;margin-top:10px"><div style="width:75%;height:6px;background:#4f46e5;border-radius:4px"></div></div></div>
+<div class="card" style="padding:14px 18px;margin-bottom:12px"><div class="head" style="align-items:center"><div><h2 style="font-size:16px">Type de stage</h2><p class="help" style="margin:2px 0 0">Poids 15</p></div><label class="cb"><span class="box"></span>Indifférent</label></div>
+{val("Projet de fin d’études","10 sujet(s)","Uniquement")}{val("Alternance","1 sujet(s)",None,ALL)}{val("Stage professionnel","2 sujet(s)",None,ALL)}
+<p class="help" style="margin:8px 0 0">Une seule valeur « Uniquement » par critère : les autres valeurs sont grisées.</p></div>
+<div class="card" style="padding:14px 18px;margin-bottom:12px"><div class="head" style="align-items:center"><div><h2 style="font-size:16px">Niveau de formation</h2><p class="help" style="margin:2px 0 0">Poids 5</p></div><label class="cb"><span class="box"></span>Indifférent</label></div>
+<p class="help" style="margin:0 0 4px">{ic("info",14)} Critère fixé par la campagne : sa valeur est présélectionnée, les autres valeurs sont hors campagne.</p>
+{val("E-MIAGE M2","13 sujet(s)","Souhaité")}{val("E-MIAGE M1","hors campagne",None,ALL,True)}{val("MIAGE M2","hors campagne",None,ALL,True)}{val("MIAGE M1","hors campagne",None,ALL,True)}
+<div style="display:flex;justify-content:flex-end;margin-top:8px"><span class="btn" style="padding:6px 12px;font-size:13px">Enregistrer ce critère</span></div></div>
+<div class="card" style="padding:14px 18px;margin-bottom:12px"><div class="head" style="align-items:center"><div><h2 style="font-size:16px">Domaine et sous-domaine du sujet</h2><p class="help" style="margin:2px 0 0">Poids 35 · 3 choix max</p></div><label class="cb"><span class="box"></span>Indifférent</label></div>
+{val("Développement informatique › Web","3 sujet(s)","Souhaité",rang="1er choix")}{val("Développement informatique › Backend","1 sujet(s)","Souhaité",rang="2e choix")}{val("Intelligence artificielle › Data Science","1 sujet(s)","Exclu",rang="")}</div>
+<div style="display:flex;justify-content:flex-end;gap:10px"><span class="btn o">{ic("upload",15)}Enregistrer tout</span><span class="btn" style="opacity:.5">{ic("check",15,"#fff")}Valider mon positionnement</span></div>
+<p class="help" style="text-align:right">Enregistrez les critères modifiés (« Enregistrer tout » ou critère par critère) avant de valider.</p></div>''',1000),'body')
+
+# ---------- ajout exceptionnel d'un sujet
+SHOTS['ajout_exceptionnel']=(page(f'''<div class="drawer" style="width:640px"><div class="dh"><b>Ajouter un sujet (force majeure)</b><span style="color:#64748b">{ic("x",20)}</span></div>
+<div class="msg i" style="margin-bottom:14px">{ic("info",17)}<span>Validation finale prononcée : choisissez le tuteur ; l’affectation sera validée immédiatement, sans rouvrir la campagne.</span></div>
+<div class="field"><label>Stagiaire(s) * <span class="help" style="font-weight:400">(un seul, ou deux pour un binôme)</span></label><div class="inp" style="justify-content:flex-start"><span class="tag b">Youssef El Amrani (26100013) ✕</span><span style="margin-left:auto">{ic("chev",16)}</span></div></div>
+<div class="field"><label>Motif de l'ajout exceptionnel *</label><div class="inp" style="min-height:60px;align-items:flex-start">Hospitalisation pendant toute la période de soumission (certificat médical transmis au secrétariat).</div></div>
+<div class="field"><label>Tuteur *</label><div class="inp">Claire Martin – 3/4 {ic("chev",16)}</div></div>
+<h3 style="margin:6px 0 10px;font-size:15px">Sujet</h3>
+<div class="field"><label>Titre *</label><div class="inp">Plateforme web de réservation touristique</div></div>
+<div class="row"><div class="field"><label>Type de stage *</label><div class="inp">Projet de fin d’études {ic("chev",16)}</div></div><div class="field"><label>Secteur *</label><div class="inp">Tourisme, hôtellerie… {ic("chev",16)}</div></div></div>
+<div class="row"><div class="field"><label>Lieu – ville *</label><div class="inp">Tétouan</div></div><div class="field"><label>Pays *</label><div class="inp">MA</div></div></div>
+<p class="help">Le sujet est figé d'emblée, sans confirmation des stagiaires ; il est marqué « Ajout exceptionnel » et les stagiaires sont notifiés.</p>
+<div style="display:flex;justify-content:flex-end;gap:10px"><span class="btn o">Annuler</span><span class="btn">Enregistrer</span></div></div>''',640),'.drawer')
+
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
