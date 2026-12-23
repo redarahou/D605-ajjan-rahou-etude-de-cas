@@ -62,7 +62,7 @@ interface FormCritere {
               <p-button label="Nouveau critère" icon="pi pi-plus" size="small" (onClick)="nouveauCritere()" />
             </div>
             <p-table [value]="criteres()" styleClass="p-datatable-sm" selectionMode="single" (onRowSelect)="editerCritere($any($event.data))" [tableStyle]="{ 'min-width': '760px' }">
-              <ng-template #header><tr><th>Critère</th><th>Source · champ</th><th>Comparaison</th><th>Options</th><th>Poids</th><th>Préférences</th><th>État</th></tr></ng-template>
+              <ng-template #header><tr><th>Critère</th><th>Source · champ</th><th>Comparaison</th><th>Options</th><th>Poids</th><th>Préférences</th><th>État</th><th></th></tr></ng-template>
               <ng-template #body let-c>
                 <tr [pSelectableRow]="c" style="cursor:pointer">
                   <td><b>{{ c.libelle }}</b><div class="small">{{ c.code }}</div></td>
@@ -73,6 +73,8 @@ interface FormCritere {
                   <td>{{ c.poidsParDefaut }}</td>
                   <td>{{ c.nbPreferences }}</td>
                   <td><p-tag [value]="c.estActif ? 'Actif' : 'Inactif'" [severity]="c.estActif ? 'success' : 'secondary'" /></td>
+                  <td style="text-align:right"><p-button icon="pi pi-pencil" size="small" [text]="true" ariaLabel="Modifier le critère" title="Modifier le critère"
+                    (onClick)="$event.stopPropagation(); editerCritere(c)" /></td>
                 </tr>
               </ng-template>
             </p-table>
