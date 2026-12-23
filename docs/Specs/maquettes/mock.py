@@ -1,0 +1,160 @@
+import asyncio
+from playwright.async_api import async_playwright
+I={ # lucide-like icons (24 viewBox)
+'home':'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
+'cal':'<rect x="3" y="4.5" width="18" height="17" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',
+'file':'<path d="M14 2.5H6a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8.5z"/><path d="M14 2.5v6h6M8 13h8M8 17h6"/>',
+'users':'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3c2.1.7 3.5 2.8 3.5 5.7"/>',
+'sliders':'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+'swap':'<path d="M4 8h15l-4-4M20 16H5l4 4"/>',
+'check':'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="m8 12 3 3 5-6"/>',
+'contact':'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5c3 0 5.5 2 5.5 5.5"/>',
+'upload':'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
+'layers':'<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
+'chart':'<path d="M4 4v16h16"/><path d="M8 16v-5M12 16V8M16 16v-8"/>',
+'share':'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
+'user':'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
+'link':'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+'inbox':'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>',
+'history':'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
+'flag':'<path d="M4 22V4M4 4h13l-2 4 2 4H4"/>',
+'chev':'<path d="m6 9 6 6 6-6"/>',
+'pause':'<path d="M9 5v14M15 5v14"/>','play':'<path d="m7 4 13 8-13 8z"/>','x':'<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>',
+'pen':'<path d="M4 20h4L19 9l-4-4L4 16z"/>','eye':'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+'plus':'<path d="M12 5v14M5 12h14"/>','trash':'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>','ban':'<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',
+'clock':'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>','lock':'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+'ext':'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>','fwd':'<path d="m5 5 7 7-7 7M12 5l7 7-7 7"/>','copy':'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+'mail':'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>','send':'<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>','info':'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+'calsm':'<rect x="3" y="4.5" width="18" height="17" rx="2"/><path d="M3 9.5h18"/>',
+}
+def ic(n,sz=20,c='currentColor'): return f'<svg width="{sz}" height="{sz}" viewBox="0 0 24 24" fill="none" stroke="{c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{I[n]}</svg>'
+CSS='''*{box-sizing:border-box}body{margin:0;font-family:Inter,sans-serif;color:#0f172a;background:#f8fafc;-webkit-font-smoothing:antialiased}
+.menu{width:272px;background:#fff;border-right:1px solid #e2e8f0;padding-bottom:6px}
+.brand{display:flex;gap:12px;align-items:center;padding:16px 14px;border-bottom:1px solid #e2e8f0}
+.logo{width:40px;height:40px;border-radius:10px;background:#4f46e5;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:15px}
+.brand b{display:block;font-size:17px}.brand span{color:#64748b;font-size:12.5px}
+.it{display:flex;align-items:center;gap:12px;padding:9px 12px;margin:2px 10px;border-radius:9px;font-size:14.5px;color:#1e293b}
+.it.act{background:#eef2ff;color:#3730a3;font-weight:600}
+.it.sub{padding-left:32px}.it svg{flex:none;color:#475569}.it.act svg{color:#4338ca}
+.grp{display:flex;align-items:center;gap:10px;padding:12px 22px 6px;font-size:14.5px;font-weight:600;color:#334155}
+.dot{width:8px;height:8px;border-radius:50%;background:#f97316}.grp .c{margin-left:auto;color:#64748b}
+.new{margin-left:auto;font-size:10.5px;background:#dcfce7;color:#166534;padding:2px 7px;border-radius:99px;font-weight:600}
+.foot{border-top:1px solid #e2e8f0;margin-top:8px;padding-top:6px}
+.page{padding:26px 28px;width:1088px}
+h1{font-size:25px;margin:0 0 6px}h2{font-size:18px;margin:0}.lead{color:#475569;margin:0 0 16px;font-size:14px;line-height:1.45;max-width:780px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
+.btn{display:inline-flex;align-items:center;gap:7px;background:#4f46e5;color:#fff;border-radius:8px;padding:9px 15px;font-size:14px;font-weight:600;white-space:nowrap}
+.btn.o{background:#fff;color:#334155;border:1px solid #cbd5e1}.btn.t{background:none;color:#4f46e5;padding:6px 8px}.btn.d{background:none;color:#dc2626;padding:6px 8px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th{background:#f1f5f9;color:#475569;text-align:left;font-weight:600;padding:10px 12px;font-size:13px}
+td{padding:10px 12px;border-top:1px solid #e2e8f0;vertical-align:top}td small{color:#64748b;display:block;margin-top:2px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:6px;white-space:nowrap}
+.g{background:#dcfce7;color:#166534}.b{background:#dbeafe;color:#1e40af}.y{background:#fef3c7;color:#92400e}.r{background:#fee2e2;color:#991b1b}.s{background:#f1f5f9;color:#475569}.v{background:#ede9fe;color:#5b21b6}
+.seg{display:inline-flex;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;margin-bottom:14px;background:#fff}.seg span{padding:8px 14px;font-size:13.5px;border-right:1px solid #cbd5e1;color:#334155}.seg span:last-child{border:0}.seg .on{background:#4f46e5;color:#fff;font-weight:600}
+.help{color:#64748b;font-size:12.8px;line-height:1.45}.chips span{display:inline-block;background:#f1f5f9;border-radius:5px;padding:2px 6px;font-size:11.5px;margin:1px 2px 1px 0;color:#334155}
+.acts{display:flex;gap:2px;color:#64748b}.acts span{width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:6px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}.field label{font-size:13.5px;font-weight:600;color:#334155}
+.inp{border:1px solid #cbd5e1;border-radius:8px;padding:9px 11px;font-size:14px;background:#fff;display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:40px}
+.inp .ph{color:#94a3b8}.row{display:flex;gap:12px}.row>*{flex:1}
+.cb{display:flex;gap:10px;align-items:flex-start;padding:7px 0;font-size:13.5px}.box{width:18px;height:18px;border-radius:4px;border:1.5px solid #94a3b8;flex:none;margin-top:1px;display:flex;align-items:center;justify-content:center}
+.box.on{background:#4f46e5;border-color:#4f46e5}.box.dis{background:#c7d2fe;border-color:#c7d2fe}
+.msg{border-radius:9px;padding:11px 14px;font-size:13.5px;display:flex;gap:9px;align-items:flex-start;line-height:1.45}.msg.i{background:#e0f2fe;color:#075985}.msg.e{background:#fee2e2;color:#991b1b}.msg.w{background:#fef3c7;color:#92400e}
+.steps{display:flex;justify-content:space-between;padding:6px 0 4px}.st{flex:1;text-align:center;font-size:11.5px;color:#64748b;position:relative}
+.st i{display:flex;margin:0 auto 6px;width:28px;height:28px;border-radius:50%;border:1.5px solid #cbd5e1;align-items:center;justify-content:center;font-style:normal;font-weight:600;background:#fff;font-size:12.5px;position:relative;z-index:1}
+.st.done i{background:#4f46e5;border-color:#4f46e5;color:#fff}.st.cur i{border:2px solid #4f46e5;color:#4f46e5}.st.cur{color:#1e293b;font-weight:600}
+.st.ann i{background:#dc2626;border-color:#dc2626;color:#fff}.st.ann{color:#b91c1c;font-weight:600}
+.st:not(:last-child):after{content:"";position:absolute;top:14px;left:50%;width:100%;height:1.5px;background:#e2e8f0}
+.st.done:not(:last-child):after{background:#a5b4fc}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;font-size:13px;color:#475569;margin:12px 0}
+.drawer{width:576px;background:#fff;border-left:1px solid #e2e8f0;box-shadow:-12px 0 30px rgba(15,23,42,.08);padding:22px 24px}
+.dh{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.dh b{font-size:19px}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:#f1f5f9;border-radius:6px;padding:9px 11px;flex:1;color:#1e293b;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+'''
+def page(body,w): return f'<!DOCTYPE html><html><head><meta charset="utf-8"><style>{CSS}</style></head><body style="width:{w}px">{body}</body></html>'
+def it(n,l,act=False,sub=True,extra=''): return f'<div class="it{" act" if act else ""}{" sub" if sub else ""}">{ic(n)}<span>{l}</span>{extra}</div>'
+def grp(l,c='#f97316'): return f'<div class="grp"><span class="dot" style="background:{c}"></span>{l}<span class="c">{ic("chev",16)}</span></div>'
+def menu(sub,items,foot=True):
+    h=f'<div class="menu"><div class="brand"><div class="logo">TS</div><div><b>Tuteurs de stage</b><span>{sub}</span></div></div>'+it('home','Accueil',sub=False)+items
+    if foot: h+='<div class="foot">'+it('user','Mon compte',sub=False)+'</div>'
+    return h+'</div>'
+SHOTS={}
+SHOTS['menu_rs']=(page(menu('Responsable de stage',grp('Pilotage')+''.join(it(n,l) for n,l in [('cal','Campagnes de stage'),('file','Sujets de la campagne'),('users','Tuteurs positionnés'),('sliders','Affectation et calcul'),('swap','Demandes de modification'),('check','Validation finale'),('contact','Étudiants et enseignants'),('upload','Import des enseignants'),('layers','Référentiels'),('chart','Bilans et indicateurs')])+it('share','Gestion des délégations',act=True)),272),'.menu')
+SHOTS['menu_tuteur']=(page(menu('Enseignant tuteur · Référent de formation',
+  grp('Espace tuteur','#4f46e5')+it('flag','Mes campagnes et préférences')+it('check','Mes sujets affectés')+it('swap','Mes demandes')+
+  grp('Espace référent','#4f46e5')+it('link','Lien d’inscription')+it('inbox','Demandes d’inscription')+it('users','Étudiants de ma formation')+it('history','Historique des décisions')+
+  grp('Pilotage (délégation)','#0ea5e9')+''.join(it(n,l,act=(l=='Campagnes déléguées')) for n,l in [('cal','Campagnes déléguées'),('file','Sujets de la campagne'),('users','Tuteurs positionnés'),('sliders','Affectation et calcul'),('swap','Demandes de modification'),('check','Validation finale'),('chart','Bilans et indicateurs')])),272),'.menu')
+def droits(*d): return '<div class="chips">'+''.join(f'<span>{x}</span>' for x in d)+'</div>'
+acts=lambda *a: '<div class="acts">'+''.join(f'<span>{ic(x,17)}</span>' for x in a)+'</div>'
+rows=[('Mme Claire Martin','Responsable de stage','Stage PFE 2026/2027 – MIAGE M2','02/02/2027 → 16/02/2027',droits('Consulter','Gérer la campagne','Demandes','Validation finale'),'<span class="tag g">Active</span>','4',acts('pen','pause','x','eye')),
+('M. Karim Benali','Enseignant référent','Stage PFE 2026/2027 – MIAGE M2<br>Stage S2 2027 – MIAGE M1','01/03/2027 → 15/03/2027',droits('Consulter','Gérer les sujets','Affectation'),'<span class="tag b">À venir</span>','0',acts('pen','pause','x','eye')),
+('Mme Sophie Leroy','Enseignant tuteur','Stage S2 2027 – MIAGE M1','10/01/2027 → 31/01/2027',droits('Consulter'),'<span class="tag y">Suspendue</span>','1',acts('pen','play','x','eye')),
+('M. Paul Durand','Responsable de stage','Stage PFE 2025/2026 – MIAGE M2','05/05/2026 → 20/05/2026',droits('Consulter','Gérer la campagne','Affectation'),'<span class="tag s">Expirée</span>','12',acts('eye'))]
+tb=''.join(f'<tr><td><b>{a}</b><small>{b}</small></td><td>{c}</td><td style="white-space:nowrap">{d}</td><td style="width:210px">{e}</td><td>{f}</td><td style="text-align:center">{g}</td><td>{h}</td></tr>' for a,b,c,d,e,f,g,h in rows)
+SHOTS['delegations']=(page(f'''<div class="page"><div class="head"><div><h1>Gestion des délégations</h1><p class="lead">Confiez temporairement la gestion de vos campagnes à un autre responsable de stage, un enseignant référent ou un tuteur, par exemple pendant une absence. Toutes les actions du délégataire sont tracées.</p></div><span class="btn">{ic("plus",16)}Nouvelle délégation</span></div>
+<div class="seg"><span>Actives (1)</span><span>À venir (1)</span><span>Suspendues (1)</span><span>Expirées / révoquées (1)</span><span class="on">Toutes (4)</span></div>
+<div class="card" style="overflow:hidden"><table><tr><th>Délégataire</th><th>Campagnes</th><th>Période</th><th>Droits</th><th>État</th><th>Actions tracées</th><th></th></tr>{tb}</table></div>
+<p class="help" style="margin-top:12px">Non délégables : création, suppression et annulation de campagne, création de délégations (pas de sous-délégation), référentiels et gestion des comptes. Le délégataire accède aux campagnes déléguées depuis son menu « Pilotage » pendant la période définie.</p></div>''',1088),'body')
+cbs=[('Consulter',True,'Toujours accordé : campagne, sujets, tuteurs, affectations, demandes, bilans.',True),('Gérer la campagne',True,'Modifier les dates, changer de phase.',False),('Gérer les sujets',False,'Modifier les sujets déposés.',False),('Affectation',False,'Poids, calcul, ajustements manuels.',False),('Demandes',True,'Traiter les demandes de modification des tuteurs.',False),('Validation finale',True,'Prononcer la validation finale.',False)]
+cbh=''.join(f'<div class="cb"><span class="box{" dis" if d else (" on" if o else "")}">{ic("check",12,"#fff") if o else ""}</span><div><b style="font-weight:600">{l}</b><div class="help">{t}</div></div></div>' for l,o,t,d in cbs)
+SHOTS['delegation_form']=(page(f'''<div class="drawer"><div class="dh"><b>Nouvelle délégation</b><span style="color:#64748b">{ic("x",20)}</span></div>
+<div class="field"><label>Délégataire *</label><div class="inp">Mme Claire Martin <span class="help">Responsable de stage</span>{ic("chev",16)}</div></div>
+<div class="field"><label>Campagnes concernées *</label><div class="inp"><span><span class="tag s">Stage PFE 2026/2027 – MIAGE M2</span></span>{ic("chev",16)}</div></div>
+<div class="row"><div class="field"><label>Du *</label><div class="inp">02/02/2027 {ic("calsm",16)}</div></div><div class="field"><label>Au (inclus) *</label><div class="inp">16/02/2027 {ic("calsm",16)}</div></div></div>
+<div class="field"><label>Droits accordés</label>{cbh}<div><span class="btn t">Tous les droits</span><span class="btn t">Consultation seule</span></div></div>
+<div class="field"><label>Motif / consignes</label><div class="inp" style="min-height:70px;align-items:flex-start">Congé du 2 au 16 février : traiter les demandes en attente et prononcer la validation finale.</div></div>
+<p class="help">Le délégataire est notifié. Vous pouvez modifier, suspendre ou révoquer la délégation à tout moment.</p>
+<div style="display:flex;justify-content:flex-end;gap:10px"><span class="btn o">Annuler</span><span class="btn">Enregistrer</span></div></div>''',576),'.drawer')
+def steps(n,ann=None,date=''):
+    L=['Initialisation','Soumission ouverte','Soumission clôturée','Affectation lancée','Validation des tuteurs ouverte','Validation des tuteurs clôturée','Validation finale']
+    h='<div class="steps">'
+    for k,l in enumerate(L):
+        if ann is not None:
+            if k<ann: h+=f'<div class="st done"><i>✓</i>{l}</div>'
+            elif k==ann: h+=f'<div class="st ann"><i>✕</i>Annulée le {date}</div>'; break
+        else:
+            cls='done' if k<n else ('cur' if k==n else '')
+            h+=f'<div class="st {cls}"><i>{"✓" if k<n else k+1}</i>{l}</div>'
+    return h+'</div>'
+crow=[('Stage PFE 2026/2027 – MIAGE M2','MIAGE M2 · PFE 2026/2027','<span class="tag g">Soumission ouverte</span>','42 <small style="display:inline">(+3 brouillons)</small>','14','—',True),
+('Stage S2 2027 – MIAGE M1','MIAGE M1 · S2 2027','<span class="tag s">Initialisation</span>','0','5','—',False),
+('Stage Mi-saison E-MIAGE M2','E-MIAGE M2 · S1 2027','<span class="tag r">Annulée</span>','7','3','—',False),
+('Stage PFE 2025/2026 – MIAGE M2','MIAGE M2 · PFE 2025/2026','<span class="tag v">Validation finale</span>','39','13','100 %',False)]
+ctb=''.join(f'<tr style="{"background:#eef2ff" if s else ""}"><td><b>{a}</b>{"<div style=margin-top:4px><span class=\'tag b\'>Délégation de M. Durand</span></div>" if a.startswith("Stage S2") else ""}</td><td class="help">{b}</td><td>{c}</td><td>{d}</td><td>{e}</td><td>{f}</td></tr>' for a,b,c,d,e,f,s in crow)
+SHOTS['campagnes']=(page(f'''<div class="page"><div class="head"><div><h1>Campagnes de stage</h1><p class="lead">Vos campagnes, leur statut et leur cycle de vie. Vous n'accédez jamais aux campagnes d'un autre responsable.</p></div><span class="btn">{ic("plus",16)}Nouvelle campagne</span></div>
+<div class="card" style="overflow:hidden;margin-bottom:16px"><table><tr><th>Campagne</th><th>Niveau · période</th><th>Statut</th><th>Sujets</th><th>Tuteurs validés</th><th>Taux d'affectation</th></tr>{ctb}</table></div>
+<div class="card" style="padding:18px 20px"><div class="head" style="align-items:center;margin-bottom:12px"><h2>Stage PFE 2026/2027 – MIAGE M2</h2><div><span class="btn t">{ic("pen",15)}Modifier</span><span class="btn d">{ic("ban",15)}Annuler la campagne</span></div></div>
+{steps(1)}
+<div class="grid"><div>Soumission : <b>05/01/2027 → 31/01/2027</b> <span class="help">(clôture prévisionnelle)</span></div><div>Lancement de l'affectation : <b>—</b></div><div>Validation des tuteurs : <b>08/02/2027 → 19/02/2027</b></div><div>Validation finale : <b>—</b></div></div>
+<p class="help" style="display:flex;gap:6px;align-items:center">{ic("clock",15)} Clôture automatique de la soumission à la fin du 31/01/2027 (date prévisionnelle, modifiable). Prolonger la date rouvre la soumission tant que le calcul n'est pas lancé.</p>
+<span class="btn">{ic("fwd",15)}Clôturer la soumission maintenant</span></div>
+<div class="card" style="padding:18px 20px;margin-top:16px"><div class="head" style="align-items:center;margin-bottom:12px"><h2>Stage Mi-saison E-MIAGE M2</h2></div>
+{steps(0,ann=2,date="20/12/2026")}
+<div class="msg e" style="margin-top:10px">{ic("ban",17)}<span>Campagne annulée le 20/12/2026 18:42 (à l’étape « Soumission des sujets de stage ouverte »). Motif : regroupement avec la campagne PFE.</span></div></div></div>''',1088),'body')
+SHOTS['lien_inscription']=(page(f'''<div class="page" style="width:900px"><h1>Lien d'inscription des étudiants</h1><p class="lead">Communiquez ce lien à vos étudiants (e-mail, Moodle, ENT). Leurs demandes arriveront dans « Demandes d'inscription ».</p>
+<div class="card" style="padding:16px 18px">''' + ''.join(f'<div style="display:flex;justify-content:space-between;align-items:center;border:1px solid #e2e8f0;border-radius:8px;padding:9px 12px;margin-bottom:8px"><div><b style="font-size:14px">{l}</b><div class="mono" style="background:none;padding:2px 0;color:#475569">https://tuteurs-stage.univ.fr/inscription?formation={c}</div></div><div class="acts" style="color:#4f46e5"><span>{ic("copy",17)}</span><span>{ic("mail",17)}</span><span>{ic("ext",17)}</span></div></div>' for l,c in [('Master MIAGE (présence)','M-MIAGE'),('E-MIAGE (formation à distance)','E-MIAGE')]) + f'''<p class="help" style="margin-bottom:0"><span style="vertical-align:-2px">{ic("copy",14)}</span> copie le lien · <span style="vertical-align:-2px">{ic("mail",14)}</span> copie un message prêt à envoyer aux étudiants · le lien d'une formation ouvre le formulaire avec cette formation déjà choisie.</p></div></div>''',900),'body')
+SHOTS['parametres_email']=(page(f'''<div class="page" style="width:1000px"><h1>Paramètres</h1><p class="lead">Envoi des e-mails de la plate-forme : serveur SMTP de l’établissement et modèles des messages.</p>
+<div class="row" style="align-items:flex-start;gap:16px"><div class="card" style="padding:18px 20px"><h2 style="margin-bottom:14px">Serveur d'envoi des e-mails (SMTP) <span class="tag g" style="margin-left:6px">Actif</span></h2>
+<div class="field"><label>Modèle</label><div class="inp">SMTP de la faculté {ic("chev",16)}</div></div>
+<div class="row"><div class="field" style="flex:2"><label>Hôte *</label><div class="inp">smtp.u-picardie.fr</div></div><div class="field"><label>Port *</label><div class="inp">587</div></div></div>
+<div class="row"><div class="field"><label>Sécurité</label><div class="inp">STARTTLS {ic("chev",16)}</div></div><div class="field"><label>Identifiant</label><div class="inp">tuteurs-stage</div></div></div>
+<div class="field"><label>Mot de passe / clé SMTP</label><div class="inp"><span class="ph">•••••••• (enregistré chiffré, jamais réaffiché)</span></div></div>
+<div class="row"><div class="field" style="flex:1.4"><label>Adresse d'expédition *</label><div class="inp">tuteurs-stage@u-picardie.fr</div></div><div class="field"><label>Nom d'expéditeur</label><div class="inp">Tuteurs de stage – UPJV</div></div></div>
+<div class="field"><label>Envoyer un e-mail de test à</label><div style="display:flex;gap:10px"><div class="inp" style="flex:1">admin@u-picardie.fr</div><span class="btn o">{ic("send",15)}Tester</span></div></div>
+<p class="help">Dernier test : 23/12/2026 18:10 – envoi réussi.</p><div style="display:flex;justify-content:flex-end"><span class="btn">Enregistrer</span></div></div>
+<div class="card" style="padding:18px 20px"><h2 style="margin-bottom:14px">Modèles d'e-mails</h2>
+<div class="field"><label>Modèle</label><div class="inp">Invitation (création du compte) {ic("chev",16)}</div></div>
+<div class="field"><label>Objet *</label><div class="inp">Votre accès à la plate-forme des tuteurs de stage</div></div>
+<div class="field"><label>Titre *</label><div class="inp">Bienvenue {{{{prenom}}}}</div></div>
+<div class="field"><label>Texte *</label><div class="inp" style="min-height:96px;align-items:flex-start;line-height:1.5">Votre inscription pour la formation {{{{formation}}}} est acceptée. Cliquez sur le bouton pour définir votre mot de passe.</div></div>
+<div class="field"><label>Libellé du bouton *</label><div class="inp">Définir mon mot de passe</div></div>
+<p class="help">Variables : {{{{prenom}}}}, {{{{formation}}}}, {{{{lien}}}}, {{{{motif}}}}</p><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="btn t">Revenir au modèle par défaut</span><span class="btn o">Aperçu</span><span class="btn">Enregistrer</span></div></div></div></div>''',1000),'body')
+async def main():
+    async with async_playwright() as p:
+        b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+        pg=await b.new_page(device_scale_factor=2,viewport={'width':1200,'height':800})
+        for k,(h,sel) in SHOTS.items():
+            open(f'{k}.html','w').write(h); await pg.set_content(h); await pg.wait_for_timeout(200)
+            await pg.locator(sel).first.screenshot(path=f'{k}.png')
+        await b.close()
+asyncio.run(main())
+print('ok')
