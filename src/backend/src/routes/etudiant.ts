@@ -52,7 +52,7 @@ etudiantRouter.get('/campagnes', asyncHandler(async (req, res) => {
     join public.periode_academique p on p.id_periode_academique = c.id_periode_academique
     left join public.sujet_etudiant se on se.id_campagne = c.id_campagne and se.id_etudiant = ${e.idEtudiant}::uuid
     left join public.sujet_stage s on s.id_sujet = se.id_sujet
-    where c.statut >= 1 and public.campagne_couvre_formation(c.id_campagne, ${e.idFormation})
+    where c.statut >= 1 and public.campagne_couvre_formation(c.id_campagne, ${e.idFormation}::int)
     order by (c.statut >= 6), c.date_ouverture_soumission desc`);
 }));
 
@@ -227,7 +227,7 @@ etudiantRouter.get('/aide', asyncHandler(async (req, res) => {
       select distinct c.titre as campagne, u.prenom || ' ' || u.nom as nom, u.email, u.telephone
       from public.campagne_stage c
       join public.utilisateur u on u.id_utilisateur = c.id_responsable
-      where c.statut >= 1 and public.campagne_couvre_formation(c.id_campagne, ${e.idFormation})`,
+      where c.statut >= 1 and public.campagne_couvre_formation(c.id_campagne, ${e.idFormation}::int)`,
     prisma.$queryRaw`
       select u.prenom || ' ' || u.nom as nom, u.email, u.telephone, f.libelle as formation
       from public.referent_formation r

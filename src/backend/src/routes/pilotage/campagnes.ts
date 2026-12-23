@@ -444,7 +444,7 @@ campagnesRouter.get('/campagnes/:id/etudiants-sans-sujet', asyncHandler(async (r
            exists (select 1 from public.sujet_etudiant se where se.id_campagne = ${c.idCampagne} and se.id_etudiant = e.id_etudiant) as "brouillon"
     from public.etudiant e
     join public.utilisateur u on u.id_utilisateur = e.id_etudiant
-    where u.est_actif and public.campagne_couvre_formation(${c.idCampagne}, e.id_formation) and not exists (
+    where u.est_actif and public.campagne_couvre_formation(${c.idCampagne}::int, e.id_formation) and not exists (
       select 1 from public.sujet_etudiant se join public.sujet_stage s using (id_sujet)
       where se.id_campagne = ${c.idCampagne} and se.id_etudiant = e.id_etudiant and s.statut >= 1)
     order by u.nom, u.prenom`);
