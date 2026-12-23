@@ -523,6 +523,40 @@ campagnesRouter.get('/campagnes/:id/tuteurs', asyncHandler(async (req, res) => {
     order by u.nom, u.prenom`);
 }));
 
+/** Préférences d'un tuteur positionné, en consultation (responsable de stage ou délégataire). */
+campagnesRouter.get('/campagnes/:id/tuteurs/:idJeu/preferences', asyncHandler(async (req, res) => {
+  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req));
+  const j = await prisma.jeuPreferencesTuteur.findFirst({ where: { idJeuPreferences: idParam.parse(req.params.idJeu), idCampagne: c.idCampagne } });
+  if (!j) throw new HttpError(404, 'Positionnement introuvable.');
+  const [u, criteres, prefs] = await Promise.all([
+    prisma.utilisateur.findUnique({ where: { idUtilisateur: j.idEnseignant }, select: { prenom: true, nom: true, email: true } }),
+    prisma.$queryRaw<{ idCritere: number; libelle: string; typeValeur: string; autoriseRang: boolean; poids: number }[]>`
+      select cp.id_critere as "idCritere", cp.libelle, cp.type_valeur as "typeValeur", cp.autorise_rang as "autoriseRang", r.poids::float as poids
+      from public.regle_affectation r join public.critere_preference cp using (id_critere)
+      where r.id_campagne = ${c.idCampagne} and r.est_actif and cp.est_actif
+      order by r.poids desc, cp.libelle`,
+    prisma.preferenceTuteur.findMany({ where: { idJeuPreferences: j.idJeuPreferences }, orderBy: [{ rangPreference: 'asc' }, { idPreference: 'asc' }] }),
+  ]);
+  const libelles = await Promise.all(criteres.map((cr) => prisma.$queryRaw<{ valeur_ref: number | null; valeur_texte: string | null; niveau_zone: string | null; libelle: string }[]>`
+    select valeur_ref, valeur_texte, niveau_zone, libelle from public.valeurs_critere(${cr.idCritere}::int)`));
+  const cle = (r: number | null, t: string | null, z: string | null) => `${r ?? ''}|${t ?? ''}|${z ?? ''}`;
+  res.json(jsonSafe({
+    tuteur: u ? `${u.prenom} ${u.nom}` : '', email: u?.email ?? null,
+    capacite: j.nombreMaxSujets, debutDispo: j.dateDebutDisponibilite, finDispo: j.dateFinDisponibilite,
+    dateValidation: j.dateValidation, dateFigeage: j.dateFigeage,
+    criteres: criteres.map((cr, i) => {
+      const noms = new Map(libelles[i].map((v) => [cle(v.valeur_ref, v.valeur_texte, v.niveau_zone), v.libelle]));
+      const p = prefs.filter((x) => x.idCritere === cr.idCritere).map((x) => ({
+        type: x.typePreference, rang: x.rangPreference,
+        libelle: cr.typeValeur === 'NOMBRE'
+          ? `entre ${x.valeurMin ?? '…'} et ${x.valeurMax ?? '…'}`
+          : noms.get(cle(x.valeurRef, x.valeurTexte, x.niveauZone)) ?? x.valeurTexte ?? String(x.valeurRef ?? ''),
+      }));
+      return { ...cr, indifferent: j.criteresIndifferents.includes(cr.idCritere), preferences: p };
+    }),
+  }));
+}));
+
 // ---------------------------------------------------------------- Règles (poids des critères)
 campagnesRouter.get('/campagnes/:id/regles', asyncHandler(async (req, res) => {
   const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req));
