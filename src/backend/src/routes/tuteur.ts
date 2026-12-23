@@ -45,6 +45,21 @@ function exigerCampagneActive(statut: number): void {
   if (statut === 7) throw new HttpError(409, 'Cette campagne a été annulée : le positionnement n’est plus possible.');
 }
 
+/**
+ * Critères portés par la campagne (niveau, formation, période) : la valeur est identique pour tous les sujets,
+ * seules les valeurs de la campagne sont proposées ; les autres sont présentées grisées.
+ */
+async function valeursDeLaCampagne(c: { idNiveauFormation: number; idPeriodeAcademique: number }, source: string, referentiel: string | null): Promise<number[] | null> {
+  if (source !== 'CAMPAGNE') return null;
+  if (referentiel === 'niveau_formation') return [c.idNiveauFormation];
+  if (referentiel === 'periode_academique') return [c.idPeriodeAcademique];
+  if (referentiel === 'formation') {
+    const n = await prisma.niveauFormation.findUnique({ where: { idNiveauFormation: c.idNiveauFormation } });
+    return n ? [n.idFormation] : null;
+  }
+  return null;
+}
+
 async function monJeu(idCampagne: number, idEnseignant: string) {
   return prisma.jeuPreferencesTuteur.findUnique({ where: { idEnseignant_idCampagne: { idEnseignant, idCampagne } } });
 }
@@ -98,6 +113,7 @@ tuteurRouter.get('/campagnes/:id/positionnement', asyncHandler(async (req, res) 
   const valeurs = await Promise.all(criteres.map((cr) => prisma.$queryRaw<Record<string, unknown>[]>`
     select valeur_ref as "valeurRef", valeur_texte as "valeurTexte", niveau_zone as "niveauZone", libelle, nb_sujets::int as "nbSujets"
     from public.valeurs_critere(${cr['idCritere'] as number}::int)`));
+  const campagneValeurs = await Promise.all(criteres.map((cr) => valeursDeLaCampagne(c, cr['source'] as string, (cr['referentiel'] as string | null) ?? null)));
   res.json(jsonSafe({
     campagne: { idCampagne: c.idCampagne, titre: c.titre, statut: c.statut },
     jeu: j,
@@ -115,6 +131,7 @@ tuteurRouter.get('/campagnes/:id/positionnement', asyncHandler(async (req, res) 
         valeurMax: p.valeurMax === null ? null : Number(p.valeurMax),
       })),
       valeursProposees: valeurs[i],
+      valeursCampagne: campagneValeurs[i],
     })),
   }));
 }));
@@ -141,12 +158,16 @@ const valeurSchema = z.object({
 
 /** Remplace les choix du tuteur pour un critère (ou le déclare indifférent). */
 tuteurRouter.put('/campagnes/:id/positionnement/criteres/:idCritere', asyncHandler(async (req, res) => {
-  const { j } = await jeuModifiable(idParam.parse(req.params.id), moi(req));
+  const { c, j } = await jeuModifiable(idParam.parse(req.params.id), moi(req));
   const idCritere = idParam.parse(req.params.idCritere);
   const d = z.object({ indifferent: z.boolean(), valeurs: z.array(valeurSchema).max(50) }).parse(req.body);
   const critere = await prisma.criterePreference.findUnique({ where: { idCritere } });
   if (!critere?.estActif) throw new HttpError(404, 'Critère inconnu ou inactif.');
   if (d.indifferent && d.valeurs.length) throw new HttpError(400, 'Choisissez des valeurs ou déclarez-vous indifférent, pas les deux.');
+  const permises = await valeursDeLaCampagne(c, critere.source, critere.referentiel);
+  if (permises && d.valeurs.some((v) => v.valeurRef == null || !permises.includes(v.valeurRef))) {
+    throw new HttpError(400, `« ${critere.libelle} » : seules les valeurs de la campagne peuvent être choisies.`);
+  }
   const rangs = d.valeurs.map((v) => v.rang).filter(Boolean);
   if (new Set(rangs).size !== rangs.length) throw new HttpError(400, 'Chaque rang ne peut être utilisé qu’une fois par critère.');
 

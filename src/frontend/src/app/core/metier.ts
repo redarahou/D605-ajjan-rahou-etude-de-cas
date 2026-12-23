@@ -135,6 +135,8 @@ export interface CriterePositionnement {
   indifferent: boolean;
   preferences: PreferenceSaisie[];
   valeursProposees: ValeurProposee[];
+  /** Critère porté par la campagne (niveau, formation…) : seules ces valeurs sont sélectionnables. */
+  valeursCampagne?: number[] | null;
 }
 export interface Positionnement {
   campagne: { idCampagne: number; titre: string; statut: number };

@@ -21,7 +21,7 @@ import { CriterePositionnement, ETATS_POSITIONNEMENT, Positionnement, Preference
 
 type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 type Choix = '' | 'S' | 'I' | 'N';
-interface LigneValeur { cle: string; libelle: string; nbSujets: number; valeurRef: number | null; valeurTexte: string | null; niveauZone: string | null; type: Choix; rang: number | null }
+interface LigneValeur { cle: string; libelle: string; nbSujets: number; valeurRef: number | null; valeurTexte: string | null; niveauZone: string | null; type: Choix; rang: number | null; horsCampagne?: boolean }
 interface Saisie { indifferent: boolean; valeurs: LigneValeur[]; intervalle: { type: Choix; min: number | null; max: number | null }; modifie: boolean }
 
 const cle = (v: { valeurRef: number | null; valeurTexte: string | null; niveauZone: string | null }) => `${v.valeurRef ?? ''}|${v.valeurTexte ?? ''}|${v.niveauZone ?? ''}`;
@@ -103,13 +103,16 @@ const cle = (v: { valeurRef: number | null; valeurTexte: string | null; niveauZo
                   <span>et</span><p-inputnumber [(ngModel)]="s.intervalle.max" [disabled]="!p.modifiable" (onInput)="marquer(s)" [inputStyle]="{ width: '6rem' }" />
                 </div>
               } @else {
+                @if (c.valeursCampagne) {
+                  <p class="help"><i class="pi pi-info-circle"></i> Critère fixé par la campagne : sa valeur est présélectionnée, les autres valeurs sont hors campagne.</p>
+                }
                 @for (v of s.valeurs; track v.cle) {
-                  <div class="toolbar valeur">
-                    <span style="flex:1">{{ v.libelle }} <span class="small">· {{ v.nbSujets }} sujet(s)</span></span>
-                    <p-selectbutton [options]="optionsChoix(c)" optionLabel="label" optionValue="value" [(ngModel)]="v.type" [disabled]="!p.modifiable"
+                  <div class="toolbar valeur" [class.hors-campagne]="v.horsCampagne" [attr.title]="v.horsCampagne ? 'Hors campagne : non sélectionnable' : null">
+                    <span style="flex:1">{{ v.libelle }} <span class="small">· {{ v.horsCampagne ? 'hors campagne' : v.nbSujets + ' sujet(s)' }}</span></span>
+                    <p-selectbutton [options]="optionsChoix(c)" optionLabel="label" optionValue="value" [(ngModel)]="v.type" [disabled]="!p.modifiable || !!v.horsCampagne"
                                     (onChange)="choixChange(s, v)" />
                     @if (c.autoriseRang) {
-                      <p-select [options]="rangs" [(ngModel)]="v.rang" [disabled]="!p.modifiable || (v.type !== 'S' && v.type !== 'I')" placeholder="Rang"
+                      <p-select [options]="rangs" [(ngModel)]="v.rang" [disabled]="!p.modifiable || !!v.horsCampagne || (v.type !== 'S' && v.type !== 'I')" placeholder="Rang"
                                 [showClear]="true" (onChange)="marquer(s)" [style]="{ width: '6.5rem' }" appendTo="body" />
                     }
                   </div>
@@ -149,6 +152,7 @@ const cle = (v: { valeurRef: number | null; valeurTexte: string | null; niveauZo
   styles: [`
     .valeur { padding: .35rem 0; border-bottom: 1px solid var(--p-content-border-color); flex-wrap: wrap; }
     .ligne-active { background: var(--p-highlight-background); }
+    .hors-campagne { opacity: .45; }
   `],
 })
 export class MesCampagnesComponent implements OnInit {
@@ -198,8 +202,9 @@ export class MesCampagnesComponent implements OnInit {
           const prefs = new Map(c.preferences.map((x) => [cle(x), x]));
           const valeurs: LigneValeur[] = c.valeursProposees.map((v) => {
             const pr = prefs.get(cle(v));
+            const horsCampagne = !!c.valeursCampagne && (v.valeurRef == null || !c.valeursCampagne.includes(v.valeurRef));
             return { cle: cle(v), libelle: v.libelle, nbSujets: v.nbSujets, valeurRef: v.valeurRef, valeurTexte: v.valeurTexte, niveauZone: v.niveauZone,
-              type: (pr?.type ?? '') as Choix, rang: pr?.rang ?? null };
+              type: (pr?.type ?? '') as Choix, rang: pr?.rang ?? null, horsCampagne };
           });
           // Préférences existantes dont la valeur n'est plus proposée : on les conserve
           for (const pr of c.preferences) {
@@ -209,8 +214,13 @@ export class MesCampagnesComponent implements OnInit {
             }
           }
           const inter = c.typeValeur === 'NOMBRE' ? c.preferences[0] : undefined;
+          // Critère porté par la campagne (niveau, formation) : la valeur de la campagne est présélectionnée (« Souhaité »)
+          let preselection = false;
+          if (c.valeursCampagne && p.modifiable && !c.indifferent && !c.preferences.length) {
+            for (const v of valeurs) if (!v.horsCampagne) { v.type = 'S'; preselection = true; }
+          }
           saisies[c.idCritere] = {
-            indifferent: c.indifferent, valeurs, modifie: false,
+            indifferent: c.indifferent, valeurs, modifie: preselection,
             intervalle: { type: (inter?.type ?? '') as Choix, min: inter?.valeurMin ?? null, max: inter?.valeurMax ?? null },
           };
         }
