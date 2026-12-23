@@ -35,3 +35,7 @@ h1 { margin: 0; font-size: 1.5rem; line-height: 1.25; }
 .kpi b { display: block; font-size: 1.5rem; }
 .kpi span { font-size: .82rem; color: var(--p-text-muted-color); }
 pre.json { margin: 0; font-size: .75rem; white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow: auto; background: var(--p-content-hover-background); padding: .6rem; border-radius: 8px; }
+
+/* Cycle de vie d'une campagne annulée : dernière étape « Annulée » en rouge */
+.annulee .p-steps-item-active .p-steps-item-number { background: var(--p-red-500) !important; color: #fff !important; border-color: var(--p-red-500) !important; }
+.annulee .p-steps-item-active .p-steps-item-label { color: var(--p-red-600) !important; font-weight: 600; }

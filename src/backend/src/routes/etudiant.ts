@@ -37,7 +37,7 @@ function exigerSoumissionOuverte(statut: number): void {
 etudiantRouter.get('/campagnes', asyncHandler(async (req, res) => {
   const e = await monProfil(moi(req));
   res.json(await prisma.$queryRaw`
-    select c.id_campagne as "idCampagne", c.titre, c.statut, c.motif_annulation as "motifAnnulation", c.statut_avant_annulation as "statutAvantAnnulation", n.libelle as niveau, p.libelle as periode,
+    select c.id_campagne as "idCampagne", c.titre, c.statut, c.motif_annulation as "motifAnnulation", c.statut_avant_annulation as "statutAvantAnnulation", c.date_annulation as "dateAnnulation", n.libelle as niveau, p.libelle as periode,
            c.date_ouverture_soumission as "dateOuvertureSoumission", c.date_cloture_soumission as "dateClotureSoumission",
            c.date_lancement_affectation as "dateLancementAffectation",
            c.date_ouverture_validation_tuteurs as "dateOuvertureValidationTuteurs",

@@ -18,7 +18,7 @@ const moi = (req: { utilisateur?: { id: string } }) => req.utilisateur!.id;
 /** Campagnes visibles des tuteurs (soumission ouverte ou au-delà) avec l'état de mon positionnement. */
 tuteurRouter.get('/campagnes', asyncHandler(async (req, res) => {
   res.json(await prisma.$queryRaw`
-    select c.id_campagne as "idCampagne", c.titre, c.statut, c.motif_annulation as "motifAnnulation", c.statut_avant_annulation as "statutAvantAnnulation", n.libelle as niveau, p.libelle as periode,
+    select c.id_campagne as "idCampagne", c.titre, c.statut, c.motif_annulation as "motifAnnulation", c.statut_avant_annulation as "statutAvantAnnulation", c.date_annulation as "dateAnnulation", n.libelle as niveau, p.libelle as periode,
            c.date_ouverture_soumission as "dateOuvertureSoumission", c.date_cloture_soumission as "dateClotureSoumission",
            u.prenom || ' ' || u.nom as responsable,
            j.id_jeu_preferences as "idJeu", j.nombre_max_sujets as capacite,

@@ -48,9 +48,19 @@ export function severiteDemande(s: number): Severite {
 /** Étapes du cycle de vie d'une campagne (p-steps). */
 export const ETAPES_CAMPAGNE = STATUTS_CAMPAGNE.slice(0, 7).map((label) => ({ label }));
 
-/** Étape à afficher : pour une campagne annulée, l'étape atteinte avant l'annulation. */
+/** Étape à afficher : pour une campagne annulée, l'étape « Annulée » ajoutée après l'étape atteinte. */
 export function etapeCampagne(statut: number, statutAvantAnnulation?: number | null): number {
-  return statut === STATUT_ANNULEE ? (statutAvantAnnulation ?? 0) : statut;
+  return statut === STATUT_ANNULEE ? (statutAvantAnnulation ?? 0) + 1 : statut;
+}
+
+/**
+ * Étapes du cycle de vie à afficher : cycle normal, ou, pour une campagne annulée, les étapes franchies
+ * suivies de l'étape « Annulée le JJ/MM/AAAA » (statut 7).
+ */
+export function etapesCampagne(statut: number, statutAvantAnnulation?: number | null, dateAnnulation?: string | null): { label: string }[] {
+  if (statut !== STATUT_ANNULEE) return ETAPES_CAMPAGNE;
+  const date = dateAnnulation ? ` le ${new Date(dateAnnulation).toLocaleDateString('fr-FR')}` : '';
+  return [...ETAPES_CAMPAGNE.slice(0, (statutAvantAnnulation ?? 0) + 1), { label: `Annulée${date}` }];
 }
 
 /** Export CSV (séparateur « ; », compatible Excel). */

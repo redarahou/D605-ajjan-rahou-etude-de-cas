@@ -6,7 +6,7 @@ import { StepsModule } from 'primeng/steps';
 import { TagModule } from 'primeng/tag';
 import { MetierApiService } from '../core/metier-api.service';
 import { CampagneActiveService } from '../core/campagne-active.service';
-import { CampagneResume, ETAPES_CAMPAGNE, STATUTS_CAMPAGNE, etapeCampagne, severiteCampagne } from '../core/metier';
+import { CampagneResume, ETAPES_CAMPAGNE, STATUTS_CAMPAGNE, etapeCampagne, etapesCampagne, severiteCampagne } from '../core/metier';
 import { MessageModule } from 'primeng/message';
 
 /**
@@ -34,7 +34,7 @@ import { MessageModule } from 'primeng/message';
         }
       </div>
       @if (campagne() && avecEtapes()) {
-        <p-steps [model]="etapes" [activeIndex]="etape(campagne()!.statut, campagne()!.statutAvantAnnulation)" [readonly]="true" />
+        <p-steps [model]="etapesDe(campagne()!.statut, campagne()!.statutAvantAnnulation, campagne()!.dateAnnulation)" [activeIndex]="etape(campagne()!.statut, campagne()!.statutAvantAnnulation)" [readonly]="true" [class.annulee]="campagne()!.statut === 7" />
         @if (campagne()!.statut === 7) { <p-message severity="error" [text]="'Campagne annulée : ' + (campagne()!.motifAnnulation ?? '')" /> }
       }
     </div>
@@ -53,6 +53,7 @@ export class CampagneSelecteurComponent implements OnInit {
   readonly statuts = STATUTS_CAMPAGNE;
   readonly etapes = ETAPES_CAMPAGNE;
   readonly etape = etapeCampagne;
+  readonly etapesDe = etapesCampagne;
   readonly severite = severiteCampagne;
 
   ngOnInit(): void {

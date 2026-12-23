@@ -15,7 +15,7 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { MetierApiService } from '../../core/metier-api.service';
 import { CampagneActiveService } from '../../core/campagne-active.service';
 import { messageErreur } from '../../core/admin-api.service';
-import { CampagneResume, ETAPES_CAMPAGNE, STATUTS_CAMPAGNE, etapeCampagne, severiteCampagne } from '../../core/metier';
+import { CampagneResume, ETAPES_CAMPAGNE, STATUTS_CAMPAGNE, etapeCampagne, etapesCampagne, severiteCampagne } from '../../core/metier';
 import { DialogModule } from 'primeng/dialog';
 import { TextareaModule } from 'primeng/textarea';
 
@@ -86,12 +86,13 @@ const ACTIONS: Record<number, { libelle: string; message: string; lien?: string 
               @if (c.statut >= 1 && c.statut <= 5) { <p-button label="Annuler la campagne" icon="pi pi-ban" size="small" [text]="true" severity="danger" (onClick)="ouvrirAnnulation(c)" /> }
             </div>
           </div>
-          <p-steps [model]="etapes" [activeIndex]="etape(c.statut, c.statutAvantAnnulation)" [readonly]="true" />
+          <p-steps [model]="etapesDe(c.statut, c.statutAvantAnnulation, c.dateAnnulation)" [activeIndex]="etape(c.statut, c.statutAvantAnnulation)" [readonly]="true" [class.annulee]="c.statut === 7" />
           <div class="grid small">
             <div>Soumission : <b>{{ c.dateOuvertureSoumission | date: 'dd/MM/yyyy' }} → {{ c.dateClotureSoumission | date: 'dd/MM/yyyy' }}</b></div>
             <div>Lancement de l'affectation : <b>{{ c.dateLancementAffectation ? (c.dateLancementAffectation | date: 'dd/MM/yyyy HH:mm') : '—' }}</b></div>
             <div>Validation des tuteurs : <b>{{ c.dateOuvertureValidationTuteurs ? (c.dateOuvertureValidationTuteurs | date: 'dd/MM/yyyy') : '—' }} → {{ c.dateClotureValidationTuteurs ? (c.dateClotureValidationTuteurs | date: 'dd/MM/yyyy') : '—' }}</b></div>
             <div>Validation finale : <b>{{ c.dateValidationFinale ? (c.dateValidationFinale | date: 'dd/MM/yyyy HH:mm') : '—' }}</b></div>
+            @if (c.statut === 7) { <div style="color:var(--p-red-600)">Annulation : <b>{{ c.dateAnnulation | date: 'dd/MM/yyyy HH:mm' }}</b></div> }
           </div>
           @if (action(); as a) {
             <div class="actions" style="justify-content:flex-start">
@@ -188,6 +189,7 @@ export class CampagnesComponent implements OnInit {
   readonly statuts = STATUTS_CAMPAGNE;
   readonly etapes = ETAPES_CAMPAGNE;
   readonly etape = etapeCampagne;
+  readonly etapesDe = etapesCampagne;
   readonly severite = severiteCampagne;
 
   panneau = false;

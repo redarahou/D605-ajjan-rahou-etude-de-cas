@@ -9,7 +9,7 @@ import { MetierApiService } from '../../core/metier-api.service';
 import { messageErreur } from '../../core/admin-api.service';
 
 type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-interface Etape { titre: string; detail: string; date: string | null; fait: boolean; enCours: boolean }
+interface Etape { titre: string; detail: string; date: string | null; fait: boolean; enCours: boolean; annulee?: boolean }
 
 /** « Suivi de mon dossier » (spécifications § 3.2.4.3). */
 @Component({
@@ -34,12 +34,12 @@ interface Etape { titre: string; detail: string; date: string | null; fait: bool
           <p class="small">{{ d.sujet ? 'Sujet : ' + d.sujet : 'Aucun sujet déposé' }}</p>
           <p-timeline [value]="d.etapes">
             <ng-template #marker let-e>
-              <i [class]="e.fait ? 'pi pi-check-circle' : e.enCours ? 'pi pi-spin pi-spinner' : 'pi pi-circle'"
-                 [style.color]="e.fait ? 'var(--p-green-600)' : e.enCours ? 'var(--p-primary-color)' : 'var(--p-text-muted-color)'"></i>
+              <i [class]="e.annulee ? 'pi pi-ban' : e.fait ? 'pi pi-check-circle' : e.enCours ? 'pi pi-spin pi-spinner' : 'pi pi-circle'"
+                 [style.color]="e.annulee ? 'var(--p-red-600)' : e.fait ? 'var(--p-green-600)' : e.enCours ? 'var(--p-primary-color)' : 'var(--p-text-muted-color)'"></i>
             </ng-template>
             <ng-template #content let-e>
               <div [style.opacity]="e.fait || e.enCours ? 1 : .55">
-                <b>{{ e.titre }}</b> @if (e.date) { <span class="small">· {{ e.date | date: 'dd/MM/yyyy' }}</span> }
+                <b [style.color]="e.annulee ? 'var(--p-red-600)' : null">{{ e.titre }}</b> @if (e.date) { <span class="small">· {{ e.date | date: 'dd/MM/yyyy' }}</span> }
                 <div class="small">{{ e.detail }}</div>
               </div>
             </ng-template>
@@ -77,6 +77,18 @@ export class SuiviDossierComponent implements OnInit {
 
   private etapes(c: Ligne): Etape[] {
     const st: number = c['statut'];
+    if (st === 7) {
+      // Campagne annulée : étapes franchies avant l'annulation, puis l'annulation datée
+      const avant = c['statutAvantAnnulation'] ?? 0;
+      const franchies = this.etapesNormales(c, avant).filter((e) => e.fait);
+      return [...franchies, {
+        titre: 'Campagne annulée', detail: `Motif : ${c['motifAnnulation'] ?? '—'}`, date: c['dateAnnulation'] ?? null, fait: true, enCours: false, annulee: true,
+      }];
+    }
+    return this.etapesNormales(c, st);
+  }
+
+  private etapesNormales(c: Ligne, st: number): Etape[] {
     const ss: number | null = c['statutSujet'] ?? null;
     return [
       { titre: 'Sujet déposé', detail: c['titreSujet'] ?? 'Aucun sujet déposé', date: null, fait: ss !== null, enCours: ss === null && st === 1 },
