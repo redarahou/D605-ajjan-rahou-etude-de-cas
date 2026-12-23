@@ -1,4 +1,6 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import type { RealtimeChannel } from '@supabase/supabase-js';
+import { supabase } from '../../core/supabase';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
@@ -37,9 +39,12 @@ interface Form {
           <h1>Mon sujet de stage</h1>
           <p class="lead">Décrivez votre stage. Le sujet n'est transmis qu'une fois <b>soumis</b> ; vous pouvez le modifier jusqu'à la clôture des dépôts.</p>
         </div>
-        @if (campagnes().length > 1) {
-          <p-select [options]="campagnes()" optionLabel="titre" optionValue="idCampagne" [(ngModel)]="idCampagne" (onChange)="charger()" [style]="{ 'min-width': '16rem' }" />
-        }
+        <div class="toolbar">
+          @if (campagnes().length > 1) {
+            <p-select [options]="campagnes()" optionLabel="titre" optionValue="idCampagne" [(ngModel)]="idCampagne" (onChange)="charger()" [style]="{ 'min-width': '16rem' }" />
+          }
+          <p-button icon="pi pi-refresh" label="Rafraîchir" [outlined]="true" size="small" [loading]="rafraichissement()" (onClick)="rafraichir(true)" />
+        </div>
       </div>
 
       @if (!chargement() && !idCampagne) {
@@ -184,7 +189,7 @@ interface Form {
     .code { font-family: monospace; font-size: 1.05rem; letter-spacing: .05em; }
   `],
 })
-export class MonSujetComponent implements OnInit {
+export class MonSujetComponent implements OnInit, OnDestroy {
   private readonly api = inject(MetierApiService);
   private readonly toast = inject(MessageService);
   private readonly confirmation = inject(ConfirmationService);
@@ -209,6 +214,9 @@ export class MonSujetComponent implements OnInit {
   f: Form = this.vide();
 
   ngOnInit(): void {
+    document.addEventListener('visibilitychange', this.surVisibilite);
+    // Filet de sécurité si le temps réel est indisponible : vérification toutes les 30 s, page visible uniquement
+    this.minuteur = setInterval(() => { if (document.visibilityState === 'visible') this.rafraichir(false); }, 30000);
     this.api.referentielsEtudiant().subscribe({ next: (r) => this.ref.set(r) });
     this.api.campagnesEtudiant().subscribe({
       next: (l) => {
@@ -218,6 +226,68 @@ export class MonSujetComponent implements OnInit {
       },
       error: (e) => { this.chargement.set(false); this.erreur(e); },
     });
+  }
+
+  // ---------- Synchronisation avec le binôme ----------
+  readonly rafraichissement = signal(false);
+  private canal: RealtimeChannel | null = null;
+  private idSujetEcoute: number | null = null;
+  private minuteur: ReturnType<typeof setInterval> | null = null;
+  private delai: ReturnType<typeof setTimeout> | null = null;
+  private readonly surVisibilite = () => { if (document.visibilityState === 'visible') this.rafraichir(false); };
+
+  ngOnDestroy(): void {
+    this.arreterEcoute();
+    if (this.minuteur) clearInterval(this.minuteur);
+    if (this.delai) clearTimeout(this.delai);
+    document.removeEventListener('visibilitychange', this.surVisibilite);
+  }
+
+  /** Recharge le sujet sans fermer le formulaire en cours de saisie. */
+  rafraichir(manuel: boolean): void {
+    if (!this.idCampagne) return;
+    if (manuel) this.rafraichissement.set(true);
+    const avant = JSON.stringify(this.sujet());
+    this.api.monSujet(this.idCampagne).subscribe({
+      next: (r) => {
+        this.rafraichissement.set(false);
+        this.campagne.set(r.campagne);
+        this.sujet.set(r.sujet);
+        if (!r.sujet) this.edition = false;
+        this.ecouter(r.sujet?.idSujet ?? null);
+        if (manuel) this.toast.add({ severity: 'success', summary: 'Données à jour', life: 2000 });
+        else if (avant !== JSON.stringify(r.sujet)) this.toast.add({ severity: 'info', summary: 'Sujet mis à jour', detail: 'Votre binôme a modifié le sujet ou son statut.', life: 5000 });
+      },
+      error: (e) => { this.rafraichissement.set(false); if (manuel) this.erreur(e); },
+    });
+  }
+
+  /** Écoute en temps réel les changements du sujet et de ses stagiaires (Supabase Realtime). */
+  private ecouter(idSujet: number | null): void {
+    if (idSujet === this.idSujetEcoute && this.canal) return;
+    this.arreterEcoute();
+    this.idSujetEcoute = idSujet;
+    if (!idSujet) return;
+    const declencher = () => {
+      if (this.delai) clearTimeout(this.delai);
+      this.delai = setTimeout(() => this.rafraichir(false), 600);
+    };
+    this.canal = supabase.channel(`sujet-${idSujet}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'sujet_stage', filter: `id_sujet=eq.${idSujet}` }, declencher)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'sujet_etudiant', filter: `id_sujet=eq.${idSujet}` }, declencher)
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'sujet_etudiant' }, (p) => {
+        if ((p.old as { id_sujet?: number })?.id_sujet === idSujet) declencher();
+      })
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'sujet_stage' }, (p) => {
+        if ((p.old as { id_sujet?: number })?.id_sujet === idSujet) declencher();
+      })
+      .subscribe();
+  }
+
+  private arreterEcoute(): void {
+    if (this.canal) supabase.removeChannel(this.canal);
+    this.canal = null;
+    this.idSujetEcoute = null;
   }
 
   charger(): void {
@@ -230,6 +300,7 @@ export class MonSujetComponent implements OnInit {
         this.memeLieu = false;
         this.f = this.vide();
         this.chargement.set(false);
+        this.ecouter(r.sujet?.idSujet ?? null);
       },
       error: (e) => { this.chargement.set(false); this.erreur(e); },
     });
