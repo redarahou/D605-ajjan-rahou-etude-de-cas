@@ -39,3 +39,36 @@ pre.json { margin: 0; font-size: .75rem; white-space: pre-wrap; word-break: brea
 /* Cycle de vie d'une campagne annulée : dernière étape « Annulée » en rouge */
 .annulee .p-steps-item-active .p-steps-item-number { background: var(--p-red-500) !important; color: #fff !important; border-color: var(--p-red-500) !important; }
 .annulee .p-steps-item-active .p-steps-item-label { color: var(--p-red-600) !important; font-weight: 600; }
+
+/* ------------------------------------------------------------------ Menu latéral coloré
+   Une couleur par espace (repérée par l'icône du groupe) : bordure, icônes, survol et lien actif. */
+.sidebar, .tiroir {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--p-primary-color) 7%, var(--p-content-background)) 0%, var(--p-content-background) 38%) !important;
+}
+.sidebar .logo, .tiroir .logo { background: linear-gradient(135deg, #6366f1, #8b5cf6 55%, #ec4899); box-shadow: 0 4px 12px rgba(99, 102, 241, .35); }
+.menu .p-panelmenu { gap: .35rem; }
+.menu .p-panelmenu-panel {
+  --grp: var(--p-primary-color);
+  border: 0 !important; background: transparent !important; padding: 0 !important;
+  border-left: 3px solid color-mix(in srgb, var(--grp) 70%, transparent) !important; border-radius: 0 10px 10px 0 !important;
+}
+.menu .p-panelmenu-panel:has(> .p-panelmenu-header .pi-home)        { --grp: #6366f1; border-left-color: transparent !important; }
+.menu .p-panelmenu-panel:has(> .p-panelmenu-header .pi-briefcase)   { --grp: #0d9488; } /* Mon stage (étudiant) */
+.menu .p-panelmenu-panel:has(> .p-panelmenu-header .pi-users)       { --grp: #2563eb; } /* Espace tuteur */
+.menu .p-panelmenu-panel:has(> .p-panelmenu-header .pi-id-card)     { --grp: #7c3aed; } /* Espace référent */
+.menu .p-panelmenu-panel:has(> .p-panelmenu-header .pi-compass)     { --grp: #ea580c; } /* Pilotage */
+.menu .p-panelmenu-panel:has(> .p-panelmenu-header .pi-share-alt)   { --grp: #0284c7; } /* Pilotage (délégation) */
+.menu .p-panelmenu-panel:has(> .p-panelmenu-header .pi-shield)      { --grp: #e11d48; } /* Administration */
+
+.menu .p-panelmenu-header-content { background: color-mix(in srgb, var(--grp) 9%, transparent) !important; border: 0 !important; border-radius: 0 10px 10px 0 !important; }
+.menu .p-panelmenu-header-link { font-weight: 600; color: color-mix(in srgb, var(--grp) 78%, var(--p-text-color)) !important; }
+.menu .p-panelmenu-header-icon, .menu .p-panelmenu-header-link .p-panelmenu-submenu-icon { color: var(--grp) !important; }
+.menu .p-panelmenu-content { background: transparent !important; border: 0 !important; padding: .15rem 0 .35rem !important; }
+.menu .p-panelmenu-item-icon { color: color-mix(in srgb, var(--grp) 80%, var(--p-text-muted-color)) !important; }
+.menu .p-panelmenu-item-content { border-radius: 8px !important; transition: background .15s; }
+.menu .p-panelmenu-item-content:hover { background: color-mix(in srgb, var(--grp) 12%, transparent) !important; }
+.menu .p-panelmenu-item-link-active, .menu .p-menuitem-link-active, .menu .p-panelmenu-item-link.router-link-active {
+  background: color-mix(in srgb, var(--grp) 16%, transparent); border-radius: 8px; font-weight: 600;
+  color: color-mix(in srgb, var(--grp) 85%, var(--p-text-color)) !important;
+}
+.menu .p-panelmenu-item-link-active .p-panelmenu-item-icon, .menu .p-menuitem-link-active .p-panelmenu-item-icon { color: var(--grp) !important; }
