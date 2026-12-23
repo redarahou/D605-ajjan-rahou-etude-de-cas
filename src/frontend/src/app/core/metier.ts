@@ -83,6 +83,8 @@ export interface CampagneResume {
   titre: string;
   statut: number;
   idNiveauFormation: number;
+  /** Couples (formation, niveau) de la campagne, niveau principal en tête. */
+  idsNiveauxFormation?: number[];
   niveau: string;
   periode: string;
   idPeriodeAcademique: number;

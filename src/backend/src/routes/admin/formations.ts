@@ -79,7 +79,7 @@ formationsRouter.delete('/niveaux/:id', asyncHandler(async (req, res) => {
   const niveau = await prisma.niveauFormation.findUnique({ where: { idNiveauFormation: id } });
   if (!niveau) throw new HttpError(404, 'Niveau introuvable.');
   const [campagnes, etudiants, demandes] = await Promise.all([
-    prisma.campagneStage.count({ where: { idNiveauFormation: id } }),
+    prisma.campagneNiveau.count({ where: { idNiveauFormation: id } }),
     prisma.etudiant.count({ where: { idDernierNiveauFormation: id } }),
     prisma.demandeInscription.count({ where: { idNiveauFormation: id } }),
   ]);

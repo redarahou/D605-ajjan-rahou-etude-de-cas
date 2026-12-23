@@ -256,6 +256,7 @@ model SujetStage {
   statut                      Int       @default(0) @db.SmallInt
   origine                     Int       @default(1) @db.SmallInt
   estAjoutExceptionnel        Boolean   @default(false) @map("est_ajout_exceptionnel")
+  idNiveauFormation           Int?      @map("id_niveau_formation")
   motifAjout                  String?   @map("motif_ajout") @db.VarChar(500)
   dateCreation                DateTime  @default(now()) @map("date_creation") @db.Timestamptz(6)
   idUtilisateurCreation       String?   @map("id_utilisateur_creation") @db.Uuid
@@ -467,4 +468,13 @@ model DelegationCampagne {
 
   @@id([idDelegation, idCampagne])
   @@map("delegation_campagne")
+}
+
+/// Couples (formation, niveau) couverts par une campagne ; CampagneStage.idNiveauFormation est le niveau principal.
+model CampagneNiveau {
+  idCampagne        Int @map("id_campagne")
+  idNiveauFormation Int @map("id_niveau_formation")
+
+  @@id([idCampagne, idNiveauFormation])
+  @@map("campagne_niveau")
 }

@@ -9,6 +9,7 @@ import { StepsModule } from 'primeng/steps';
 import { DrawerModule } from 'primeng/drawer';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
+import { MultiSelectModule } from 'primeng/multiselect';
 import { DatePickerModule } from 'primeng/datepicker';
 import { MessageModule } from 'primeng/message';
 import { ConfirmationService, MessageService } from 'primeng/api';
@@ -22,7 +23,7 @@ import { TextareaModule } from 'primeng/textarea';
 
 interface Formulaire {
   titre: string;
-  idNiveauFormation: number | null;
+  idsNiveauxFormation: number[];
   idPeriodeAcademique: number | null;
   dateDebut: Date | null;
   dateFin: Date | null;
@@ -47,7 +48,7 @@ const ACTIONS: Record<number, { libelle: string; message: string; lien?: string 
   selector: 'app-campagnes',
   standalone: true,
   imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, TableModule, ButtonModule, TagModule, StepsModule, DrawerModule,
-    InputTextModule, SelectModule, DatePickerModule, MessageModule, DialogModule, TextareaModule],
+    InputTextModule, SelectModule, DatePickerModule, MessageModule, DialogModule, TextareaModule, MultiSelectModule],
   template: `
     <div class="page">
       <div class="page-head">
@@ -154,9 +155,10 @@ const ACTIONS: Record<number, { libelle: string; message: string; lien?: string 
         </div>
         <div class="grid">
           <div class="field">
-            <label for="niveau">Niveau de formation *</label>
-            <p-select inputId="niveau" [options]="niveaux()" optionLabel="libelle" optionValue="idNiveauFormation" [(ngModel)]="f.idNiveauFormation"
-                      [disabled]="!!edition && edition.statut >= 1" appendTo="body" placeholder="Choisir" styleClass="w-full" />
+            <label for="niveau">Formations et niveaux * <span class="help">(un ou plusieurs)</span></label>
+            <p-multiselect inputId="niveau" [options]="niveaux()" optionLabel="libelle" optionValue="idNiveauFormation" [(ngModel)]="f.idsNiveauxFormation"
+                           [disabled]="!!edition && edition.statut >= 1" appendTo="body" placeholder="Choisir" styleClass="w-full" display="chip"
+                           [filter]="true" [showToggleAll]="false" />
           </div>
           <div class="field">
             <label for="periode">Période académique *</label>
@@ -221,7 +223,7 @@ export class CampagnesComponent implements OnInit {
     this.charger();
     this.api.optionsCampagne().subscribe({
       next: (o) => {
-        this.niveaux.set(o.niveaux.map((n) => ({ ...n, libelle: `${n['libelle']}` })));
+        this.niveaux.set(o.niveaux.map((n) => ({ ...n, libelle: String(n['libelle']).startsWith(String(n['formation'])) ? `${n['libelle']}` : `${n['formation']} – ${n['libelle']}` })));
         this.periodes.set(o.periodes);
       },
     });
@@ -244,7 +246,7 @@ export class CampagnesComponent implements OnInit {
 
   private vide(): Formulaire {
     return {
-      titre: '', idNiveauFormation: null, idPeriodeAcademique: null, dateDebut: new Date(), dateFin: null,
+      titre: '', idsNiveauxFormation: [], idPeriodeAcademique: null, dateDebut: new Date(), dateFin: null,
       dateOuvertureSoumission: null, dateClotureSoumission: null, dateOuvertureValidationTuteurs: null, dateClotureValidationTuteurs: null,
     };
   }
@@ -260,7 +262,7 @@ export class CampagnesComponent implements OnInit {
     this.edition = c;
     this.f = {
       titre: c.titre,
-      idNiveauFormation: c.idNiveauFormation,
+      idsNiveauxFormation: c.idsNiveauxFormation?.length ? [...c.idsNiveauxFormation] : [c.idNiveauFormation],
       idPeriodeAcademique: c.idPeriodeAcademique,
       dateDebut: d(c.dateDebut),
       dateFin: d(c.dateFin),
@@ -274,8 +276,8 @@ export class CampagnesComponent implements OnInit {
 
   enregistrer(): void {
     const f = this.f;
-    if (!f.titre.trim() || !f.idNiveauFormation || !f.idPeriodeAcademique || !f.dateDebut || !f.dateOuvertureSoumission || !f.dateClotureSoumission) {
-      this.toast.add({ severity: 'warn', summary: 'Champs obligatoires', detail: 'Titre, niveau, période et dates de soumission sont obligatoires.' });
+    if (!f.titre.trim() || !f.idsNiveauxFormation.length || !f.idPeriodeAcademique || !f.dateDebut || !f.dateOuvertureSoumission || !f.dateClotureSoumission) {
+      this.toast.add({ severity: 'warn', summary: 'Champs obligatoires', detail: 'Titre, au moins un niveau, période et dates de soumission sont obligatoires.' });
       return;
     }
     const erreurDates = this.controlerDates(f);
@@ -287,7 +289,7 @@ export class CampagnesComponent implements OnInit {
     const d: Record<string, unknown> = { titre: f.titre.trim(), dateDebut: f.dateDebut, dateFin: f.dateFin,
       dateClotureValidationTuteurs: f.dateClotureValidationTuteurs };
     if (st === 0) {
-      d['idNiveauFormation'] = f.idNiveauFormation;
+      d['idsNiveauxFormation'] = f.idsNiveauxFormation;
       d['idPeriodeAcademique'] = f.idPeriodeAcademique;
       d['dateOuvertureSoumission'] = f.dateOuvertureSoumission;
     }

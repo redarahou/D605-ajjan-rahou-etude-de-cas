@@ -114,6 +114,11 @@ interface Form {
         @if (c['statut'] === 1 && (!sujet() || edition)) {
           <div class="card form">
             <h2>Le stage</h2>
+            @if (niveauxCampagne().length > 1 && (!sujet() || sujet()!.monNumero === 1)) {
+              <div class="field"><label>Niveau de formation *</label>
+                <p-select [options]="niveauxCampagne()" optionLabel="libelle" optionValue="idNiveauFormation" [(ngModel)]="idNiveau" placeholder="Choisir votre niveau" styleClass="w-full" />
+                <small class="help">Cette campagne concerne plusieurs niveaux de votre formation.</small></div>
+            }
             <div class="field"><label for="titre">Titre *</label><input pInputText id="titre" [(ngModel)]="f.titre" maxlength="200" /></div>
             <div class="field"><label for="desc">Description des missions *</label><textarea pTextarea id="desc" rows="6" [(ngModel)]="f.description"></textarea></div>
             <div class="grid">
@@ -196,6 +201,9 @@ export class MonSujetComponent implements OnInit, OnDestroy {
 
   readonly campagnes = signal<Ligne[]>([]);
   readonly campagne = signal<Ligne | null>(null);
+  /** Niveaux de la campagne pour la formation de l'étudiant (choix demandé s'il y en a plusieurs). */
+  readonly niveauxCampagne = computed(() => (this.campagne()?.['niveaux'] ?? []) as { idNiveauFormation: number; libelle: string }[]);
+  idNiveau: number | null = null;
   readonly sujet = signal<SujetEtudiant | null>(null);
   readonly ref = signal<{ types: Ligne[]; domaines: Ligne[]; secteurs: Ligne[] }>({ types: [], domaines: [], secteurs: [] });
   readonly chargement = signal(true);
@@ -299,6 +307,7 @@ export class MonSujetComponent implements OnInit, OnDestroy {
         this.edition = false;
         this.memeLieu = false;
         this.f = this.vide();
+        this.idNiveau = (r.sujet as { idNiveauFormation?: number | null } | null)?.idNiveauFormation ?? null;
         this.chargement.set(false);
         this.ecouter(r.sujet?.idSujet ?? null);
       },
@@ -355,6 +364,7 @@ export class MonSujetComponent implements OnInit, OnDestroy {
       !f.emailEntreprise.trim() && 'e-mail entreprise', !f.telephoneEntreprise.trim() && 'téléphone entreprise', !f.lieuAdresse.trim() && 'adresse du lieu',
       !f.lieuCodePostal.trim() && 'code postal du lieu', !f.lieuVille.trim() && 'ville du lieu', f.lieuCodePays.trim().length !== 2 && 'pays du lieu',
       !f.dateDebutStage && 'date de début', !f.dateFinStage && 'date de fin',
+      this.niveauxCampagne().length > 1 && !this.idNiveau && (!this.sujet() || this.sujet()!.monNumero === 1) && 'niveau de formation',
     ].filter(Boolean);
     if (manquants.length) {
       this.toast.add({ severity: 'warn', summary: 'Champs à compléter', detail: manquants.join(', '), life: 6000 });
@@ -370,6 +380,7 @@ export class MonSujetComponent implements OnInit, OnDestroy {
       lieuAdresse: f.lieuAdresse.trim(), lieuCodePostal: f.lieuCodePostal.trim(), lieuDepartement: vide(f.lieuDepartement), lieuVille: f.lieuVille.trim(),
       lieuCodePays: f.lieuCodePays.trim(), nomReferentEntreprise: vide(f.nomReferentEntreprise), emailReferentEntreprise: vide(f.emailReferentEntreprise),
       telephoneReferentEntreprise: vide(f.telephoneReferentEntreprise), dateDebutStage: f.dateDebutStage, dateFinStage: f.dateFinStage, nombreStagiaires: f.nombreStagiaires,
+      idNiveauFormation: this.niveauxCampagne().length > 1 ? this.idNiveau : null,
     };
     const s = this.sujet();
     this.enCours.set(true);

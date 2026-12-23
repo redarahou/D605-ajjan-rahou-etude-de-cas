@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from './prisma';
 import { notifier } from './notifications';
+import { etudiantsDeLaCampagne } from './campagnes';
 
 /**
  * Gestion dynamique du calendrier des campagnes (spécification § 4.4.5).
@@ -25,10 +26,8 @@ export function echeanceDepassee(cloture: Date | null | undefined, maintenant = 
 
 type Campagne = { idCampagne: number; titre: string; idNiveauFormation: number; idResponsable: string };
 
-async function etudiantsDeLaFormation(tx: Prisma.TransactionClient, idNiveauFormation: number): Promise<string[]> {
-  const n = await tx.niveauFormation.findUniqueOrThrow({ where: { idNiveauFormation } });
-  const e = await tx.etudiant.findMany({ where: { idFormation: n.idFormation }, select: { idEtudiant: true } });
-  return e.map((x) => x.idEtudiant);
+async function etudiantsDeLaFormation(tx: Prisma.TransactionClient, idCampagne: number): Promise<string[]> {
+  return etudiantsDeLaCampagne(tx, idCampagne);
 }
 
 async function tuteursAffectes(tx: Prisma.TransactionClient, idCampagne: number): Promise<string[]> {
@@ -45,7 +44,7 @@ export async function cloturerSoumission(tx: Prisma.TransactionClient, c: Campag
   const r = await tx.campagneStage.updateMany({ where: { idCampagne: c.idCampagne, statut: 1 }, data });
   if (!r.count) return false;
   await tx.sujetStage.updateMany({ where: { idCampagne: c.idCampagne, statut: 1 }, data: { statut: 2 } });
-  await notifier(tx, await etudiantsDeLaFormation(tx, c.idNiveauFormation), 'SOUMISSION_CLOTUREE',
+  await notifier(tx, await etudiantsDeLaFormation(tx, c.idCampagne), 'SOUMISSION_CLOTUREE',
     'Soumission des sujets clôturée', `Les sujets de « ${c.titre} » sont figés.`, c.idCampagne);
   if (automatique) {
     await notifier(tx, [c.idResponsable], 'SOUMISSION_CLOTUREE',
@@ -59,7 +58,7 @@ export async function rouvrirSoumission(tx: Prisma.TransactionClient, c: Campagn
   const r = await tx.campagneStage.updateMany({ where: { idCampagne: c.idCampagne, statut: 2 }, data: { statut: 1 } });
   if (!r.count) return false;
   await tx.sujetStage.updateMany({ where: { idCampagne: c.idCampagne, statut: 2 }, data: { statut: 1 } });
-  await notifier(tx, await etudiantsDeLaFormation(tx, c.idNiveauFormation), 'SOUMISSION_OUVERTE',
+  await notifier(tx, await etudiantsDeLaFormation(tx, c.idCampagne), 'SOUMISSION_OUVERTE',
     'Soumission des sujets rouverte', `La soumission de « ${c.titre} » est prolongée jusqu’au ${frParis(nouvelleCloture)} inclus.`, c.idCampagne);
   return true;
 }

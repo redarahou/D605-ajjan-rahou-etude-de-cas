@@ -7,7 +7,7 @@ import { HttpError, asyncHandler, jsonSafe } from '../../lib/http';
 import { notifier } from '../../lib/notifications';
 import { cloturerSoumission, cloturerValidation, echeanceDepassee, frParis, jourParis, rouvrirSoumission, rouvrirValidation, synchroniserCalendrier } from '../../lib/calendrier';
 import { donneesSujet, resoudreSecteur, sujetSchema } from '../../lib/sujets';
-import { STATUTS_CAMPAGNE, STATUT_ANNULEE, campagneDuResponsable, exigerResponsableStage, exigerNonAnnulee, exigerStatut, synchroniserRegles } from '../../lib/campagnes';
+import { STATUTS_CAMPAGNE, STATUT_ANNULEE, campagneDuResponsable, etudiantsDeLaCampagne, exigerResponsableStage, exigerNonAnnulee, exigerStatut, niveauDuSujet, niveauxDeCampagne, synchroniserRegles } from '../../lib/campagnes';
 import { Contexte, calculer, chargerContexte, evaluer } from '../../lib/affectation';
 
 /**
@@ -34,7 +34,9 @@ campagnesRouter.get('/options', asyncHandler(async (_req, res) => {
 campagnesRouter.get('/campagnes', asyncHandler(async (req, res) => {
   res.json(await prisma.$queryRaw`
     select c.id_campagne as "idCampagne", c.titre, c.statut, c.id_niveau_formation as "idNiveauFormation",
-           n.libelle as niveau, p.libelle as periode, c.id_periode_academique as "idPeriodeAcademique",
+           (select array_agg(cn.id_niveau_formation order by (cn.id_niveau_formation <> c.id_niveau_formation), cn.id_niveau_formation)
+              from public.campagne_niveau cn where cn.id_campagne = c.id_campagne) as "idsNiveauxFormation",
+           public.libelle_niveaux_campagne(c.id_campagne) as niveau, p.libelle as periode, c.id_periode_academique as "idPeriodeAcademique",
            c.date_debut as "dateDebut", c.date_fin as "dateFin",
            c.date_ouverture_soumission as "dateOuvertureSoumission", c.date_cloture_soumission as "dateClotureSoumission",
            c.date_lancement_affectation as "dateLancementAffectation",
@@ -51,7 +53,6 @@ campagnesRouter.get('/campagnes', asyncHandler(async (req, res) => {
            (select count(*)::int from public.affectation a join public.sujet_stage s using (id_sujet)
               where s.id_campagne = c.id_campagne and a.est_courante) as "nbAffectes"
     from public.campagne_stage c
-    join public.niveau_formation n on n.id_niveau_formation = c.id_niveau_formation
     join public.periode_academique p on p.id_periode_academique = c.id_periode_academique
     join public.utilisateur ur on ur.id_utilisateur = c.id_responsable
     left join lateral (
@@ -67,7 +68,9 @@ campagnesRouter.get('/campagnes', asyncHandler(async (req, res) => {
 
 const campagneSchema = z.object({
   titre: z.string().trim().min(3).max(200),
-  idNiveauFormation: z.number().int().positive(),
+  idNiveauFormation: z.number().int().positive().optional(),
+  /** Couples (formation, niveau) couverts par la campagne ; le premier est le niveau principal. */
+  idsNiveauxFormation: z.array(z.number().int().positive()).min(1, 'Choisissez au moins un niveau de formation.').max(20).optional(),
   idPeriodeAcademique: z.number().int().positive(),
   dateDebut: z.coerce.date(),
   dateFin: z.coerce.date().nullable().optional(),
@@ -109,10 +112,13 @@ function controlerCalendrier(c: Calendrier, modifiees?: Set<string>): void {
 
 campagnesRouter.post('/campagnes', asyncHandler(async (req, res) => {
   exigerResponsableStage(req);
-  const d = campagneSchema.parse(req.body);
+  const { idsNiveauxFormation, ...d } = campagneSchema.parse(req.body);
+  const niveaux = [...new Set(idsNiveauxFormation ?? (d.idNiveauFormation ? [d.idNiveauFormation] : []))];
+  if (!niveaux.length) throw new HttpError(400, 'Choisissez au moins un niveau de formation.');
   controlerCalendrier(d);
   const c = await enTantQue(moi(req), async (tx) => {
-    const cree = await tx.campagneStage.create({ data: { ...d, idResponsable: moi(req), statut: 0 } });
+    const cree = await tx.campagneStage.create({ data: { ...d, idNiveauFormation: niveaux[0], idResponsable: moi(req), statut: 0 } });
+    await tx.campagneNiveau.createMany({ data: niveaux.map((n) => ({ idCampagne: cree.idCampagne, idNiveauFormation: n })), skipDuplicates: true });
     // Règles fixes (capacité, disponibilité) : toujours appliquées par l'algorithme
     await tx.regleAffectation.createMany({
       data: [
@@ -130,7 +136,18 @@ campagnesRouter.patch('/campagnes/:id', asyncHandler(async (req, res) => {
   const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req), 'GERER_CAMPAGNE');
   exigerNonAnnulee(c.statut);
   if (c.statut === 6) throw new HttpError(409, 'Campagne validée : elle n’est plus modifiable.');
-  const d = campagneSchema.partial().parse(req.body);
+  const { idsNiveauxFormation, ...d } = campagneSchema.partial().parse(req.body);
+  let nouveauxNiveaux: number[] | null = null;
+  if (idsNiveauxFormation) {
+    const actuels = (await niveauxDeCampagne(c.idCampagne)).map((n) => n.idNiveauFormation);
+    const demandes = [...new Set(idsNiveauxFormation)];
+    const identiques = actuels.length === demandes.length && actuels[0] === demandes[0] && demandes.every((x) => actuels.includes(x));
+    if (!identiques) {
+      if (c.statut >= 1) throw new HttpError(409, 'La soumission est ouverte : les niveaux de formation ne sont plus modifiables.');
+      nouveauxNiveaux = demandes;
+      d.idNiveauFormation = demandes[0];
+    }
+  }
   const change = (k: keyof typeof d, actuel: Date | number | null | undefined): boolean => {
     if (!(k in d)) return false;
     const v = d[k] as Date | number | null | undefined;
@@ -172,6 +189,12 @@ campagnesRouter.patch('/campagnes/:id', asyncHandler(async (req, res) => {
   const messages: string[] = [];
   const maj = await enTantQue(moi(req), async (tx) => {
     const r = await tx.campagneStage.update({ where: { idCampagne: c.idCampagne }, data: d });
+    if (nouveauxNiveaux) {
+      await tx.campagneNiveau.deleteMany({ where: { idCampagne: c.idCampagne, idNiveauFormation: { notIn: nouveauxNiveaux } } });
+      await tx.campagneNiveau.createMany({ data: nouveauxNiveaux.map((n) => ({ idCampagne: c.idCampagne, idNiveauFormation: n })), skipDuplicates: true });
+      await tx.$executeRaw`update public.sujet_stage set id_niveau_formation = ${nouveauxNiveaux[0]} where id_campagne = ${c.idCampagne}
+        and (id_niveau_formation is null or not (id_niveau_formation = any(${nouveauxNiveaux}::int[])))`;
+    }
     if (c.statut === 2 && modifiees.has('dateClotureSoumission') && prolonge(cal.dateClotureSoumission, c.dateClotureSoumission)) {
       if (await rouvrirSoumission(tx, c, cal.dateClotureSoumission)) {
         messages.push(`Soumission prolongée jusqu’au ${frParis(cal.dateClotureSoumission)} : la phase « Soumission ouverte » est rouverte et les étudiants sont notifiés.`);
@@ -232,7 +255,7 @@ campagnesRouter.post('/campagnes/:id/annuler', asyncHandler(async (req, res) => 
       where: { idCampagne: c.idCampagne },
       data: { statut: STATUT_ANNULEE, statutAvantAnnulation: c.statut, dateAnnulation: new Date(), motifAnnulation: motif },
     });
-    const etudiants = await etudiantsDeLaCampagne(tx, c.idNiveauFormation);
+    const etudiants = await etudiantsDeLaCampagne(tx, c.idCampagne);
     const tuteurs = (await tx.jeuPreferencesTuteur.findMany({ where: { idCampagne: c.idCampagne }, select: { idEnseignant: true } })).map((j) => j.idEnseignant);
     await notifier(tx, [...new Set([...etudiants, ...tuteurs])], 'CAMPAGNE_ANNULEE', 'Campagne de stage annulée',
       `La campagne « ${c.titre} » a été annulée par le responsable de stage. Motif : ${motif}`, c.idCampagne);
@@ -240,12 +263,6 @@ campagnesRouter.post('/campagnes/:id/annuler', asyncHandler(async (req, res) => 
   res.json({ message: `Campagne « ${c.titre} » annulée.` });
 }));
 
-/** Étudiants de la formation de la campagne (destinataires des notifications « étudiants »). */
-async function etudiantsDeLaCampagne(tx: Prisma.TransactionClient, idNiveauFormation: number): Promise<string[]> {
-  const n = await tx.niveauFormation.findUniqueOrThrow({ where: { idNiveauFormation } });
-  const e = await tx.etudiant.findMany({ where: { idFormation: n.idFormation }, select: { idEtudiant: true } });
-  return e.map((x) => x.idEtudiant);
-}
 
 async function tuteursAffectes(tx: Prisma.TransactionClient, idCampagne: number): Promise<string[]> {
   const l = await tx.$queryRaw<{ id_enseignant: string }[]>`
@@ -277,7 +294,7 @@ campagnesRouter.post('/campagnes/:id/phase-suivante', asyncHandler(async (req, r
           where: { idCampagne: c.idCampagne },
           data: { statut: 1, ...(c.dateOuvertureSoumission > maintenant ? { dateOuvertureSoumission: maintenant } : {}) },
         });
-        await notifier(tx, await etudiantsDeLaCampagne(tx, c.idNiveauFormation), 'SOUMISSION_OUVERTE',
+        await notifier(tx, await etudiantsDeLaCampagne(tx, c.idCampagne), 'SOUMISSION_OUVERTE',
           'Soumission des sujets ouverte', `Vous pouvez déposer votre sujet de stage pour « ${c.titre} ».`, c.idCampagne);
         break;
       }
@@ -317,6 +334,7 @@ campagnesRouter.get('/campagnes/:id/sujets', asyncHandler(async (req, res) => {
   res.json(await prisma.$queryRaw`
     select s.id_sujet as "idSujet", s.code_sujet as "codeSujet", s.titre, s.statut, s.nombre_stagiaires as "nombreStagiaires",
            s.origine, s.est_ajout_exceptionnel as "ajoutExceptionnel", s.motif_ajout as "motifAjout",
+           (select nf.libelle from public.niveau_formation nf where nf.id_niveau_formation = s.id_niveau_formation) as niveau,
            s.nom_entreprise as "nomEntreprise", t.libelle as "typeStage",
            d.libelle || coalesce(' › ' || sd.libelle, '') as domaine, sa.libelle as secteur,
            s.lieu_ville || ' (' || s.lieu_code_postal || ', ' || s.lieu_code_pays || ')' as lieu,
@@ -365,9 +383,11 @@ campagnesRouter.post('/campagnes/:id/sujets', asyncHandler(async (req, res) => {
   if (c.statut === 6 && !idEnseignant) throw new HttpError(400, 'La validation finale est prononcée : choisissez le tuteur du sujet.');
   if (idEnseignant) await campagneDuResponsable(idCampagne, moi(req), 'AFFECTATION');
 
-  const n = await prisma.niveauFormation.findUniqueOrThrow({ where: { idNiveauFormation: c.idNiveauFormation } });
-  const etus = await prisma.etudiant.findMany({ where: { idEtudiant: { in: ids }, idFormation: n.idFormation } });
-  if (etus.length !== ids.length) throw new HttpError(400, 'Les stagiaires doivent être des étudiants de la formation de la campagne.');
+  const formations = new Set((await niveauxDeCampagne(c.idCampagne)).map((n) => n.idFormation));
+  const etus = await prisma.etudiant.findMany({ where: { idEtudiant: { in: ids }, idFormation: { in: [...formations] } } });
+  if (etus.length !== ids.length) throw new HttpError(400, 'Les stagiaires doivent être des étudiants d’une formation de la campagne.');
+  const premier = etus.find((e) => e.idEtudiant === ids[0])!;
+  const idNiveauSujet = await niveauDuSujet(c.idCampagne, premier.idFormation, z.number().int().positive().nullable().optional().parse(req.body?.idNiveauFormation));
   const liens = await prisma.$queryRaw<{ id_etudiant: string; code_sujet: string; statut: number }[]>`
     select se.id_etudiant, s.code_sujet, s.statut from public.sujet_etudiant se join public.sujet_stage s using (id_sujet)
     where se.id_campagne = ${c.idCampagne} and se.id_etudiant = any(${ids}::uuid[])`;
@@ -385,7 +405,7 @@ campagnesRouter.post('/campagnes/:id/sujets', asyncHandler(async (req, res) => {
     const idSecteur = await resoudreSecteur(tx, d, moi(req));
     const sujet = await tx.sujetStage.create({
       data: {
-        ...donneesSujet(d, idSecteur), idCampagne: c.idCampagne, statut: 2, origine: 2,
+        ...donneesSujet(d, idSecteur), idCampagne: c.idCampagne, statut: 2, origine: 2, idNiveauFormation: idNiveauSujet,
         estAjoutExceptionnel: true, motifAjout: x.motif, idUtilisateurCreation: moi(req),
       },
     });
@@ -420,12 +440,11 @@ campagnesRouter.post('/campagnes/:id/sujets', asyncHandler(async (req, res) => {
 campagnesRouter.get('/campagnes/:id/etudiants-sans-sujet', asyncHandler(async (req, res) => {
   const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req));
   res.json(await prisma.$queryRaw`
-    select e.id_etudiant as "idEtudiant", u.prenom || ' ' || u.nom as nom, u.email, e.numero_etudiant as "numeroEtudiant",
+    select e.id_etudiant as "idEtudiant", u.prenom || ' ' || u.nom as nom, u.email, e.numero_etudiant as "numeroEtudiant", e.id_formation as "idFormation",
            exists (select 1 from public.sujet_etudiant se where se.id_campagne = ${c.idCampagne} and se.id_etudiant = e.id_etudiant) as "brouillon"
     from public.etudiant e
     join public.utilisateur u on u.id_utilisateur = e.id_etudiant
-    join public.niveau_formation n on n.id_formation = e.id_formation and n.id_niveau_formation = ${c.idNiveauFormation}
-    where u.est_actif and not exists (
+    where u.est_actif and public.campagne_couvre_formation(${c.idCampagne}, e.id_formation) and not exists (
       select 1 from public.sujet_etudiant se join public.sujet_stage s using (id_sujet)
       where se.id_campagne = ${c.idCampagne} and se.id_etudiant = e.id_etudiant and s.statut >= 1)
     order by u.nom, u.prenom`);

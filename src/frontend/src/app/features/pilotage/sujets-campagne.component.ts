@@ -106,6 +106,11 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
               <div class="field"><label>Stagiaire(s) * <span class="help">(un seul, ou deux pour un binôme)</span></label>
                 <p-multiselect [options]="etudiants()" optionLabel="libelle" optionValue="idEtudiant" [(ngModel)]="idsEtudiants" [selectionLimit]="2"
                                [filter]="true" placeholder="Étudiants de la formation sans sujet soumis" appendTo="body" styleClass="w-full" display="chip" /></div>
+              @if ((campagne()?.idsNiveauxFormation?.length ?? 0) > 1) {
+                <div class="field"><label>Niveau de formation du sujet</label>
+                  <p-select [options]="niveauxCampagne()" optionLabel="libelle" optionValue="idNiveauFormation" [(ngModel)]="idNiveauSujet" [showClear]="true"
+                            placeholder="Déduit de la formation du stagiaire si un seul niveau correspond" appendTo="body" styleClass="w-full" /></div>
+              }
               <div class="field"><label>Motif de l'ajout exceptionnel *</label>
                 <textarea pTextarea rows="2" [(ngModel)]="motifAjout" placeholder="Ex. : absence pour raison médicale pendant la soumission"></textarea></div>
               @if ((campagne()?.statut ?? 0) >= 3 && peutCampagne('AFFECTATION')) {
@@ -204,6 +209,8 @@ export class SujetsCampagneComponent {
   idTuteur: string | null = null;
   motifDerogation = '';
   readonly etudiants = signal<Ligne[]>([]);
+  readonly niveauxCampagne = signal<Ligne[]>([]);
+  idNiveauSujet: number | null = null;
   readonly tuteursDispo = signal<Ligne[]>([]);
   readonly ajoutPossible = computed(() => [2, 3, 4, 5, 6].includes(this.campagne()?.statut ?? -1) && peut(this.campagne(), 'GERER_SUJETS'));
   f: Ligne = {};
@@ -245,6 +252,13 @@ export class SujetsCampagneComponent {
       });
     }
     this.idsEtudiants = [];
+    this.idNiveauSujet = null;
+    this.niveauxCampagne.set([]);
+    if ((c.idsNiveauxFormation?.length ?? 0) > 1) {
+      this.api.optionsCampagne().subscribe({
+        next: (o) => this.niveauxCampagne.set(o.niveaux.filter((n) => c.idsNiveauxFormation!.includes(n['idNiveauFormation'] as number))),
+      });
+    }
     this.motifAjout = '';
     this.idTuteur = null;
     this.motifDerogation = '';
@@ -314,7 +328,7 @@ export class SujetsCampagneComponent {
       }
       this.enCours.set(true);
       this.api.ajouterSujetExceptionnel(c.idCampagne, {
-        ...corps, idsEtudiants: this.idsEtudiants, motif: this.motifAjout.trim(),
+        ...corps, idsEtudiants: this.idsEtudiants, motif: this.motifAjout.trim(), idNiveauFormation: this.idNiveauSujet,
         idEnseignant: this.idTuteur, motifDerogation: this.depassementAjout() ? this.motifDerogation.trim() || null : null,
       }).subscribe({
         next: (r) => {

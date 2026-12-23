@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { prisma } from './prisma';
 import { HttpError } from './http';
 import { definirDelegation } from './contexte';
@@ -104,4 +105,46 @@ export async function synchroniserRegles(idCampagne: number): Promise<void> {
     from public.critere_preference c
     where c.est_actif
       and not exists (select 1 from public.regle_affectation r where r.id_campagne = ${idCampagne} and r.id_critere = c.id_critere)`;
+}
+
+type Client = Prisma.TransactionClient | typeof prisma;
+
+/** Couples (formation, niveau) d'une campagne ; le niveau principal est en tête. */
+export async function niveauxDeCampagne(idCampagne: number, client: Client = prisma) {
+  return client.$queryRaw<{ idNiveauFormation: number; idFormation: number; libelle: string; formation: string; principal: boolean }[]>`
+    select n.id_niveau_formation as "idNiveauFormation", n.id_formation as "idFormation", n.libelle, f.libelle as formation,
+           (n.id_niveau_formation = c.id_niveau_formation) as principal
+    from public.campagne_niveau cn
+    join public.campagne_stage c on c.id_campagne = cn.id_campagne
+    join public.niveau_formation n on n.id_niveau_formation = cn.id_niveau_formation
+    join public.formation f on f.id_formation = n.id_formation
+    where cn.id_campagne = ${idCampagne}
+    order by (n.id_niveau_formation = c.id_niveau_formation) desc, f.libelle, n.code`;
+}
+
+/** Étudiants des formations couvertes par la campagne (destinataires des notifications « étudiants »). */
+export async function etudiantsDeLaCampagne(client: Client, idCampagne: number): Promise<string[]> {
+  const l = await client.$queryRaw<{ id_etudiant: string }[]>`
+    select distinct e.id_etudiant from public.etudiant e
+    join public.niveau_formation n on n.id_formation = e.id_formation
+    join public.campagne_niveau cn on cn.id_niveau_formation = n.id_niveau_formation
+    where cn.id_campagne = ${idCampagne}`;
+  return l.map((x) => x.id_etudiant);
+}
+
+/**
+ * Niveau d'un sujet : parmi les niveaux de la campagne, celui de la formation du stagiaire.
+ * S'il y en a plusieurs, le niveau choisi doit en faire partie (sinon erreur explicite).
+ */
+export async function niveauDuSujet(idCampagne: number, idFormation: number, choisi: number | null | undefined, client: Client = prisma): Promise<number> {
+  const possibles = (await niveauxDeCampagne(idCampagne, client)).filter((n) => n.idFormation === idFormation);
+  if (!possibles.length) throw new HttpError(403, 'Cette campagne ne concerne pas la formation de l’étudiant.');
+  if (choisi) {
+    if (!possibles.some((n) => n.idNiveauFormation === choisi)) throw new HttpError(400, 'Niveau de formation non proposé par la campagne pour cette formation.');
+    return choisi;
+  }
+  if (possibles.length > 1) {
+    throw new HttpError(400, `Choisissez le niveau de formation du sujet : ${possibles.map((n) => n.libelle).join(', ')}.`);
+  }
+  return possibles[0].idNiveauFormation;
 }

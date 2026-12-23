@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { prisma, enTantQue } from '../lib/prisma';
 import { HttpError, asyncHandler, jsonSafe } from '../lib/http';
 import { notifier } from '../lib/notifications';
-import { synchroniserRegles } from '../lib/campagnes';
 import { normaliser } from '../lib/affectation';
+import { niveauxDeCampagne, synchroniserRegles } from '../lib/campagnes';
 
 /**
  * Espace tuteur (spécifications § 4.2 et § 3.2.3.1 à 3.2.3.3) : positionnement sur les campagnes,
@@ -18,7 +18,7 @@ const moi = (req: { utilisateur?: { id: string } }) => req.utilisateur!.id;
 /** Campagnes visibles des tuteurs (soumission ouverte ou au-delà) avec l'état de mon positionnement. */
 tuteurRouter.get('/campagnes', asyncHandler(async (req, res) => {
   res.json(await prisma.$queryRaw`
-    select c.id_campagne as "idCampagne", c.titre, c.statut, c.motif_annulation as "motifAnnulation", c.statut_avant_annulation as "statutAvantAnnulation", c.date_annulation as "dateAnnulation", n.libelle as niveau, p.libelle as periode,
+    select c.id_campagne as "idCampagne", c.titre, c.statut, c.motif_annulation as "motifAnnulation", c.statut_avant_annulation as "statutAvantAnnulation", c.date_annulation as "dateAnnulation", public.libelle_niveaux_campagne(c.id_campagne) as niveau, p.libelle as periode,
            c.date_ouverture_soumission as "dateOuvertureSoumission", c.date_cloture_soumission as "dateClotureSoumission",
            u.prenom || ' ' || u.nom as responsable,
            j.id_jeu_preferences as "idJeu", j.nombre_max_sujets as capacite,
@@ -27,7 +27,6 @@ tuteurRouter.get('/campagnes', asyncHandler(async (req, res) => {
            (select count(*)::int from public.affectation a join public.sujet_stage s using (id_sujet)
               where s.id_campagne = c.id_campagne and a.est_courante and a.id_enseignant = ${moi(req)}::uuid) as "nbSujetsAffectes"
     from public.campagne_stage c
-    join public.niveau_formation n on n.id_niveau_formation = c.id_niveau_formation
     join public.periode_academique p on p.id_periode_academique = c.id_periode_academique
     join public.utilisateur u on u.id_utilisateur = c.id_responsable
     left join public.jeu_preferences_tuteur j on j.id_campagne = c.id_campagne and j.id_enseignant = ${moi(req)}::uuid
@@ -49,13 +48,12 @@ function exigerCampagneActive(statut: number): void {
  * Critères portés par la campagne (niveau, formation, période) : la valeur est identique pour tous les sujets,
  * seules les valeurs de la campagne sont proposées ; les autres sont présentées grisées.
  */
-async function valeursDeLaCampagne(c: { idNiveauFormation: number; idPeriodeAcademique: number }, source: string, referentiel: string | null): Promise<number[] | null> {
+async function valeursDeLaCampagne(c: { idCampagne: number; idPeriodeAcademique: number }, source: string, referentiel: string | null): Promise<number[] | null> {
   if (source !== 'CAMPAGNE') return null;
-  if (referentiel === 'niveau_formation') return [c.idNiveauFormation];
   if (referentiel === 'periode_academique') return [c.idPeriodeAcademique];
-  if (referentiel === 'formation') {
-    const n = await prisma.niveauFormation.findUnique({ where: { idNiveauFormation: c.idNiveauFormation } });
-    return n ? [n.idFormation] : null;
+  if (referentiel === 'niveau_formation' || referentiel === 'formation') {
+    const n = await niveauxDeCampagne(c.idCampagne);
+    return [...new Set(n.map((x) => (referentiel === 'formation' ? x.idFormation : x.idNiveauFormation)))];
   }
   return null;
 }
