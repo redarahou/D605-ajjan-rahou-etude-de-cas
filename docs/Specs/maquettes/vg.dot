@@ -19,7 +19,7 @@ subgraph cluster_2 { label="Partie 2 · Préférences tuteurs et référentiels"
   JeuPreferencesTuteur [color="#8e6aa3" fontcolor="#3f2552" ];
   PreferenceTuteur [color="#8e6aa3" fontcolor="#3f2552" ];
 }
-subgraph cluster_3 { label="Partie 3 · Campagnes, sujets et affectation"; fontname="DejaVu Sans"; fontsize=15; fontcolor="#5a4600"; style="rounded,filled"; fillcolor="#fdf9ec"; color="#c9a83c"; 
+subgraph cluster_3 { label="Partie 3 · Campagnes, sujets, affectation et délégation"; fontname="DejaVu Sans"; fontsize=15; fontcolor="#5a4600"; style="rounded,filled"; fillcolor="#fdf9ec"; color="#c9a83c"; 
   PeriodeAcademique [color="#c9a83c" fontcolor="#5a4600" ];
   CampagneStage [color="#c9a83c" fontcolor="#5a4600" ];
   RegleAffectation [color="#c9a83c" fontcolor="#5a4600" ];
@@ -28,10 +28,8 @@ subgraph cluster_3 { label="Partie 3 · Campagnes, sujets et affectation"; fontn
   ExecutionAffectation [color="#c9a83c" fontcolor="#5a4600" ];
   Affectation [color="#c9a83c" fontcolor="#5a4600" ];
   DemandeModification [color="#c9a83c" fontcolor="#5a4600" ];
-}
-subgraph cluster_4 { label="Partie 4 · Délégation du responsable de stage (v6)"; fontname="DejaVu Sans"; fontsize=15; fontcolor="#1d5a33"; style="rounded,filled"; fillcolor="#eaf6ee"; color="#3d9a5d"; penwidth=2.2
-  Delegation [color="#3d9a5d" fontcolor="#1d5a33" penwidth=2];
-  DelegationCampagne [color="#3d9a5d" fontcolor="#1d5a33" penwidth=2];
+  Delegation [color="#c9a83c" fontcolor="#5a4600" ];
+  DelegationCampagne [color="#c9a83c" fontcolor="#5a4600" ];
 }
 subgraph cluster_5 { label="Traçabilité et paramétrage (transverse)"; fontname="DejaVu Sans"; fontsize=15; fontcolor="#333333"; style="rounded,filled"; fillcolor="#f7f7f7"; color="#888888"; 
   JournalAudit [color="#888888" fontcolor="#333333" ];
@@ -75,10 +73,10 @@ Utilisateur -> Etudiant;
 Utilisateur -> Enseignant;
 Utilisateur -> Notification;
 Utilisateur -> JournalAudit;
-Utilisateur -> Delegation [color="#2f8a50" penwidth=1.8 fontcolor="#2f8a50" ];
-Utilisateur -> Delegation [color="#2f8a50" penwidth=1.8 fontcolor="#2f8a50" ];
-Delegation -> DelegationCampagne [color="#2f8a50" penwidth=1.8 fontcolor="#2f8a50" ];
-CampagneStage -> DelegationCampagne [color="#2f8a50" penwidth=1.8 fontcolor="#2f8a50" ];
-Delegation -> JournalAudit [color="#2f8a50" penwidth=1.8 fontcolor="#2f8a50" ];
+Utilisateur -> Delegation;
+Utilisateur -> Delegation;
+Delegation -> DelegationCampagne;
+CampagneStage -> DelegationCampagne;
+Delegation -> JournalAudit;
 ConfigurationSmtp -> ModeleEmail [style=invis];
 }
