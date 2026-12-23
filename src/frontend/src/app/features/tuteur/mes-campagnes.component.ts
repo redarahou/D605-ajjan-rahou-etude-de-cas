@@ -13,6 +13,8 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { ProgressBarModule } from 'primeng/progressbar';
 import { MessageModule } from 'primeng/message';
 import { MessageService } from 'primeng/api';
+import { from } from 'rxjs';
+import { concatMap, toArray } from 'rxjs/operators';
 import { MetierApiService } from '../../core/metier-api.service';
 import { messageErreur } from '../../core/admin-api.service';
 import { CriterePositionnement, ETATS_POSITIONNEMENT, Positionnement, PreferenceSaisie, STATUTS_CAMPAGNE } from '../../core/metier';
@@ -122,9 +124,10 @@ const cle = (v: { valeurRef: number | null; valeurTexte: string | null; niveauZo
 
         @if (p.modifiable) {
           <div class="actions">
+            <p-button label="Enregistrer tout" icon="pi pi-save" [outlined]="true" [disabled]="!nonEnregistres()" [loading]="enCours()" (onClick)="enregistrerTout(p)" />
             <p-button label="Valider mon positionnement" icon="pi pi-check" [disabled]="traites() < p.criteres.length || nonEnregistres()" [loading]="enCours()" (onClick)="valider(p)" />
           </div>
-          @if (nonEnregistres()) { <p class="help" style="text-align:right">Enregistrez les critères modifiés avant de valider.</p> }
+          @if (nonEnregistres()) { <p class="help" style="text-align:right">Enregistrez les critères modifiés (« Enregistrer tout » ou critère par critère) avant de valider.</p> }
         }
       }
     </div>
@@ -256,15 +259,57 @@ export class MesCampagnesComponent implements OnInit {
     }));
   }
 
+  /** Contrôle d'un critère avant enregistrement : message d'erreur, ou null si la saisie est correcte. */
+  private controler(c: CriterePositionnement, s: Saisie, valeurs: PreferenceSaisie[]): string | null {
+    if (!s.indifferent && !valeurs.length) return 'Choisissez au moins une valeur ou cochez « Indifférent ».';
+    if (c.nombreMaxChoix && valeurs.length > c.nombreMaxChoix) return `Au plus ${c.nombreMaxChoix} choix pour ce critère.`;
+    return null;
+  }
+
+  /** « Enregistrer tout » : enregistre en une fois tous les critères modifiés (l'un après l'autre côté serveur). */
+  enregistrerTout(p: Positionnement): void {
+    const aEnregistrer = p.criteres
+      .map((c) => ({ c, s: this.saisies()[c.idCritere] }))
+      .filter((x) => x.s?.modifie)
+      .map((x) => ({ ...x, valeurs: this.valeursSaisies(x.c, x.s) }));
+    const erreurs = aEnregistrer.map((x) => ({ x, m: this.controler(x.c, x.s, x.valeurs) })).filter((e) => e.m);
+    if (erreurs.length) {
+      this.toast.add({ severity: 'warn', summary: 'Rien n’a été enregistré', detail: erreurs.map((e) => `« ${e.x.c.libelle} » : ${e.m}`).join(' '), life: 8000 });
+      return;
+    }
+    if (!aEnregistrer.length) return;
+    this.enCours.set(true);
+    from(aEnregistrer).pipe(
+      concatMap((x) => this.api.enregistrerCritere(p.campagne.idCampagne, x.c.idCritere, x.s.indifferent, x.valeurs)),
+      toArray(),
+    ).subscribe({
+      next: () => {
+        this.enCours.set(false);
+        for (const x of aEnregistrer) {
+          x.c.indifferent = x.s.indifferent;
+          x.c.preferences = x.valeurs;
+          x.s.modifie = false;
+        }
+        if (p.jeu) p.jeu.dateValidation = null;
+        this.version.update((v) => v + 1);
+        this.toast.add({ severity: 'success', summary: `${aEnregistrer.length} critère(s) enregistré(s)`, detail: 'Pensez à valider votre positionnement.', life: 3000 });
+        this.listerCampagnes();
+      },
+      error: (e) => {
+        // Une partie a pu être enregistrée : on recharge l'état réel depuis le serveur
+        this.enCours.set(false);
+        this.erreur(e);
+        this.charger(p.campagne.idCampagne);
+      },
+    });
+  }
+
   enregistrer(p: Positionnement, c: CriterePositionnement): void {
     const s = this.saisies()[c.idCritere];
     const valeurs = this.valeursSaisies(c, s);
-    if (!s.indifferent && !valeurs.length) {
-      this.toast.add({ severity: 'warn', summary: 'Choisissez au moins une valeur ou cochez « Indifférent ».' });
-      return;
-    }
-    if (c.nombreMaxChoix && valeurs.length > c.nombreMaxChoix) {
-      this.toast.add({ severity: 'warn', summary: `Au plus ${c.nombreMaxChoix} choix pour ce critère.` });
+    const m = this.controler(c, s, valeurs);
+    if (m) {
+      this.toast.add({ severity: 'warn', summary: m });
       return;
     }
     this.enCours.set(true);
