@@ -109,12 +109,13 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
                 <tr>
                   <td><b>{{ a.titre }}</b><div class="small">{{ a.codeSujet }} · {{ a.nomEntreprise }}</div></td>
                   <td class="small">{{ a.stagiaires }}</td>
-                  <td>{{ a.tuteur }} @if (a.derogation) { <p-tag value="Dérogation" severity="danger" [title]="a.motifDerogation" /> }</td>
+                  <td>{{ a.tuteur }} @if (a.derogation) { <p-tag value="Dérogation" severity="danger" [title]="a.motifDerogation" /> }
+                    @if (a.origine === 4 || a.ajoutExceptionnel) { <p-tag value="Exceptionnel" severity="warn" [title]="a.motifExceptionnel ?? ''" /> }</td>
                   <td>{{ a.rang ? a.rang + (a.rang === 1 ? 'er' : 'e') + ' choix' : '—' }}</td>
                   <td>{{ a.score | number: '1.0-1' }}</td>
                   <td><p-tag [value]="statutsAff[a.statut]" [severity]="a.statut === 1 ? 'warn' : a.statut === 2 ? 'success' : 'info'" />
                       <div class="small">{{ origines[a.origine] }}</div></td>
-                  <td style="text-align:right">@if (ajustable()) { <p-button icon="pi pi-pencil" size="small" [text]="true" ariaLabel="Ajuster" (onClick)="ajuster(a)" /> }</td>
+                  <td style="text-align:right">@if (ajustable()) { <p-button [icon]="apresValidation() ? 'pi pi-user-edit' : 'pi pi-pencil'" size="small" [text]="true" [ariaLabel]="apresValidation() ? 'Changer de tuteur (force majeure)' : 'Ajuster'" [title]="apresValidation() ? 'Changer de tuteur (force majeure)' : 'Ajuster'" (onClick)="ajuster(a)" /> }</td>
                 </tr>
               </ng-template>
               <ng-template #emptymessage><tr><td colspan="7" class="help">Aucune affectation : lancez le calcul.</td></tr></ng-template>
@@ -144,10 +145,17 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
             <td>{{ t.nom }}</td>
             <td>@if (t.eligible) { <p-tag value="Oui" severity="success" /> } @else { <span class="small">{{ t.motif }}</span> }</td>
             <td>{{ t.eligible ? (t.score | number: '1.0-1') : '—' }}</td>
-            <td [style.color]="t.charge >= t.capacite ? 'var(--p-red-600)' : null">{{ t.charge }} / {{ t.capacite }}</td>
+            <td [style.color]="t.capacite != null && t.charge >= t.capacite ? 'var(--p-red-600)' : null">{{ t.charge }} / {{ t.capacite ?? '—' }}</td>
           </tr>
         </ng-template>
       </p-table>
+      @if (apresValidation()) {
+        <p-message severity="warn" styleClass="mt-2" text="Validation finale prononcée : le changement de tuteur est réservé aux cas de force majeure. La nouvelle affectation est définitive dès l'enregistrement ; l'étudiant et les deux tuteurs sont notifiés." />
+        <div class="field" style="margin-top:.8rem">
+          <label for="motif-exc">Motif de force majeure *</label>
+          <textarea pTextarea id="motif-exc" rows="2" [(ngModel)]="motifExceptionnel" placeholder="Ex. : arrêt maladie du tuteur initial"></textarea>
+        </div>
+      }
       @if (depassement()) {
         <div class="field" style="margin-top:.8rem">
           <label for="motif">Motif de dérogation (capacité dépassée) *</label>
@@ -156,7 +164,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
       }
       <ng-template #footer>
         <p-button label="Annuler" severity="secondary" [outlined]="true" (onClick)="sujetAjuste.set(null)" />
-        <p-button label="Affecter" [disabled]="!choix() || (depassement() && !motif.trim())" [loading]="enregistrement()" (onClick)="confirmerAjustement()" />
+        <p-button label="Affecter" [disabled]="!choix() || (depassement() && !motif.trim()) || (apresValidation() && motifExceptionnel.trim().length < 5)" [loading]="enregistrement()" (onClick)="confirmerAjustement()" />
       </ng-template>
     </p-dialog>
   `,
@@ -182,14 +190,16 @@ export class AffectationComponent {
   motif = '';
 
   readonly modifiable = computed(() => (this.campagne()?.statut ?? 9) <= 3 && peut(this.campagne(), 'AFFECTATION'));
-  readonly ajustable = computed(() => [3, 4, 5].includes(this.campagne()?.statut ?? -1) && peut(this.campagne(), 'AFFECTATION'));
+  readonly ajustable = computed(() => [3, 4, 5, 6].includes(this.campagne()?.statut ?? -1) && peut(this.campagne(), 'AFFECTATION'));
+  readonly apresValidation = computed(() => this.campagne()?.statut === 6);
+  motifExceptionnel = '';
   readonly derogations = computed(() => this.affectations().filter((a) => a['derogation']).length);
   readonly depassement = computed(() => {
     const c = this.choix();
     const s = this.sujetAjuste();
     if (!c || !s) return false;
     const dejaLui = s['idEnseignant'] === c['idEnseignant'];
-    return !dejaLui && c['charge'] + 1 > c['capacite'];
+    return !dejaLui && c['capacite'] != null && c['charge'] + 1 > c['capacite'];
   });
   readonly statutsAff = STATUTS_AFFECTATION;
   readonly origines = ORIGINES_AFFECTATION;
@@ -259,6 +269,7 @@ export class AffectationComponent {
     this.sujetAjuste.set(s);
     this.choix.set(null);
     this.motif = '';
+    this.motifExceptionnel = '';
     this.api.candidats(c.idCampagne, s['idSujet']).subscribe({ next: (l) => this.candidats.set(l), error: (e) => this.erreur(e) });
   }
 
@@ -268,7 +279,8 @@ export class AffectationComponent {
     const t = this.choix();
     if (!c || !s || !t) return;
     this.enregistrement.set(true);
-    this.api.affecterManuellement(c.idCampagne, { idSujet: s['idSujet'], idEnseignant: t['idEnseignant'], motifDerogation: this.motif.trim() || null }).subscribe({
+    this.api.affecterManuellement(c.idCampagne, { idSujet: s['idSujet'], idEnseignant: t['idEnseignant'], motifDerogation: this.motif.trim() || null,
+      motifExceptionnel: this.apresValidation() ? this.motifExceptionnel.trim() : null }).subscribe({
       next: () => {
         this.enregistrement.set(false);
         this.sujetAjuste.set(null);

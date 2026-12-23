@@ -316,6 +316,7 @@ campagnesRouter.get('/campagnes/:id/sujets', asyncHandler(async (req, res) => {
   const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req));
   res.json(await prisma.$queryRaw`
     select s.id_sujet as "idSujet", s.code_sujet as "codeSujet", s.titre, s.statut, s.nombre_stagiaires as "nombreStagiaires",
+           s.origine, s.est_ajout_exceptionnel as "ajoutExceptionnel", s.motif_ajout as "motifAjout",
            s.nom_entreprise as "nomEntreprise", t.libelle as "typeStage",
            d.libelle || coalesce(' › ' || sd.libelle, '') as domaine, sa.libelle as secteur,
            s.lieu_ville || ' (' || s.lieu_code_postal || ', ' || s.lieu_code_pays || ')' as lieu,
@@ -339,6 +340,115 @@ campagnesRouter.get('/campagnes/:id/sujets/:idSujet', asyncHandler(async (req, r
   if (!s) throw new HttpError(404, 'Sujet introuvable.');
   res.json(s);
 }));
+
+/**
+ * Ajout exceptionnel d'un sujet par le responsable (cas de force majeure, § 4.3.1) : possible de la clôture de la soumission
+ * à la validation finale incluse (statuts 2 à 6). Le sujet est figé d'emblée, sans confirmation des stagiaires.
+ *  - statut 2 : le sujet entre dans le calcul automatique ;
+ *  - statuts 3 à 5 : le tuteur peut être choisi tout de suite (sinon via l'ajustement manuel) ;
+ *  - statut 6 : le tuteur est obligatoire et l'affectation est validée immédiatement, sans rouvrir la campagne.
+ */
+campagnesRouter.post('/campagnes/:id/sujets', asyncHandler(async (req, res) => {
+  const idCampagne = idParam.parse(req.params.id);
+  const c = await campagneDuResponsable(idCampagne, moi(req), 'GERER_SUJETS');
+  if (c.statut <= 1) throw new HttpError(409, 'La soumission n’est pas clôturée : l’étudiant dépose lui-même son sujet (prolongez la soumission si besoin).');
+  exigerStatut(c.statut, [2, 3, 4, 5, 6], 'Ajout exceptionnel d’un sujet');
+  const x = z.object({
+    idsEtudiants: z.array(z.string().uuid()).min(1, 'Choisissez le ou les stagiaires.').max(2),
+    motif: z.string().trim().min(5, 'Indiquez le motif de l’ajout exceptionnel (5 caractères minimum).').max(500),
+    idEnseignant: z.string().uuid().nullable().optional(),
+    motifDerogation: z.string().max(500).nullable().optional(),
+  }).parse(req.body);
+  const ids = [...new Set(x.idsEtudiants)];
+  const d = sujetSchema.parse({ ...req.body, nombreStagiaires: ids.length });
+  const idEnseignant = c.statut >= 3 ? (x.idEnseignant ?? null) : null;
+  if (c.statut === 6 && !idEnseignant) throw new HttpError(400, 'La validation finale est prononcée : choisissez le tuteur du sujet.');
+  if (idEnseignant) await campagneDuResponsable(idCampagne, moi(req), 'AFFECTATION');
+
+  const n = await prisma.niveauFormation.findUniqueOrThrow({ where: { idNiveauFormation: c.idNiveauFormation } });
+  const etus = await prisma.etudiant.findMany({ where: { idEtudiant: { in: ids }, idFormation: n.idFormation } });
+  if (etus.length !== ids.length) throw new HttpError(400, 'Les stagiaires doivent être des étudiants de la formation de la campagne.');
+  const liens = await prisma.$queryRaw<{ id_etudiant: string; code_sujet: string; statut: number }[]>`
+    select se.id_etudiant, s.code_sujet, s.statut from public.sujet_etudiant se join public.sujet_stage s using (id_sujet)
+    where se.id_campagne = ${c.idCampagne} and se.id_etudiant = any(${ids}::uuid[])`;
+  const actif = liens.find((l) => l.statut >= 1);
+  if (actif) throw new HttpError(409, `Un des étudiants a déjà un sujet soumis dans cette campagne (N° ${actif.code_sujet}) : modifiez plutôt ce sujet.`);
+
+  const r = await enTantQue(moi(req), async (tx) => {
+    // Brouillons restés non soumis à la clôture : les étudiants en sont détachés (un brouillon vide est supprimé)
+    for (const l of liens) {
+      await tx.$executeRaw`delete from public.sujet_etudiant where id_campagne = ${c.idCampagne} and id_etudiant = ${l.id_etudiant}::uuid`;
+    }
+    await tx.$executeRaw`
+      delete from public.sujet_stage s where s.id_campagne = ${c.idCampagne} and s.statut = 0
+        and not exists (select 1 from public.sujet_etudiant se where se.id_sujet = s.id_sujet)`;
+    const idSecteur = await resoudreSecteur(tx, d, moi(req));
+    const sujet = await tx.sujetStage.create({
+      data: {
+        ...donneesSujet(d, idSecteur), idCampagne: c.idCampagne, statut: 2, origine: 2,
+        estAjoutExceptionnel: true, motifAjout: x.motif, idUtilisateurCreation: moi(req),
+      },
+    });
+    const maintenant = new Date();
+    for (const [k, id] of ids.entries()) {
+      await tx.sujetEtudiant.create({ data: { idSujet: sujet.idSujet, idEtudiant: id, idCampagne: c.idCampagne, numeroStagiaire: k + 1, dateConfirmation: maintenant } });
+    }
+    let tuteur: string | null = null;
+    if (idEnseignant) {
+      const ctx = await chargerContexte(c.idCampagne, [2, 3, 4]);
+      await reaffecter(tx, ctx, c.idCampagne, sujet.idSujet, idEnseignant, 4, moi(req), x.motifDerogation ?? null, null,
+        { motifExceptionnel: x.motif, valider: c.statut === 6 });
+      tuteur = idEnseignant;
+      await notifier(tx, [idEnseignant], 'AFFECTATION_MODIFIEE', 'Nouveau sujet affecté',
+        `Le responsable vous a affecté le sujet « ${sujet.titre} » (ajout exceptionnel)${c.statut === 6 ? ' : l’affectation est définitive' : ''}.`, c.idCampagne);
+    }
+    await notifier(tx, ids, 'SUJET_AJOUTE_RESPONSABLE', 'Sujet de stage enregistré par le responsable',
+      `Le responsable de stage a enregistré votre sujet « ${sujet.titre} » pour « ${c.titre} »${c.statut === 6 && tuteur ? ' et vous a attribué un tuteur : consultez « Mon tuteur »' : ''}.`, c.idCampagne);
+    return sujet;
+  });
+  const message = c.statut === 2
+    ? 'Sujet ajouté : il sera pris en compte par le calcul de l’affectation.'
+    : c.statut === 6
+      ? 'Sujet ajouté, affecté et validé : l’étudiant et le tuteur sont notifiés.'
+      : idEnseignant
+        ? 'Sujet ajouté et affecté au tuteur choisi.'
+        : 'Sujet ajouté : affectez-lui un tuteur depuis « Affectation et calcul ».';
+  res.status(201).json({ sujet: r, message });
+}));
+
+/** Étudiants de la formation de la campagne sans sujet soumis (candidats à un ajout exceptionnel). */
+campagnesRouter.get('/campagnes/:id/etudiants-sans-sujet', asyncHandler(async (req, res) => {
+  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req));
+  res.json(await prisma.$queryRaw`
+    select e.id_etudiant as "idEtudiant", u.prenom || ' ' || u.nom as nom, u.email, e.numero_etudiant as "numeroEtudiant",
+           exists (select 1 from public.sujet_etudiant se where se.id_campagne = ${c.idCampagne} and se.id_etudiant = e.id_etudiant) as "brouillon"
+    from public.etudiant e
+    join public.utilisateur u on u.id_utilisateur = e.id_etudiant
+    join public.niveau_formation n on n.id_formation = e.id_formation and n.id_niveau_formation = ${c.idNiveauFormation}
+    where u.est_actif and not exists (
+      select 1 from public.sujet_etudiant se join public.sujet_stage s using (id_sujet)
+      where se.id_campagne = ${c.idCampagne} and se.id_etudiant = e.id_etudiant and s.statut >= 1)
+    order by u.nom, u.prenom`);
+}));
+
+/** Tuteurs proposables hors calcul : positionnés (charge / capacité) puis autres enseignants actifs. */
+campagnesRouter.get('/campagnes/:id/tuteurs-disponibles', asyncHandler(async (req, res) => {
+  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req));
+  res.json(await enseignantsDisponibles(c.idCampagne));
+}));
+
+async function enseignantsDisponibles(idCampagne: number) {
+  return prisma.$queryRaw<{ idEnseignant: string; nom: string; positionne: boolean; capacite: number | null; charge: number }[]>`
+    select e.id_enseignant as "idEnseignant", u.prenom || ' ' || u.nom as nom,
+           (j.id_jeu_preferences is not null) as positionne, j.nombre_max_sujets as capacite,
+           (select count(*)::int from public.affectation a join public.sujet_stage s using (id_sujet)
+              where s.id_campagne = ${idCampagne} and a.est_courante and a.id_enseignant = e.id_enseignant) as charge
+    from public.enseignant e
+    join public.utilisateur u on u.id_utilisateur = e.id_enseignant
+    left join public.jeu_preferences_tuteur j on j.id_enseignant = e.id_enseignant and j.id_campagne = ${idCampagne} and j.date_validation is not null
+    where u.est_actif
+    order by (j.id_jeu_preferences is null), u.nom, u.prenom`;
+}
 
 /**
  * PUT /api/pilotage/campagnes/:id/sujets/:idSujet : le responsable de stage corrige un sujet déposé.
@@ -491,6 +601,7 @@ campagnesRouter.get('/campagnes/:id/affectations', asyncHandler(async (req, res)
              s.nom_entreprise as "nomEntreprise", a.id_enseignant as "idEnseignant", u.prenom || ' ' || u.nom as tuteur,
              a.origine, a.statut, a.rang_preference_satisfaite as rang, a.score::float as score,
              a.est_derogation_capacite as derogation, a.motif_derogation as "motifDerogation",
+             a.motif_exceptionnel as "motifExceptionnel", s.est_ajout_exceptionnel as "ajoutExceptionnel",
              (select string_agg(us.prenom || ' ' || us.nom, ', ' order by se.numero_stagiaire)
                 from public.sujet_etudiant se join public.utilisateur us on us.id_utilisateur = se.id_etudiant where se.id_sujet = s.id_sujet) as stagiaires
       from public.affectation a
@@ -502,7 +613,7 @@ campagnesRouter.get('/campagnes/:id/affectations', asyncHandler(async (req, res)
     prisma.$queryRaw`
       select s.id_sujet as "idSujet", s.code_sujet as "codeSujet", s.titre, s.nom_entreprise as "nomEntreprise"
       from public.sujet_stage s
-      where s.id_campagne = ${c.idCampagne} and s.statut in (2, 3)
+      where s.id_campagne = ${c.idCampagne} and s.statut in (2, 3, 4)
         and not exists (select 1 from public.affectation a where a.id_sujet = s.id_sujet and a.est_courante)
       order by s.titre`,
     charges(c.idCampagne),
@@ -520,15 +631,19 @@ campagnesRouter.get('/campagnes/:id/affectations', asyncHandler(async (req, res)
 campagnesRouter.get('/campagnes/:id/sujets/:idSujet/candidats', asyncHandler(async (req, res) => {
   const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req));
   const idSujet = idParam.parse(req.params.idSujet);
-  const ctx = await chargerContexte(c.idCampagne);
+  const ctx = await chargerContexte(c.idCampagne, [2, 3, 4]);
   const s = ctx.sujets.find((x) => x.idSujet === idSujet);
   if (!s) throw new HttpError(404, 'Sujet introuvable ou non figé.');
   const ch = await charges(c.idCampagne);
-  res.json(ctx.tuteurs.map((t) => {
+  const positionnes = ctx.tuteurs.map((t) => {
     const ev = evaluer(ctx, s, t);
     const x = ch.get(t.idEnseignant);
-    return { idEnseignant: t.idEnseignant, nom: t.nom, eligible: ev.eligible, motif: ev.motif ?? null, score: ev.score, rang: ev.rang, charge: x?.charge ?? 0, capacite: t.capacite };
-  }).sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.score - a.score));
+    return { idEnseignant: t.idEnseignant, nom: t.nom, positionne: true, eligible: ev.eligible, motif: ev.motif ?? null, score: ev.score, rang: ev.rang, charge: x?.charge ?? 0, capacite: t.capacite as number | null };
+  }).sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.score - a.score);
+  // Hors calcul (ajustement, force majeure) : tout enseignant actif peut être choisi
+  const autres = (await enseignantsDisponibles(c.idCampagne)).filter((e) => !e.positionne)
+    .map((e) => ({ idEnseignant: e.idEnseignant, nom: e.nom, positionne: false, eligible: false, motif: 'Non positionné sur la campagne', score: 0, rang: null, charge: e.charge, capacite: null }));
+  res.json([...positionnes, ...autres]);
 }));
 
 /** Remplace l'affectation courante d'un sujet par une nouvelle (historique conservé). */
@@ -538,22 +653,30 @@ async function reaffecter(
   idCampagne: number,
   idSujet: number,
   idEnseignant: string,
-  origine: 2 | 3,
+  origine: 2 | 3 | 4,
   auteur: string,
   motifDerogation: string | null,
   derogationImposee: boolean | null = null,
+  options: { motifExceptionnel?: string | null; valider?: boolean } = {},
 ): Promise<number> {
   const s = ctx.sujets.find((x) => x.idSujet === idSujet);
+  if (!s) throw new HttpError(400, 'Sujet non valide pour cette campagne.');
   const t = ctx.tuteurs.find((x) => x.idEnseignant === idEnseignant);
-  if (!s || !t) throw new HttpError(400, 'Sujet ou tuteur non valide pour cette campagne.');
-  const ev = evaluer(ctx, s, t);
+  if (!t) {
+    // Enseignant non positionné sur la campagne : possible hors calcul (ajustement manuel ou force majeure)
+    const ok = await tx.$queryRaw<{ n: number }[]>`
+      select count(*)::int as n from public.enseignant e join public.utilisateur u on u.id_utilisateur = e.id_enseignant
+      where e.id_enseignant = ${idEnseignant}::uuid and u.est_actif`;
+    if (!ok[0].n) throw new HttpError(400, 'Tuteur non valide : enseignant introuvable ou inactif.');
+  }
+  const ev = t ? evaluer(ctx, s, t) : { eligible: false, score: 0, rang: null };
   const charge = await tx.$queryRaw<{ n: number }[]>`
     select count(*)::int as n from public.affectation a join public.sujet_stage x using (id_sujet)
     where x.id_campagne = ${idCampagne} and a.est_courante and a.id_enseignant = ${idEnseignant}::uuid and a.id_sujet <> ${idSujet}`;
-  // derogationImposee : solution simulée sur l'état final (échange), sinon calcul sur la charge actuelle
-  const derogation = derogationImposee ?? charge[0].n + 1 > t.capacite;
+  // derogationImposee : solution simulée sur l'état final (échange), sinon calcul sur la charge actuelle (capacité inconnue hors positionnement)
+  const derogation = derogationImposee ?? (t ? charge[0].n + 1 > t.capacite : false);
   if (derogation && !motifDerogation?.trim()) {
-    throw new HttpError(422, `Capacité de ${t.nom} dépassée (${charge[0].n}/${t.capacite}) : un motif de dérogation est obligatoire.`);
+    throw new HttpError(422, `Capacité de ${t?.nom ?? 'ce tuteur'} dépassée (${charge[0].n}/${t?.capacite ?? '?'}) : un motif de dérogation est obligatoire.`);
   }
   await tx.affectation.updateMany({ where: { idSujet, estCourante: true }, data: { estCourante: false, statut: 3 } });
   const a = await tx.affectation.create({
@@ -563,30 +686,57 @@ async function reaffecter(
       origine,
       rangPreferenceSatisfaite: ev.eligible ? ev.rang : null,
       score: ev.eligible ? ev.score : 0,
-      statut: 0,
+      statut: options.valider ? 2 : 0,
       estDerogationCapacite: derogation,
       motifDerogation: derogation ? motifDerogation!.trim() : null,
+      motifExceptionnel: origine === 4 ? (options.motifExceptionnel ?? '').trim() || null : null,
       idUtilisateurCreation: auteur,
+      ...(options.valider ? { dateValidation: new Date(), idUtilisateurValidation: auteur } : {}),
     },
   });
-  await tx.sujetStage.update({ where: { idSujet }, data: { statut: 3 } });
+  await tx.sujetStage.update({ where: { idSujet }, data: { statut: options.valider ? 4 : 3 } });
   return a.idAffectation;
 }
 
 /** Ajustement manuel du tuteur d'un sujet, avec motif de dérogation si la capacité est dépassée. */
 campagnesRouter.post('/campagnes/:id/affectations', asyncHandler(async (req, res) => {
   const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req), 'AFFECTATION');
-  exigerStatut(c.statut, [3, 4, 5], 'Ajustement manuel');
-  const d = z.object({ idSujet: z.number().int(), idEnseignant: z.string().uuid(), motifDerogation: z.string().max(500).nullable().optional() }).parse(req.body);
+  exigerStatut(c.statut, [3, 4, 5, 6], 'Ajustement manuel');
+  const d = z.object({
+    idSujet: z.number().int(), idEnseignant: z.string().uuid(),
+    motifDerogation: z.string().max(500).nullable().optional(),
+    motifExceptionnel: z.string().trim().max(500).nullable().optional(),
+  }).parse(req.body);
+  const apresValidation = c.statut === 6;
+  if (apresValidation && (d.motifExceptionnel ?? '').length < 5) {
+    throw new HttpError(400, 'La validation finale est prononcée : indiquez le motif de force majeure du changement de tuteur (5 caractères minimum).');
+  }
+  const sujet = await prisma.sujetStage.findFirst({ where: { idSujet: d.idSujet, idCampagne: c.idCampagne } });
+  if (!sujet) throw new HttpError(404, 'Sujet introuvable.');
+  const ancienne = await prisma.affectation.findFirst({ where: { idSujet: d.idSujet, estCourante: true } });
+  if (ancienne?.idEnseignant === d.idEnseignant) throw new HttpError(409, 'Ce tuteur est déjà celui du sujet.');
   const enAttente = await prisma.$queryRaw<{ n: number }[]>`
     select count(*)::int as n from public.demande_modification dm join public.affectation a using (id_affectation)
     where a.id_sujet = ${d.idSujet} and dm.statut = 0`;
   if (enAttente[0].n) throw new HttpError(409, 'Une demande de modification est en attente sur ce sujet : traitez-la d’abord.');
-  const ctx = await chargerContexte(c.idCampagne);
+  const ctx = await chargerContexte(c.idCampagne, [2, 3, 4]);
+  const exceptionnelle = apresValidation || sujet.estAjoutExceptionnel;
+  const motifExc = apresValidation ? d.motifExceptionnel! : sujet.motifAjout;
   const id = await enTantQue(moi(req), async (tx) => {
-    const r = await reaffecter(tx, ctx, c.idCampagne, d.idSujet, d.idEnseignant, 2, moi(req), d.motifDerogation ?? null);
+    const r = await reaffecter(tx, ctx, c.idCampagne, d.idSujet, d.idEnseignant, exceptionnelle ? 4 : 2, moi(req), d.motifDerogation ?? null, null,
+      { motifExceptionnel: motifExc, valider: apresValidation });
     if (c.statut >= 4) {
-      await notifier(tx, [d.idEnseignant], 'AFFECTATION_MODIFIEE', 'Nouveau sujet affecté', 'Le responsable vous a affecté un sujet supplémentaire.', c.idCampagne);
+      await notifier(tx, [d.idEnseignant], 'AFFECTATION_MODIFIEE', 'Nouveau sujet affecté',
+        `Le responsable vous a affecté le sujet « ${sujet.titre} »${apresValidation ? ' : l’affectation est définitive' : ''}.`, c.idCampagne);
+      if (ancienne && ancienne.idEnseignant !== d.idEnseignant) {
+        await notifier(tx, [ancienne.idEnseignant], 'AFFECTATION_MODIFIEE', 'Sujet retiré',
+          `Le sujet « ${sujet.titre} » a été confié à un autre tuteur${apresValidation ? ` (force majeure : ${d.motifExceptionnel})` : ''}.`, c.idCampagne);
+      }
+    }
+    if (apresValidation) {
+      const stagiaires = await tx.sujetEtudiant.findMany({ where: { idSujet: d.idSujet } });
+      await notifier(tx, stagiaires.map((x) => x.idEtudiant), 'AFFECTATION_MODIFIEE', 'Changement de tuteur',
+        `Votre tuteur pour « ${sujet.titre} » a changé : consultez « Mon tuteur ».`, c.idCampagne);
     }
     return r;
   });
@@ -816,8 +966,10 @@ campagnesRouter.get('/campagnes/:id/bilan', asyncHandler(async (req, res) => {
       select
         (select count(*)::int from public.sujet_stage s where s.id_campagne = ${c.idCampagne} and s.statut >= 1) as "sujets",
         (select count(*)::int from public.affectation a join public.sujet_stage s using (id_sujet) where s.id_campagne = ${c.idCampagne} and a.est_courante) as "affectes",
-        (select count(*)::int from public.affectation a join public.sujet_stage s using (id_sujet) where s.id_campagne = ${c.idCampagne} and a.est_courante and a.rang_preference_satisfaite = 1) as "premiersChoix",
-        (select count(*)::int from public.affectation a join public.sujet_stage s using (id_sujet) where s.id_campagne = ${c.idCampagne} and a.est_courante and a.rang_preference_satisfaite between 1 and 3) as "choix1a3",
+        (select count(*)::int from public.affectation a join public.sujet_stage s using (id_sujet) where s.id_campagne = ${c.idCampagne} and a.est_courante and a.origine <> 4 and a.rang_preference_satisfaite = 1) as "premiersChoix",
+        (select count(*)::int from public.affectation a join public.sujet_stage s using (id_sujet) where s.id_campagne = ${c.idCampagne} and a.est_courante and a.origine <> 4 and a.rang_preference_satisfaite between 1 and 3) as "choix1a3",
+        (select count(*)::int from public.sujet_stage s where s.id_campagne = ${c.idCampagne} and s.est_ajout_exceptionnel) as "ajoutsExceptionnels",
+        (select count(*)::int from public.affectation a join public.sujet_stage s using (id_sujet) where s.id_campagne = ${c.idCampagne} and a.est_courante and a.origine = 4) as "affectationsExceptionnelles",
         (select count(*)::int from public.affectation a join public.sujet_stage s using (id_sujet) where s.id_campagne = ${c.idCampagne} and a.est_courante and a.est_derogation_capacite) as "derogations",
         (select count(*)::int from public.jeu_preferences_tuteur j where j.id_campagne = ${c.idCampagne}) as "tuteursPositionnes",
         (select count(*)::int from public.jeu_preferences_tuteur j where j.id_campagne = ${c.idCampagne} and j.date_validation is not null) as "tuteursValides",

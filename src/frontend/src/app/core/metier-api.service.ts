@@ -91,7 +91,16 @@ export class MetierApiService {
   candidats(id: number, idSujet: number): Observable<Ligne[]> {
     return this.http.get<Ligne[]>(`${this.api}/pilotage/campagnes/${id}/sujets/${idSujet}/candidats`);
   }
-  affecterManuellement(id: number, d: { idSujet: number; idEnseignant: string; motifDerogation: string | null }): Observable<Ligne> {
+  ajouterSujetExceptionnel(id: number, d: Ligne): Observable<{ sujet: Ligne; message: string }> {
+    return this.http.post<{ sujet: Ligne; message: string }>(`${this.api}/pilotage/campagnes/${id}/sujets`, d);
+  }
+  etudiantsSansSujet(id: number): Observable<Ligne[]> {
+    return this.http.get<Ligne[]>(`${this.api}/pilotage/campagnes/${id}/etudiants-sans-sujet`);
+  }
+  tuteursDisponibles(id: number): Observable<Ligne[]> {
+    return this.http.get<Ligne[]>(`${this.api}/pilotage/campagnes/${id}/tuteurs-disponibles`);
+  }
+  affecterManuellement(id: number, d: { idSujet: number; idEnseignant: string; motifDerogation: string | null; motifExceptionnel?: string | null }): Observable<Ligne> {
     return this.http.post<Ligne>(`${this.api}/pilotage/campagnes/${id}/affectations`, d);
   }
   demandesCampagne(id: number): Observable<Ligne[]> {

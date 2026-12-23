@@ -254,6 +254,9 @@ model SujetStage {
   dateFinStage                DateTime  @map("date_fin_stage") @db.Date
   nombreStagiaires            Int       @map("nombre_stagiaires") @db.SmallInt
   statut                      Int       @default(0) @db.SmallInt
+  origine                     Int       @default(1) @db.SmallInt
+  estAjoutExceptionnel        Boolean   @default(false) @map("est_ajout_exceptionnel")
+  motifAjout                  String?   @map("motif_ajout") @db.VarChar(500)
   dateCreation                DateTime  @default(now()) @map("date_creation") @db.Timestamptz(6)
   idUtilisateurCreation       String?   @map("id_utilisateur_creation") @db.Uuid
   dateModification            DateTime? @map("date_modification") @db.Timestamptz(6)
@@ -366,6 +369,7 @@ model Affectation {
   statut                   Int       @default(0) @db.SmallInt
   estDerogationCapacite    Boolean   @default(false) @map("est_derogation_capacite")
   motifDerogation          String?   @map("motif_derogation") @db.VarChar(500)
+  motifExceptionnel        String?   @map("motif_exceptionnel") @db.VarChar(500)
   dateCreation             DateTime  @default(now()) @map("date_creation") @db.Timestamptz(6)
   idUtilisateurCreation    String?   @map("id_utilisateur_creation") @db.Uuid
   dateValidation           DateTime? @map("date_validation") @db.Timestamptz(6)

@@ -9,6 +9,7 @@ import { SelectModule } from 'primeng/select';
 import { DatePickerModule } from 'primeng/datepicker';
 import { TextareaModule } from 'primeng/textarea';
 import { MessageModule } from 'primeng/message';
+import { MultiSelectModule } from 'primeng/multiselect';
 import { InputTextModule } from 'primeng/inputtext';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
@@ -24,7 +25,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
 @Component({
   selector: 'app-sujets-campagne',
   standalone: true,
-  imports: [DatePipe, FormsModule, TableModule, TagModule, ButtonModule, DrawerModule, InputTextModule, IconFieldModule, InputIconModule, SelectModule, DatePickerModule, TextareaModule, MessageModule, CampagneSelecteurComponent],
+  imports: [DatePipe, FormsModule, TableModule, TagModule, ButtonModule, DrawerModule, InputTextModule, IconFieldModule, InputIconModule, SelectModule, DatePickerModule, TextareaModule, MessageModule, MultiSelectModule, CampagneSelecteurComponent],
   template: `
     <div class="page">
       <div class="page-head">
@@ -34,6 +35,9 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
         </div>
         <div class="toolbar">
           <p-button label="Export CSV" icon="pi pi-download" [outlined]="true" [disabled]="!sujets().length" (onClick)="exporter()" />
+          @if (ajoutPossible()) {
+            <p-button label="Ajouter un sujet (force majeure)" icon="pi pi-plus" severity="warn" [outlined]="true" (onClick)="nouvelleSaisie()" />
+          }
           @if (campagne()?.statut === 1 && peutCampagne('GERER_CAMPAGNE')) {
             <p-button label="Clôturer la soumission" icon="pi pi-lock" [loading]="enCours()" (onClick)="cloturer()" />
           }
@@ -57,7 +61,8 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
         <ng-template #body let-s>
           <tr [pSelectableRow]="s" style="cursor:pointer">
             <td class="small">{{ s.codeSujet }}</td>
-            <td><b>{{ s.titre }}</b><div class="small">{{ s.nomEntreprise }}</div></td>
+            <td><b>{{ s.titre }}</b><div class="small">{{ s.nomEntreprise }}</div>
+              @if (s.ajoutExceptionnel) { <p-tag value="Ajout exceptionnel" severity="warn" [title]="'Saisi par le responsable : ' + s.motifAjout" /> }</td>
             <td class="small">{{ s.stagiaires ?? '—' }}</td>
             <td class="small">{{ s.typeStage }}<br />{{ s.domaine }}</td>
             <td class="small">{{ s.lieu }}</td>
@@ -75,7 +80,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
       </p-table>
     </div>
 
-    <p-drawer [(visible)]="panneau" position="right" [style]="{ width: '38rem' }" [header]="edition ? 'Modifier le sujet' : (detail()?.['titre'] ?? 'Sujet')">
+    <p-drawer [(visible)]="panneau" position="right" [style]="{ width: '38rem' }" [header]="creation ? 'Ajouter un sujet (force majeure)' : edition ? 'Modifier le sujet' : (detail()?.['titre'] ?? 'Sujet')">
       @if (detail(); as d) {
         @if (!edition) {
           <div style="display:flex;flex-direction:column;gap:.6rem">
@@ -83,6 +88,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
               <p class="small" style="margin:0">N° {{ d['codeSujet'] }} · {{ statutsSujet[d['statut']] }}</p>
               @if (modifiable()) { <p-button label="Modifier" icon="pi pi-pencil" size="small" [outlined]="true" (onClick)="ouvrirEdition(d)" /> }
             </div>
+            @if (d['estAjoutExceptionnel']) { <p-message severity="warn" [text]="'Ajout exceptionnel saisi par le responsable. Motif : ' + d['motifAjout']" /> }
             <p style="white-space:pre-wrap;margin:0">{{ d['description'] }}</p>
             <h2 style="font-size:.95rem;margin:.5rem 0 0">Entreprise</h2>
             <p class="help">{{ d['nomEntreprise'] }} · {{ d['emailEntreprise'] }} · {{ d['telephoneEntreprise'] }}</p>
@@ -95,7 +101,24 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
           </div>
         } @else {
           <div class="form-sujet">
-            @if (campagne()?.statut === 3) { <p-message severity="warn" text="L'affectation est déjà calculée : relancez le calcul après la modification." /> }
+            @if (creation) {
+              <p-message severity="info" [text]="aideAjout()" />
+              <div class="field"><label>Stagiaire(s) * <span class="help">(un seul, ou deux pour un binôme)</span></label>
+                <p-multiselect [options]="etudiants()" optionLabel="libelle" optionValue="idEtudiant" [(ngModel)]="idsEtudiants" [selectionLimit]="2"
+                               [filter]="true" placeholder="Étudiants de la formation sans sujet soumis" appendTo="body" styleClass="w-full" display="chip" /></div>
+              <div class="field"><label>Motif de l'ajout exceptionnel *</label>
+                <textarea pTextarea rows="2" [(ngModel)]="motifAjout" placeholder="Ex. : absence pour raison médicale pendant la soumission"></textarea></div>
+              @if ((campagne()?.statut ?? 0) >= 3 && peutCampagne('AFFECTATION')) {
+                <div class="field"><label>Tuteur {{ campagne()?.statut === 6 ? '*' : '(facultatif)' }}</label>
+                  <p-select [options]="tuteursDispo()" optionLabel="libelle" optionValue="idEnseignant" [(ngModel)]="idTuteur" [filter]="true" [showClear]="true"
+                            placeholder="Choisir un tuteur" appendTo="body" styleClass="w-full" /></div>
+                @if (depassementAjout()) {
+                  <div class="field"><label>Motif de dérogation (capacité dépassée) *</label><textarea pTextarea rows="2" [(ngModel)]="motifDerogation"></textarea></div>
+                }
+              }
+              <h3>Sujet</h3>
+            }
+            @if (!creation && campagne()?.statut === 3) { <p-message severity="warn" text="L'affectation est déjà calculée : relancez le calcul après la modification." /> }
             <div class="field"><label>Titre *</label><input pInputText [(ngModel)]="f['titre']" /></div>
             <div class="field"><label>Description *</label><textarea pTextarea rows="5" [(ngModel)]="f['description']"></textarea></div>
             <div class="g2">
@@ -139,9 +162,13 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
               <div class="field"><label>E-mail</label><input pInputText [(ngModel)]="f['emailReferentEntreprise']" /></div>
               <div class="field"><label>Téléphone</label><input pInputText [(ngModel)]="f['telephoneReferentEntreprise']" /></div>
             </div>
-            <p class="help">Le statut du sujet, les confirmations et le nombre de stagiaires sont conservés ; les stagiaires sont notifiés.</p>
+            @if (creation) {
+              <p class="help">Le sujet est figé d'emblée, sans confirmation des stagiaires ; il est marqué « Ajout exceptionnel » et les stagiaires sont notifiés.</p>
+            } @else {
+              <p class="help">Le statut du sujet, les confirmations et le nombre de stagiaires sont conservés ; les stagiaires sont notifiés.</p>
+            }
             <div class="actions">
-              <p-button label="Annuler" severity="secondary" [outlined]="true" (onClick)="edition = false" />
+              <p-button label="Annuler" severity="secondary" [outlined]="true" (onClick)="annulerSaisie()" />
               <p-button label="Enregistrer" icon="pi pi-check" [loading]="enCours()" (onClick)="enregistrer(d)" />
             </div>
           </div>
@@ -171,6 +198,14 @@ export class SujetsCampagneComponent {
   readonly sevSujet = severiteSujet;
   panneau = false;
   edition = false;
+  creation = false;
+  idsEtudiants: string[] = [];
+  motifAjout = '';
+  idTuteur: string | null = null;
+  motifDerogation = '';
+  readonly etudiants = signal<Ligne[]>([]);
+  readonly tuteursDispo = signal<Ligne[]>([]);
+  readonly ajoutPossible = computed(() => [2, 3, 4, 5, 6].includes(this.campagne()?.statut ?? -1) && peut(this.campagne(), 'GERER_SUJETS'));
   f: Ligne = {};
   readonly types = signal<Ligne[]>([]);
   readonly secteurs = signal<Ligne[]>([]);
@@ -181,16 +216,64 @@ export class SujetsCampagneComponent {
     return peut(this.campagne(), d);
   }
 
+  aideAjout(): string {
+    const st = this.campagne()?.statut ?? 0;
+    if (st === 2) return 'Soumission clôturée : le sujet sera pris en compte par le calcul de l’affectation.';
+    if (st === 6) return 'Validation finale prononcée : choisissez le tuteur ; l’affectation sera validée immédiatement, sans rouvrir la campagne.';
+    return 'Affectation déjà calculée : choisissez le tuteur maintenant ou plus tard depuis « Affectation et calcul ».';
+  }
+
+  depassementAjout(): boolean {
+    const t = this.tuteursDispo().find((x) => x['idEnseignant'] === this.idTuteur);
+    return !!t && t['capacite'] != null && t['charge'] + 1 > t['capacite'];
+  }
+
+  /** Ajout exceptionnel d'un sujet par le responsable (force majeure), de la clôture de la soumission à la validation finale. */
+  nouvelleSaisie(): void {
+    const c = this.campagne();
+    if (!c) return;
+    this.chargerReferentiels();
+    this.api.etudiantsSansSujet(c.idCampagne).subscribe({
+      next: (l) => this.etudiants.set(l.map((e) => ({ ...e, libelle: `${e['nom']} (${e['numeroEtudiant']})${e['brouillon'] ? ' – brouillon non soumis' : ''}` }))),
+      error: (e) => this.erreur(e),
+    });
+    this.tuteursDispo.set([]);
+    if (c.statut >= 3 && peut(c, 'AFFECTATION')) {
+      this.api.tuteursDisponibles(c.idCampagne).subscribe({
+        next: (l) => this.tuteursDispo.set(l.map((t) => ({ ...t, libelle: t['positionne'] ? `${t['nom']} – ${t['charge']}/${t['capacite']}` : `${t['nom']} – non positionné (${t['charge']} sujet(s))` }))),
+        error: (e) => this.erreur(e),
+      });
+    }
+    this.idsEtudiants = [];
+    this.motifAjout = '';
+    this.idTuteur = null;
+    this.motifDerogation = '';
+    this.f = { lieuCodePays: 'FR', codePaysEntreprise: 'FR', idSousDomaine: null };
+    this.creation = true;
+    this.edition = true;
+    this.detail.set({});
+    this.panneau = true;
+  }
+
+  annulerSaisie(): void {
+    if (this.creation) { this.creation = false; this.panneau = false; }
+    this.edition = false;
+  }
+
+  private chargerReferentiels(): void {
+    if (this.types().length) return;
+    this.api.referentiel('types-stage').subscribe({ next: (l) => this.types.set(l) });
+    this.api.referentiel('secteurs').subscribe({ next: (l) => this.secteurs.set(l) });
+    this.api.referentiel('domaines').subscribe({ next: (l) => this.domaines.set(l) });
+  }
+
   sousDomaines(idDomaine: number | null): Ligne[] {
     return this.domaines().filter((x) => x['idParent'] && x['idParent'] === idDomaine);
   }
 
   ouvrirEdition(d: Ligne): void {
-    if (!this.types().length) {
-      this.api.referentiel('types-stage').subscribe({ next: (l) => this.types.set(l) });
-      this.api.referentiel('secteurs').subscribe({ next: (l) => this.secteurs.set(l) });
-      this.api.referentiel('domaines').subscribe({ next: (l) => this.domaines.set(l) });
-    }
+    this.chargerReferentiels();
+    this.creation = false;
     const v = (x: unknown) => (x ?? '') as string;
     this.f = {
       ...d,
@@ -220,6 +303,32 @@ export class SujetsCampagneComponent {
       telephoneReferentEntreprise: vide(f['telephoneReferentEntreprise']),
       dateDebutStage: f['dateDebutStage'], dateFinStage: f['dateFinStage'],
     };
+    if (this.creation) {
+      if (!this.idsEtudiants.length || this.motifAjout.trim().length < 5) {
+        this.toast.add({ severity: 'warn', summary: 'Choisissez le ou les stagiaires et indiquez le motif (5 caractères minimum).' });
+        return;
+      }
+      if (c.statut === 6 && !this.idTuteur) {
+        this.toast.add({ severity: 'warn', summary: 'Choisissez le tuteur : la validation finale est déjà prononcée.' });
+        return;
+      }
+      this.enCours.set(true);
+      this.api.ajouterSujetExceptionnel(c.idCampagne, {
+        ...corps, idsEtudiants: this.idsEtudiants, motif: this.motifAjout.trim(),
+        idEnseignant: this.idTuteur, motifDerogation: this.depassementAjout() ? this.motifDerogation.trim() || null : null,
+      }).subscribe({
+        next: (r) => {
+          this.enCours.set(false);
+          this.creation = false;
+          this.edition = false;
+          this.panneau = false;
+          this.toast.add({ severity: 'success', summary: r.message, life: 7000 });
+          this.choisir(c);
+        },
+        error: (e) => { this.enCours.set(false); this.erreur(e); },
+      });
+      return;
+    }
     this.enCours.set(true);
     this.api.modifierSujetCampagne(c.idCampagne, d['idSujet'], corps).subscribe({
       next: (r) => {
@@ -258,7 +367,7 @@ export class SujetsCampagneComponent {
     const c = this.campagne();
     if (!c) return;
     this.api.sujetCampagne(c.idCampagne, s['idSujet']).subscribe({
-      next: (d) => { this.detail.set(d); this.edition = false; this.panneau = true; },
+      next: (d) => { this.detail.set(d); this.creation = false; this.edition = false; this.panneau = true; },
       error: (e) => this.erreur(e),
     });
   }

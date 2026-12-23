@@ -28,11 +28,12 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
       @if (ind(); as i) {
         <div class="kpis">
           <div class="kpi"><span>Taux d'affectation</span><b>{{ i['sujets'] ? (i['affectes'] / i['sujets'] * 100 | number: '1.0-0') : 0 }} %</b></div>
-          <div class="kpi"><span>1ers choix</span><b>{{ i['affectes'] ? (i['premiersChoix'] / i['affectes'] * 100 | number: '1.0-0') : 0 }} %</b></div>
-          <div class="kpi"><span>Choix 1 à 3</span><b>{{ i['affectes'] ? (i['choix1a3'] / i['affectes'] * 100 | number: '1.0-0') : 0 }} %</b></div>
+          <div class="kpi"><span>1ers choix</span><b>{{ i['affectes'] ? (i['premiersChoix'] / ((i['affectes'] - (i['affectationsExceptionnelles'] ?? 0)) || 1) * 100 | number: '1.0-0') : 0 }} %</b></div>
+          <div class="kpi"><span>Choix 1 à 3</span><b>{{ i['affectes'] ? (i['choix1a3'] / ((i['affectes'] - (i['affectationsExceptionnelles'] ?? 0)) || 1) * 100 | number: '1.0-0') : 0 }} %</b></div>
           <div class="kpi"><span>Score moyen</span><b>{{ i['scoreMoyen'] | number: '1.0-1' }}</b></div>
           <div class="kpi"><span>Tuteurs validés</span><b>{{ i['tuteursValides'] }} / {{ i['tuteursPositionnes'] }}</b></div>
           <div class="kpi"><span>Demandes · dérogations</span><b>{{ i['demandes'] }} · {{ i['derogations'] }}</b></div>
+          <div class="kpi" title="Sujets ajoutés et affectations décidées par le responsable pour force majeure, hors indicateurs de satisfaction"><span>Ajouts · affectations exceptionnels</span><b>{{ i['ajoutsExceptionnels'] ?? 0 }} · {{ i['affectationsExceptionnelles'] ?? 0 }}</b></div>
         </div>
       }
       <p-table [value]="charges()" styleClass="p-datatable-sm">
