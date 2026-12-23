@@ -64,10 +64,23 @@ interface Form {
             @if (s.nombreStagiaires === 2 && s.stagiaires.length < 2) {
               <p-message severity="warn" text="Sujet en binôme : communiquez le numéro {{ s.codeSujet }} à votre binôme pour qu'il se rattache. Le sujet ne peut être soumis qu'avec les deux stagiaires." />
             }
+            @if (c['statut'] === 1 && s.statut === 0) {
+              @if (s.jeSuisConfirme) {
+                <p-message severity="info" text="Vous avez confirmé ce sujet. Il sera soumis automatiquement dès que votre binôme l'aura confirmé à son tour." />
+              } @else if (s.nombreStagiaires === 2 && s.stagiaires.length === 2 && s.stagiaires[s.monNumero === 1 ? 1 : 0].confirme) {
+                <p-message severity="warn" text="Votre binôme a confirmé ce sujet : confirmez à votre tour pour le soumettre." />
+              }
+            }
+            @if (s.statut >= 1) {
+              <p-message severity="success" [text]="s.nombreStagiaires === 2 ? 'Sujet soumis : les deux stagiaires ont confirmé.' : 'Sujet soumis.'" />
+            }
             @if (c['statut'] === 1) {
               <div class="actions" style="justify-content:flex-start;flex-wrap:wrap">
+                @if (s.statut === 0 && !s.jeSuisConfirme) {
+                  <p-button [label]="s.nombreStagiaires === 2 ? 'Confirmer et soumettre le sujet' : 'Soumettre le sujet'" icon="pi pi-send"
+                            [loading]="enCours()" [disabled]="enCours()" (onClick)="soumettre(s)" />
+                }
                 @if (s.monNumero === 1) {
-                  @if (s.statut === 0) { <p-button label="Soumettre le sujet" icon="pi pi-send" [loading]="enCours()" (onClick)="soumettre(s)" /> }
                   <p-button [label]="edition ? 'Fermer le formulaire' : 'Modifier'" icon="pi pi-pencil" [outlined]="true" (onClick)="basculerEdition(s)" />
                   @if (s.stagiaires.length === 2) { <p-button label="Retirer le stagiaire 2" severity="secondary" [text]="true" (onClick)="supprimer(s, true)" /> }
                   <p-button label="Supprimer le sujet" severity="danger" [text]="true" (onClick)="supprimer(s, false)" />
@@ -305,7 +318,13 @@ export class MonSujetComponent implements OnInit {
   soumettre(s: SujetEtudiant): void {
     this.enCours.set(true);
     this.api.soumettreSujet(s.idSujet).subscribe({
-      next: (r) => { this.enCours.set(false); this.sujet.set(r); this.toast.add({ severity: 'success', summary: 'Sujet soumis' }); },
+      next: (r) => {
+        this.enCours.set(false);
+        this.sujet.set(r);
+        this.toast.add(r.statut >= 1
+          ? { severity: 'success', summary: 'Sujet soumis' }
+          : { severity: 'info', summary: 'Confirmation enregistrée', detail: 'Le sujet sera soumis dès que votre binôme aura confirmé.', life: 6000 });
+      },
       error: (e) => { this.enCours.set(false); this.erreur(e); },
     });
   }

@@ -197,6 +197,8 @@ etudiantRouter.post('/sujets/:id/soumettre', asyncHandler(async (req, res) => {
   const e = await monProfil(moi(req));
   const actuel = await sujetDetail(idParam.parse(req.params.id), e.idEtudiant);
   const c = await maCampagne(actuel.idCampagne, e.idFormation);
+  if (actuel.statut >= 1) throw new HttpError(409, 'Ce sujet est déjà soumis.');
+  if (actuel.jeSuisConfirme) throw new HttpError(409, 'Vous avez déjà confirmé ce sujet : il sera soumis dès que votre binôme aura confirmé à son tour.');
   await enTantQue(moi(req), async (tx) => {
     const r = await tx.$queryRaw<{ statut: number }[]>`select public.soumettre_sujet(${actuel.idSujet}::int)::int as statut`;
     const autres = await tx.sujetEtudiant.findMany({ where: { idSujet: actuel.idSujet, NOT: { idEtudiant: e.idEtudiant } } });
