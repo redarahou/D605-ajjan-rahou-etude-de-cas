@@ -53,7 +53,8 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
             <div class="actions" style="justify-content:flex-start">
               <p-button label="Annuler ma demande" severity="secondary" [text]="true" size="small" [loading]="envoi()" (onClick)="annuler(d['idDemande'])" />
             </div>
-          } @else if (dernierRefus(); as d) {
+          }
+          @if (refusAffiche(); as d) {
             <p-message severity="warn" [text]="'Dernière demande refusée (' + d['formation'] + ' – ' + d['niveau'] + '). Motif : ' + d['motifRefus']" />
           }
           @if (n['blocage'] && !enAttente()) { <p class="help">{{ n['blocage'] }}</p> }
@@ -136,6 +137,7 @@ export class MaCampagneComponent implements OnInit {
     const d = (this.niveau()?.['demandes'] as Ligne[] | undefined)?.[0];
     return d && d['statut'] === 2 ? d : null;
   });
+  readonly refusAffiche = computed(() => (this.enAttente() ? null : this.dernierRefus()));
   dialogue = false;
   idFormation: number | null = null;
   idNiveau: number | null = null;
