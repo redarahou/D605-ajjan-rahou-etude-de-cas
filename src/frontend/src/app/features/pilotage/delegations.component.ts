@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Observable } from 'rxjs';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ButtonModule } from 'primeng/button';
@@ -258,7 +259,7 @@ export class DelegationsComponent implements OnInit {
     }
     const corps = { ...f, motif: f.motif.trim() || null };
     this.enCours.set(true);
-    const appel = this.edition ? this.api.modifierDelegation(this.edition.idDelegation, corps) : this.api.creerDelegation(corps);
+    const appel: Observable<unknown> = this.edition ? this.api.modifierDelegation(this.edition.idDelegation, corps) : this.api.creerDelegation(corps);
     appel.subscribe({
       next: () => {
         this.enCours.set(false);
