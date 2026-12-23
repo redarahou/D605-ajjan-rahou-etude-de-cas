@@ -1,6 +1,10 @@
 import asyncio
 from playwright.async_api import async_playwright
 I={ # lucide-like icons (24 viewBox)
+'shield':'<path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6z"/>',
+'cap':'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/>',
+'list':'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+'gear':'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
 'home':'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
 'cal':'<rect x="3" y="4.5" width="18" height="17" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',
 'file':'<path d="M14 2.5H6a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8.5z"/><path d="M14 2.5v6h6M8 13h8M8 17h6"/>',
@@ -210,6 +214,53 @@ crit=[('Domaine et sous-domaine du sujet',35,[tg('S','Souhaité : Développement
 body=''.join(f'<div style="padding:10px 0;border-bottom:1px solid #e2e8f0"><div style="display:flex;justify-content:space-between"><b>{n}</b><span class="help">Poids {p}</span></div><div style="margin-top:6px">{"".join(v)}</div></div>' for n,p,v in crit)
 SHOTS['preferences_tuteur']=(page(f'''<div class="drawer" style="width:640px"><div class="dh"><b>Préférences de Claire Martin</b><span style="color:#64748b">{ic("x",20)}</span></div>
 <p class="help" style="margin-top:0">Consultation seule. Capacité 4 sujet(s) · disponibilité 01/02/2027 → 31/08/2027 · validé le 23/12/2026 20:36</p>{body}</div>''',640),'.drawer')
+
+# ---------- menus colorés (une couleur par espace, comme l'application)
+CSS+=""".cm{width:272px;background:linear-gradient(180deg,#f3f3fe 0%,#fff 38%);border-right:1px solid #e2e8f0;padding-bottom:6px}
+.cm .logo{background:linear-gradient(135deg,#6366f1,#8b5cf6 55%,#0ea5e9);box-shadow:0 4px 12px rgba(99,102,241,.35)}
+.cm .acc{display:flex;align-items:center;gap:12px;padding:10px 12px;margin:10px 10px 4px;border-radius:9px;font-size:14.5px;font-weight:600;background:#e6e7fd;color:#3730a3}.cm .acc svg{color:#6366f1}
+.pan{margin:6px 10px 6px 10px;border-left:3px solid var(--g);border-radius:0 10px 10px 0}
+.pan .ph{display:flex;align-items:center;gap:10px;padding:10px 12px;font-size:14.5px;font-weight:600;border-radius:0 10px 10px 0;background:color-mix(in srgb,var(--g) 9%,transparent);color:color-mix(in srgb,var(--g) 78%,#0f172a)}
+.pan .ph svg{color:var(--g)}.pan .ph .c{margin-left:auto}
+.pan .mi{display:flex;align-items:center;gap:12px;padding:8px 12px 8px 22px;margin:2px 0 2px 4px;border-radius:8px;font-size:14px;color:#1e293b}
+.pan .mi svg{flex:none;color:color-mix(in srgb,var(--g) 80%,#64748b)}
+.pan .mi.act{background:color-mix(in srgb,var(--g) 16%,transparent);font-weight:600;color:color-mix(in srgb,var(--g) 85%,#0f172a)}.pan .mi.act svg{color:var(--g)}
+.cm .foot{border-top:1px solid #e2e8f0;margin-top:8px;padding:10px 22px;display:flex;gap:10px;align-items:center;font-size:14.5px}
+"""
+def pan(l,icn,col,items,act=None):
+    return f'<div class="pan" style="--g:{col}"><div class="ph">{ic(icn)}<span>{l}</span><span class="c">{ic("chev",16)}</span></div>'+''.join(f'<div class="mi{" act" if l2==act else ""}">{ic(n)}<span>{l2}</span></div>' for n,l2 in items)+'</div>'
+def cmenu(sub,body):
+    return f'<div class="cm"><div class="brand"><div class="logo">TS</div><div><b>Tuteurs de stage</b><span>{sub}</span></div></div><div class="acc">{ic("home")}<span>Accueil</span></div>{body}<div class="foot">{ic("user")}<span>Mon compte</span></div></div>'
+PIL=[('cal','Campagnes de stage'),('file','Sujets de la campagne'),('users','Tuteurs positionnés'),('sliders','Affectation et calcul'),('swap','Demandes de modification'),('check','Validation finale'),('contact','Étudiants et enseignants'),('upload','Import des enseignants'),('layers','Référentiels'),('chart','Bilans et indicateurs'),('share','Gestion des délégations')]
+SHOTS['menu_rs']=(page(cmenu('Responsable de stage',pan('Pilotage','compass' if 'compass' in I else 'sliders','#16a34a',PIL,'Gestion des délégations')),272),'.cm')
+SHOTS['menu_tuteur']=(page(cmenu('Enseignant tuteur · Référent',
+  pan('Espace tuteur','users','#2563eb',[('flag','Mes campagnes et préférences'),('check','Mes sujets affectés'),('swap','Mes demandes')])+
+  pan('Espace référent','contact','#7c3aed',[('link','Lien d’inscription'),('inbox','Demandes d’inscription'),('users','Étudiants de ma formation'),('history','Historique des décisions')])+
+  pan('Pilotage (délégation)','share','#0284c7',[(n,l) for n,l in PIL[:6]]+[('chart','Bilans et indicateurs')],'Sujets de la campagne')),272),'.cm')
+SHOTS['menu_admin']=(page(cmenu('Administrateur',pan('Administration','shield','#475569',[('shield','Utilisateurs et rôles'),('upload','Import des enseignants'),('cap','Formations et référents'),('list','Journal d’audit'),('gear','Paramètres')],'Utilisateurs et rôles')),272),'.cm')
+SHOTS['menu_etudiant']=(page(cmenu('Étudiant',pan('Mon stage','file','#0d9488',[('cal','Ma campagne de stage'),('file','Mon sujet de stage'),('list','Suivi de mon dossier'),('user','Mon tuteur'),('inbox','Aide et contacts')],'Mon sujet de stage')),272),'.cm')
+SHOTS['menu_visiteur']=(page(cmenu('Visiteur (non inscrit)',pan('Accès public','link','#6366f1',[('file','Demander une inscription'),('user','Se connecter')],'Demander une inscription')),272),'.cm')
+
+# ---------- écran Affectation et calcul, avec la légende de la méthode de calcul
+poids=[('Type de stage',15),('Domaine et sous-domaine du sujet',35),('Secteur d’activité de l’entreprise',20),('Lieu du stage',15),('Niveau de formation',5),('Formation (spécialité)',5),('Durée du stage',0),('Entreprise d’accueil',0)]
+rows=''.join(f'<tr><td>{n}</td><td style="width:140px"><div class="inp" style="min-height:32px;padding:5px 10px;width:90px">{p}</div></td></tr>' for n,p in poids)
+kpi=lambda l,v:f'<div class="card" style="padding:12px 14px;margin-bottom:10px"><div class="help">{l}</div><div style="font-size:24px;font-weight:700;margin-top:4px">{v}</div></div>'
+aff=[('Plateforme de paiement mobile','Sophie Laurent','1er choix','92,5'),('Refonte du SI RH','Karim Benali','2e choix','71,0'),('Data lake logistique','Claire Dumont','1er choix','77,0')]
+arows=''.join(f'<tr><td><b>{a}</b></td><td><div class="inp" style="min-height:32px;padding:5px 10px;width:170px">{b}{ic("chev",14)}</div></td><td>{c}</td><td>{d}</td><td>Automatique</td><td><span class="tag s">Proposée</span></td></tr>' for a,b,c,d in aff)
+co=''.join(f'<span style="display:inline-block;background:#f1f5f9;border-radius:6px;padding:2px 8px;font-size:12px;margin:2px 4px 2px 0">{x} <b>{y}</b></span>' for x,y in [('1er choix','100 %'),('2e choix','70 %'),('3e choix','40 %'),('Souhaité sans rang','30 %'),('Uniquement','100 %'),('Domaine parent','× 85 %')])
+leg=f"""<div class="card" style="padding:14px 18px;margin-top:14px"><div style="display:flex;gap:7px;align-items:center;font-weight:600;font-size:14.5px;color:#0f172a">{ic('info',17)} Méthode de calcul <span style="margin-left:auto;color:#64748b">{ic('chev',15)}</span></div>
+<ol style="margin:8px 0 0;padding-left:18px;font-size:12.8px;color:#64748b;line-height:1.5">
+<li style="margin-bottom:6px"><b style="color:#0f172a">Filtrage</b> : un couple sujet / tuteur est écarté si le sujet a une valeur <i>Exclue</i> par le tuteur, s'il n'a pas la valeur <i>Uniquement</i> du tuteur, ou si le stage sort de sa disponibilité. Seuls les positionnements validés comptent.</li>
+<li style="margin-bottom:6px"><b style="color:#0f172a">Score</b> = Σ (poids du critère × coefficient du meilleur choix satisfait) :<div style="margin:5px 0">{co}</div>Le rang ne compare que les valeurs d'un même critère ; l'importance entre critères vient des poids ci-dessus (0 = simple filtre).</li>
+<li><b style="color:#0f172a">Affectation optimale</b> (flot à coût minimal) : d'abord le maximum de sujets affectés, puis le meilleur score total, puis l'équilibre de charge entre tuteurs, sans dépasser la capacité déclarée (dépassement possible seulement en ajustement manuel, avec motif).</li></ol></div>"""
+SHOTS['affectation']=(page(f"""<style>.aff td{{vertical-align:middle}}</style><div class="page aff"><div class="head"><div><h1>Affectation et calcul</h1><p class="lead">Stage PFE 2026/2027 - MIAGE M2</p></div><span class="tag v" style="font-size:13px;padding:6px 10px">Affectation automatique lancée</span></div>
+<div style="display:flex;gap:16px;align-items:flex-start"><div style="flex:1"><div class="card" style="padding:16px 18px"><h2 style="font-size:16px">Poids des critères pour cette campagne</h2><p class="help">Initialisés avec les poids par défaut du catalogue. Un poids à 0 garde le critère comme simple filtre (uniquement / exclu).</p>
+<div class="card" style="overflow:hidden"><table><tr><th>Critère</th><th>Poids</th></tr>{rows}</table></div><p class="help" style="margin-bottom:0">Total : <b>95</b> · règles fixes : capacité (jamais dépassée sans dérogation), disponibilité.</p></div>{leg}</div>
+<div class="card" style="width:270px;padding:16px 18px"><h2 style="font-size:16px;margin-bottom:12px">Dernier calcul</h2>{kpi('Sujets affectés','42 / 42')}{kpi('1ers choix','64 %')}{kpi('Choix 1 à 3','88 %')}{kpi('Dépassements','0')}<p class="help" style="margin:0">Exécuté le 05/11/2026 à 09:12 · 3 tuteurs en brouillon ignorés.</p></div></div>
+<div class="card" style="overflow:hidden;margin-top:16px"><table><tr><th>Sujet</th><th>Tuteur proposé</th><th>Rang satisfait</th><th>Score</th><th>Origine</th><th>Statut</th></tr>{arows}</table></div></div>""",1088),'.page')
+import os
+if os.environ.get('ONLY'):
+    keep=os.environ['ONLY'].split(','); SHOTS={k:v for k,v in SHOTS.items() if k in keep}
 
 async def main():
     async with async_playwright() as p:
