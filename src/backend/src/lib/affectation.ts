@@ -202,6 +202,8 @@ function correspondance(c: CritereRegle, p: Pref, v: ValeurSujet, parents: Map<n
 }
 
 function coefficient(c: CritereRegle, p: Pref): number {
+  // « Uniquement » : seule valeur acceptée pour le critère, sans rang — elle compte comme un 1er choix
+  if (p.type === 'I') return 1;
   if (p.rang) return COEF_RANG[p.rang] ?? COEF_SANS_RANG;
   return c.autoriseRang ? COEF_SANS_RANG : 1;
 }

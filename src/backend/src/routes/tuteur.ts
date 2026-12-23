@@ -182,7 +182,7 @@ tuteurRouter.put('/campagnes/:id/positionnement/criteres/:idCritere', asyncHandl
           idJeuPreferences: j.idJeuPreferences,
           idCritere,
           typePreference: v.type,
-          rangPreference: v.type === 'N' ? null : v.rang ?? null,
+          rangPreference: v.type === 'S' ? v.rang ?? null : null,
           valeurRef: v.valeurRef ?? null,
           valeurTexte: texte,
           niveauZone: v.niveauZone ?? null,

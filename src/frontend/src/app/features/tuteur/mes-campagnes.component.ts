@@ -12,6 +12,7 @@ import { SelectModule } from 'primeng/select';
 import { CheckboxModule } from 'primeng/checkbox';
 import { ProgressBarModule } from 'primeng/progressbar';
 import { MessageModule } from 'primeng/message';
+import { TooltipModule } from 'primeng/tooltip';
 import { MessageService } from 'primeng/api';
 import { from } from 'rxjs';
 import { concatMap, toArray } from 'rxjs/operators';
@@ -31,7 +32,7 @@ const cle = (v: { valeurRef: number | null; valeurTexte: string | null; niveauZo
   selector: 'app-mes-campagnes',
   standalone: true,
   imports: [DatePipe, FormsModule, TableModule, TagModule, ButtonModule, DialogModule, InputNumberModule, DatePickerModule,
-    SelectButtonModule, SelectModule, CheckboxModule, ProgressBarModule, MessageModule],
+    SelectButtonModule, SelectModule, CheckboxModule, ProgressBarModule, MessageModule, TooltipModule],
   template: `
     <div class="page">
       <div class="page-head">
@@ -106,6 +107,10 @@ const cle = (v: { valeurRef: number | null; valeurTexte: string | null; niveauZo
                 @if (c.valeursCampagne) {
                   <p class="help"><i class="pi pi-info-circle"></i> Critère fixé par la campagne : sa valeur est présélectionnée, les autres valeurs sont hors campagne.</p>
                 }
+                @if (c.autoriseRang) {
+                  <p class="help rappel-rang"><i class="pi pi-info-circle"></i> Rang des valeurs « Souhaité » : 1er choix = 100 % du poids du critère, 2e = 70 %,
+                    3e = 40 %, souhaité sans rang = 30 %. Le rang ne compare que les valeurs de ce critère ; « Uniquement » compte comme un 1er choix.</p>
+                }
                 @for (v of s.valeurs; track v.cle) {
                   <div class="toolbar valeur" [class.hors-campagne]="v.horsCampagne" [attr.title]="v.horsCampagne ? 'Hors campagne : non sélectionnable' : null">
                     <span style="flex:1">{{ v.libelle }} <span class="small">· {{ v.horsCampagne ? 'hors campagne' : v.nbSujets + ' sujet(s)' }}</span></span>
@@ -113,7 +118,8 @@ const cle = (v: { valeurRef: number | null; valeurTexte: string | null; niveauZo
                                     [(ngModel)]="v.type" [disabled]="!p.modifiable || !!v.horsCampagne"
                                     (onChange)="choixChange(s, v)" />
                     @if (c.autoriseRang) {
-                      <p-select [options]="rangs" [(ngModel)]="v.rang" [disabled]="!p.modifiable || !!v.horsCampagne || (v.type !== 'S' && v.type !== 'I')" placeholder="Rang"
+                      <p-select [options]="rangs" [(ngModel)]="v.rang" [disabled]="!p.modifiable || !!v.horsCampagne || v.type !== 'S'" placeholder="Rang"
+                                pTooltip="1er choix : 100 % · 2e : 70 % · 3e : 40 % · sans rang : 30 %" tooltipPosition="top"
                                 [showClear]="true" (onChange)="marquer(s)" [style]="{ width: '6.5rem' }" appendTo="body" />
                     }
                   </div>
@@ -154,6 +160,7 @@ const cle = (v: { valeurRef: number | null; valeurTexte: string | null; niveauZo
     .valeur { padding: .35rem 0; border-bottom: 1px solid var(--p-content-border-color); flex-wrap: wrap; }
     .ligne-active { background: var(--p-highlight-background); }
     .hors-campagne { opacity: .45; }
+    .rappel-rang { margin: .2rem 0 .4rem; }
   `],
 })
 export class MesCampagnesComponent implements OnInit {
@@ -266,7 +273,7 @@ export class MesCampagnesComponent implements OnInit {
 
   choixChange(s: Saisie, v: LigneValeur): void {
     s.modifie = true;
-    if (v.type !== 'S' && v.type !== 'I') v.rang = null;
+    if (v.type !== 'S') v.rang = null;
     if (v.type === 'I') {
       // « Uniquement » (une seule valeur par critère) : les choix des autres valeurs du critère sont retirés
       const retires = s.valeurs.filter((x) => x !== v && x.type);
@@ -292,7 +299,7 @@ export class MesCampagnesComponent implements OnInit {
       return i.type ? [{ type: i.type, rang: null, valeurRef: null, valeurTexte: null, niveauZone: null, valeurMin: i.min, valeurMax: i.max }] : [];
     }
     return s.valeurs.filter((v) => v.type).map((v) => ({
-      type: v.type as 'S' | 'I' | 'N', rang: v.type === 'N' ? null : v.rang, valeurRef: v.valeurRef, valeurTexte: v.valeurTexte,
+      type: v.type as 'S' | 'I' | 'N', rang: v.type === 'S' ? v.rang : null, valeurRef: v.valeurRef, valeurTexte: v.valeurTexte,
       niveauZone: v.niveauZone, valeurMin: null, valeurMax: null,
     }));
   }
