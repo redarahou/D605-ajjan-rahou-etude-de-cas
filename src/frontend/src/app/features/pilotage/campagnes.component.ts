@@ -126,17 +126,18 @@ const ACTIONS: Record<number, { libelle: string; message: string; lien?: string 
         @if (!periodes().length) { <p-message severity="warn" text="Créez d'abord une période académique dans Référentiels." /> }
         <div class="grid">
           <div class="field"><label>Début de la campagne *</label><p-datepicker [(ngModel)]="f.dateDebut" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" /></div>
-          <div class="field"><label>Fin (facultative)</label><p-datepicker [(ngModel)]="f.dateFin" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" /></div>
+          <div class="field"><label>Fin (facultative)</label><p-datepicker [(ngModel)]="f.dateFin" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" [minDate]="f.dateDebut" /></div>
         </div>
         <div class="grid">
           <div class="field"><label>Ouverture de la soumission *</label><p-datepicker [(ngModel)]="f.dateOuvertureSoumission" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" [disabled]="!!edition && edition.statut >= 2" /></div>
-          <div class="field"><label>Clôture de la soumission *</label><p-datepicker [(ngModel)]="f.dateClotureSoumission" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" [disabled]="!!edition && edition.statut >= 2" /></div>
+          <div class="field"><label>Clôture de la soumission *</label><p-datepicker [(ngModel)]="f.dateClotureSoumission" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" [disabled]="!!edition && edition.statut >= 2" [minDate]="lendemain(f.dateOuvertureSoumission)" /></div>
         </div>
         <div class="grid">
-          <div class="field"><label>Ouverture validation tuteurs</label><p-datepicker [(ngModel)]="f.dateOuvertureValidationTuteurs" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" /></div>
-          <div class="field"><label>Clôture validation tuteurs</label><p-datepicker [(ngModel)]="f.dateClotureValidationTuteurs" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" /></div>
+          <div class="field"><label>Ouverture validation tuteurs</label><p-datepicker [(ngModel)]="f.dateOuvertureValidationTuteurs" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" [minDate]="f.dateClotureSoumission" [showClear]="true" /></div>
+          <div class="field"><label>Clôture validation tuteurs</label><p-datepicker [(ngModel)]="f.dateClotureValidationTuteurs" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" [minDate]="f.dateOuvertureValidationTuteurs ?? f.dateClotureSoumission" [showClear]="true" /></div>
         </div>
-        <p class="help">Les dates guident les étudiants et les tuteurs ; chaque changement de phase est déclenché par vous depuis cet écran.</p>
+        <p class="help">Ordre imposé : ouverture de la soumission → clôture de la soumission → ouverture puis clôture de la validation des tuteurs.
+          Les dates guident les étudiants et les tuteurs ; chaque changement de phase est déclenché par vous depuis cet écran.</p>
         <div class="actions">
           <p-button label="Annuler" severity="secondary" [outlined]="true" (onClick)="panneau = false" />
           <p-button [label]="edition ? 'Enregistrer' : 'Créer la campagne'" icon="pi pi-check" [loading]="enCours()" (onClick)="enregistrer()" />
@@ -230,6 +231,11 @@ export class CampagnesComponent implements OnInit {
       this.toast.add({ severity: 'warn', summary: 'Champs obligatoires', detail: 'Titre, niveau, période et dates de soumission sont obligatoires.' });
       return;
     }
+    const erreurDates = this.controlerDates(f);
+    if (erreurDates) {
+      this.toast.add({ severity: 'warn', summary: 'Calendrier incohérent', detail: erreurDates, life: 7000 });
+      return;
+    }
     const d: Record<string, unknown> = { titre: f.titre.trim(), dateDebut: f.dateDebut, dateFin: f.dateFin,
       dateOuvertureValidationTuteurs: f.dateOuvertureValidationTuteurs, dateClotureValidationTuteurs: f.dateClotureValidationTuteurs };
     if (!this.edition || this.edition.statut === 0) {
@@ -252,6 +258,28 @@ export class CampagnesComponent implements OnInit {
       },
       error: (e) => { this.enCours.set(false); this.erreur(e); },
     });
+  }
+
+  /** Lendemain d'une date (la clôture de la soumission doit suivre son ouverture). */
+  lendemain(d: Date | null): Date | null {
+    return d ? new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) : null;
+  }
+
+  private controlerDates(f: Formulaire): string | null {
+    const j = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const fr = (d: Date) => d.toLocaleDateString('fr-FR');
+    if (f.dateFin && f.dateDebut && j(f.dateFin) < j(f.dateDebut)) return 'La fin de la campagne ne peut pas précéder son début.';
+    if (f.dateOuvertureSoumission && f.dateClotureSoumission && j(f.dateClotureSoumission) <= j(f.dateOuvertureSoumission)) {
+      return 'La clôture de la soumission doit être postérieure à son ouverture.';
+    }
+    if (f.dateOuvertureValidationTuteurs && f.dateClotureSoumission && j(f.dateOuvertureValidationTuteurs) < j(f.dateClotureSoumission)) {
+      return `L'ouverture de la validation des tuteurs ne peut pas être avant la clôture de la soumission (${fr(f.dateClotureSoumission)}).`;
+    }
+    const debutValidation = f.dateOuvertureValidationTuteurs ?? f.dateClotureSoumission;
+    if (f.dateClotureValidationTuteurs && debutValidation && j(f.dateClotureValidationTuteurs) < j(debutValidation)) {
+      return `La clôture de la validation des tuteurs ne peut pas être avant le ${fr(debutValidation)}.`;
+    }
+    return null;
   }
 
   phaseSuivante(c: CampagneResume, message: string): void {

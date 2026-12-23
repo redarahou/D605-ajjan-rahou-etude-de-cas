@@ -63,9 +63,32 @@ const campagneSchema = z.object({
   dateClotureValidationTuteurs: z.coerce.date().nullable().optional(),
 });
 
+/** Cohérence du calendrier d'une campagne (dates comparées au jour près). */
+interface Calendrier {
+  dateDebut: Date; dateFin?: Date | null; dateOuvertureSoumission: Date; dateClotureSoumission: Date;
+  dateOuvertureValidationTuteurs?: Date | null; dateClotureValidationTuteurs?: Date | null;
+}
+function controlerCalendrier(c: Calendrier): void {
+  const jour = (d: Date) => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }); // AAAA-MM-JJ, heure de Paris
+  const fr = (d: Date) => d.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' });
+  if (c.dateFin && jour(c.dateFin) < jour(c.dateDebut)) throw new HttpError(400, 'La fin de la campagne ne peut pas précéder son début.');
+  if (jour(c.dateClotureSoumission) <= jour(c.dateOuvertureSoumission)) {
+    throw new HttpError(400, 'La clôture de la soumission doit être postérieure à son ouverture.');
+  }
+  if (c.dateOuvertureValidationTuteurs && jour(c.dateOuvertureValidationTuteurs) < jour(c.dateClotureSoumission)) {
+    throw new HttpError(400, `L'ouverture de la validation des tuteurs ne peut pas être avant la clôture de la soumission (${fr(c.dateClotureSoumission)}).`);
+  }
+  if (c.dateClotureValidationTuteurs) {
+    const debut = c.dateOuvertureValidationTuteurs ?? c.dateClotureSoumission;
+    if (jour(c.dateClotureValidationTuteurs) < jour(debut)) {
+      throw new HttpError(400, `La clôture de la validation des tuteurs ne peut pas être avant le ${fr(debut)}.`);
+    }
+  }
+}
+
 campagnesRouter.post('/campagnes', asyncHandler(async (req, res) => {
   const d = campagneSchema.parse(req.body);
-  if (d.dateClotureSoumission <= d.dateOuvertureSoumission) throw new HttpError(400, 'La clôture de la soumission doit suivre son ouverture.');
+  controlerCalendrier(d);
   const c = await enTantQue(moi(req), async (tx) => {
     const cree = await tx.campagneStage.create({ data: { ...d, idResponsable: moi(req), statut: 0 } });
     // Règles fixes (capacité, disponibilité) : toujours appliquées par l'algorithme
@@ -91,6 +114,15 @@ campagnesRouter.patch('/campagnes/:id', asyncHandler(async (req, res) => {
     throw new HttpError(409, 'La soumission est ouverte : le niveau et la période ne sont plus modifiables.');
   }
   if (c.statut === 6) throw new HttpError(409, 'Campagne validée : elle n’est plus modifiable.');
+  const garder = <T>(k: keyof typeof d, actuel: T): T => (k in d ? (d[k] as T) : actuel);
+  controlerCalendrier({
+    dateDebut: garder('dateDebut', c.dateDebut),
+    dateFin: garder('dateFin', c.dateFin),
+    dateOuvertureSoumission: garder('dateOuvertureSoumission', c.dateOuvertureSoumission),
+    dateClotureSoumission: garder('dateClotureSoumission', c.dateClotureSoumission),
+    dateOuvertureValidationTuteurs: garder('dateOuvertureValidationTuteurs', c.dateOuvertureValidationTuteurs),
+    dateClotureValidationTuteurs: garder('dateClotureValidationTuteurs', c.dateClotureValidationTuteurs),
+  });
   res.json(await enTantQue(moi(req), (tx) => tx.campagneStage.update({ where: { idCampagne: c.idCampagne }, data: d })));
 }));
 
