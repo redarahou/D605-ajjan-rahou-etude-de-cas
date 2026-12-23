@@ -8,7 +8,7 @@ import { ficheEtudiant, modifierEtudiant } from '../lib/personnes';
 import { envoyerModele } from '../lib/mail';
 import { creerCompte, definirRoles, envoyerLienMotDePasse, synchroniserActivation } from '../lib/comptes';
 import { notifier } from '../lib/notifications';
-import { blocageChangementNiveau } from '../lib/niveaux';
+import { blocageChangementNiveau, referentsDuNiveau } from '../lib/niveaux';
 
 /**
  * Espace référent de formation — spécifications § 1.3, § 2.3 et § 3.2.3.4 à 3.2.3.6.
@@ -264,6 +264,79 @@ referentRouter.get('/etudiants', asyncHandler(async (req, res) => {
     sujet: l.sujet,
     statutSujet: l.statut_sujet,
   })));
+}));
+
+/**
+ * POST /api/referent/etudiants/changement-niveau { ids, idNiveauFormation, commentaire }
+ * Changement de niveau groupé, décidé par le référent étudiant par étudiant (cases cochées, jamais automatique).
+ * Le niveau cible peut appartenir à une autre formation (bascule de formation) :
+ *  - si l'utilisateur est référent de la formation cible, le changement est appliqué (trace : demande validée) ;
+ *  - sinon, une demande est créée pour le référent de la formation cible, qui la valide.
+ * Chaque étudiant est contrôlé : formation du référent, pas de sujet dans une campagne en cours, pas de demande en attente.
+ */
+referentRouter.post('/etudiants/changement-niveau', asyncHandler(async (req, res) => {
+  const idReferent = req.utilisateur!.id;
+  const d = z.object({
+    ids: z.array(z.string().uuid()).min(1).max(300),
+    idNiveauFormation: z.number().int().positive(),
+    commentaire: z.string().trim().max(500).optional().nullable().transform((v) => v || null),
+  }).parse(req.body);
+  const mesFormations = await formationsDuReferent(idReferent);
+  const cible = await prisma.niveauFormation.findUnique({ where: { idNiveauFormation: d.idNiveauFormation }, include: { formation: true } });
+  if (!cible) throw new HttpError(404, 'Niveau introuvable.');
+  const libelleCible = `${cible.formation.libelle} – ${cible.libelle}`;
+  const direct = mesFormations.includes(cible.idFormation);
+  const referentsCible = direct ? [] : await referentsDuNiveau(cible.idNiveauFormation);
+  if (!direct && !referentsCible.length) throw new HttpError(409, `La formation ${cible.formation.libelle} n’a pas de référent actif.`);
+  const moiU = await prisma.utilisateur.findUniqueOrThrow({ where: { idUtilisateur: idReferent } });
+
+  const resultats: { id: string; nom: string; ok: boolean; message: string }[] = [];
+  for (const id of d.ids) {
+    const e = await prisma.etudiant.findUnique({ where: { idEtudiant: id }, include: { utilisateur: true } });
+    const nom = e ? `${e.utilisateur.prenom} ${e.utilisateur.nom}` : id;
+    try {
+      if (!e || !mesFormations.includes(e.idFormation)) throw new HttpError(403, 'n’appartient pas à vos formations');
+      if (e.idNiveauFormation === cible.idNiveauFormation) throw new HttpError(409, 'est déjà à ce niveau');
+      const blocage = await blocageChangementNiveau(id);
+      if (blocage) throw new HttpError(409, blocage.replace('Vous avez', 'a').replace(/ : le changement.*$/, ''));
+      if (await prisma.demandeInscription.findFirst({ where: { typeDemande: 2, idEtudiant: id, statut: 0 } })) {
+        throw new HttpError(409, 'a déjà une demande en attente (à traiter dans « Demandes d’inscription »)');
+      }
+      const base = {
+        typeDemande: 2, idEtudiant: id, idNiveauOrigine: e.idNiveauFormation, idNiveauFormation: cible.idNiveauFormation,
+        email: e.utilisateur.email, prenom: e.utilisateur.prenom, nom: e.utilisateur.nom, numeroEtudiant: e.numeroEtudiant,
+        commentaire: d.commentaire ?? `Changement groupé par ${moiU.prenom} ${moiU.nom}`,
+      };
+      await enTantQue(idReferent, async (tx) => {
+        if (direct) {
+          await tx.demandeInscription.create({ data: { ...base, statut: 1, idEnseignantValideur: idReferent, dateTraitement: new Date() } });
+          await tx.etudiant.update({ where: { idEtudiant: id }, data: { idFormation: cible.idFormation, idNiveauFormation: cible.idNiveauFormation } });
+          await notifier(tx, [id], 'CHANGEMENT_NIVEAU', 'Changement de niveau', `Votre niveau est désormais ${libelleCible}.`);
+        } else {
+          await tx.demandeInscription.create({ data: base });
+          await notifier(tx, referentsCible, 'CHANGEMENT_NIVEAU', 'Demande de changement de niveau',
+            `${moiU.prenom} ${moiU.nom} propose le passage de ${nom} en ${libelleCible}.`);
+        }
+      });
+      let info = '';
+      if (direct) {
+        try {
+          if (await envoyerModele('CHANGEMENT_NIVEAU_ACCEPTE', e.utilisateur.email, { prenom: e.utilisateur.prenom, nom: e.utilisateur.nom, formation: cible.formation.libelle, niveau: libelleCible })) info = ' (e-mail envoyé)';
+        } catch { info = ' (e-mail non envoyé)'; }
+      }
+      resultats.push({ id, nom, ok: true, message: direct ? `passe en ${libelleCible}${info}` : `demande transmise au référent de ${cible.formation.libelle}` });
+    } catch (err) {
+      resultats.push({ id, nom, ok: false, message: (err as Error).message });
+    }
+  }
+  const nb = resultats.filter((r) => r.ok).length;
+  res.json({
+    message: direct
+      ? `${nb} étudiant(s) sur ${d.ids.length} passé(s) en ${libelleCible}.`
+      : `${nb} demande(s) sur ${d.ids.length} transmise(s) au référent de la formation ${cible.formation.libelle}, qui doit les valider.`,
+    direct,
+    resultats,
+  });
 }));
 
 /** GET /api/referent/etudiants/:id/fiche : données modifiables d'un étudiant de ses formations */

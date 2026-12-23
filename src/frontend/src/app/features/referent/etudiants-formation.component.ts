@@ -7,10 +7,14 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
+import { DialogModule } from 'primeng/dialog';
+import { SelectModule } from 'primeng/select';
+import { TextareaModule } from 'primeng/textarea';
+import { MessageModule } from 'primeng/message';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { InscriptionApiService } from '../../core/inscription-api.service';
 import { messageErreur } from '../../core/admin-api.service';
-import { EtudiantFormation, STATUTS_SUJET } from '../../core/models';
+import { EtudiantFormation, FormationPublique, STATUTS_SUJET } from '../../core/models';
 
 /**
  * « Étudiants de ma formation » (spécifications § 3.2.3.5) : étudiants inscrits, dernier niveau connu
@@ -19,7 +23,7 @@ import { EtudiantFormation, STATUTS_SUJET } from '../../core/models';
 @Component({
   selector: 'app-etudiants-formation',
   standalone: true,
-  imports: [FormsModule, TableModule, TagModule, ButtonModule, InputTextModule, IconFieldModule, InputIconModule, FichePersonneComponent],
+  imports: [FormsModule, DialogModule, SelectModule, TextareaModule, MessageModule, TableModule, TagModule, ButtonModule, InputTextModule, IconFieldModule, InputIconModule, FichePersonneComponent],
   template: `
     <div class="page">
       <div class="page-head">
@@ -33,14 +37,21 @@ import { EtudiantFormation, STATUTS_SUJET } from '../../core/models';
         <div class="kpi"><span>Actifs</span><b>{{ actifs() }}</b></div>
         <div class="kpi"><span>Avec un sujet</span><b>{{ avecSujet() }}</b></div>
       </div>
-      <p-iconfield>
-        <p-inputicon styleClass="pi pi-search" />
-        <input pInputText type="search" placeholder="Nom, e-mail ou numéro" [(ngModel)]="recherche" />
-      </p-iconfield>
-      <p-table [value]="filtres()" [loading]="chargement()" [paginator]="filtres().length > 20" [rows]="20"
-               styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '760px' }">
+      <div class="toolbar">
+        <p-iconfield>
+          <p-inputicon styleClass="pi pi-search" />
+          <input pInputText type="search" placeholder="Nom, e-mail ou numéro" [(ngModel)]="recherche" />
+        </p-iconfield>
+        <p-button [label]="'Changer le niveau (' + cochees().length + ')'" icon="pi pi-arrow-up-right" size="small"
+                  [disabled]="!cochees().length" (onClick)="ouvrirNiveau()" />
+        <span class="small">Cochez les étudiants concernés après vérification de leurs résultats.</span>
+      </div>
+      <p-table [value]="filtres()" [loading]="chargement()" [paginator]="filtres().length > 20" [rows]="20" dataKey="id"
+               [selection]="cochees()" (selectionChange)="cochees.set($any($event))"
+               styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '800px' }">
         <ng-template #header>
           <tr>
+            <th style="width:2.5rem"><p-tableHeaderCheckbox /></th>
             <th pSortableColumn="nom">Étudiant <p-sortIcon field="nom" /></th>
             <th>N° étudiant</th>
             <th>Formation</th>
@@ -53,6 +64,7 @@ import { EtudiantFormation, STATUTS_SUJET } from '../../core/models';
         </ng-template>
         <ng-template #body let-e>
           <tr>
+            <td><p-tableCheckbox [value]="e" /></td>
             <td><b>{{ e.prenom }} {{ e.nom }}</b><div class="small">{{ e.email }}</div></td>
             <td>{{ e.numeroEtudiant }}</td>
             <td>{{ e.formation }}</td>
@@ -74,9 +86,35 @@ import { EtudiantFormation, STATUTS_SUJET } from '../../core/models';
             </td>
           </tr>
         </ng-template>
-        <ng-template #emptymessage><tr><td colspan="8" class="help">Aucun étudiant.</td></tr></ng-template>
+        <ng-template #emptymessage><tr><td colspan="9" class="help">Aucun étudiant.</td></tr></ng-template>
       </p-table>
     </div>
+    <p-dialog header="Changement de niveau groupé" [(visible)]="dialogue" [modal]="true" [style]="{ width: '34rem' }" [breakpoints]="{ '640px': '95vw' }">
+      <p class="help">{{ cochees().length }} étudiant(s) sélectionné(s). Choisissez le niveau cible ; changez la formation pour les étudiants qui basculent dans une autre formation.</p>
+      <div class="field">
+        <label for="gf">Formation cible</label>
+        <p-select inputId="gf" [options]="formations()" optionLabel="libelle" optionValue="idFormation" [(ngModel)]="idFormationCible"
+                  (onChange)="idNiveauCible = null" appendTo="body" styleClass="w-full" />
+      </div>
+      <div class="field">
+        <label for="gn">Niveau cible</label>
+        <p-select inputId="gn" [options]="niveauxCible()" optionLabel="libelle" optionValue="idNiveauFormation" [(ngModel)]="idNiveauCible"
+                  placeholder="Choisir" appendTo="body" styleClass="w-full" />
+      </div>
+      <div class="field">
+        <label for="gc">Commentaire (facultatif)</label>
+        <textarea pTextarea id="gc" rows="2" maxlength="500" [(ngModel)]="commentaire" placeholder="Ex. : jury de juin 2027"></textarea>
+      </div>
+      @if (idFormationCible && !mesFormations().includes(idFormationCible)) {
+        <p-message severity="warn" text="Vous n'êtes pas référent de cette formation : une demande sera transmise à son référent, qui la validera. Le niveau des étudiants ne change qu'à sa validation." />
+      } @else {
+        <p-message severity="info" text="Le changement est appliqué immédiatement et tracé dans l'historique des décisions. Les étudiants ayant un sujet dans une campagne en cours ou une demande en attente sont ignorés." />
+      }
+      <ng-template #footer>
+        <p-button label="Annuler" severity="secondary" [text]="true" (onClick)="dialogue = false" />
+        <p-button label="Appliquer" icon="pi pi-check" [disabled]="!idNiveauCible" [loading]="enCours()" (onClick)="appliquerNiveau()" />
+      </ng-template>
+    </p-dialog>
     <app-fiche-personne type="etudiant" portee="referent" [id]="edite()" (fermer)="edite.set(null)" (enregistre)="charger()" />
   `,
 })
@@ -100,8 +138,49 @@ export class EtudiantsFormationComponent implements OnInit {
   readonly actifs = computed(() => this.etudiants().filter((e) => e.estActif).length);
   readonly avecSujet = computed(() => this.etudiants().filter((e) => e.sujet).length);
 
+  readonly cochees = signal<EtudiantFormation[]>([]);
+  readonly formations = signal<FormationPublique[]>([]);
+  readonly mesFormations = signal<number[]>([]);
+  readonly enCours = signal(false);
+  dialogue = false;
+  idFormationCible: number | null = null;
+  idNiveauCible: number | null = null;
+  commentaire = '';
+
+  niveauxCible(): { idNiveauFormation: number; libelle: string }[] {
+    return this.formations().find((f) => f.idFormation === this.idFormationCible)?.niveaux ?? [];
+  }
+
   ngOnInit(): void {
     this.charger();
+    this.api.formationsPubliques().subscribe({ next: (l) => this.formations.set(l) });
+    this.api.formationsDuReferent().subscribe({ next: (l) => this.mesFormations.set(l.map((f) => f.idFormation)) });
+  }
+
+  ouvrirNiveau(): void {
+    this.idFormationCible = this.mesFormations()[0] ?? null;
+    this.idNiveauCible = null;
+    this.commentaire = '';
+    this.dialogue = true;
+  }
+
+  appliquerNiveau(): void {
+    if (!this.idNiveauCible) return;
+    this.enCours.set(true);
+    this.api.changerNiveauEtudiants(this.cochees().map((e) => e.id), this.idNiveauCible, this.commentaire.trim() || null).subscribe({
+      next: (r) => {
+        this.enCours.set(false);
+        this.dialogue = false;
+        this.cochees.set([]);
+        const echecs = r.resultats.filter((x) => !x.ok);
+        this.toast.add({
+          severity: echecs.length ? 'warn' : 'success', summary: r.message, life: echecs.length ? 15000 : 6000,
+          detail: echecs.length ? 'Non traités : ' + echecs.map((x) => `${x.nom} ${x.message}`).join(' · ') : undefined,
+        });
+        this.charger();
+      },
+      error: (e) => { this.enCours.set(false); this.toast.add({ severity: 'error', summary: 'Erreur', detail: messageErreur(e), life: 8000 }); },
+    });
   }
 
   statutSujet(s: number | null): string {

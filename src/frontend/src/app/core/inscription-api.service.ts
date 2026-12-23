@@ -40,6 +40,10 @@ export class InscriptionApiService {
   etudiants(): Observable<EtudiantFormation[]> {
     return this.http.get<EtudiantFormation[]>(`${this.url}/referent/etudiants`);
   }
+  changerNiveauEtudiants(ids: string[], idNiveauFormation: number, commentaire: string | null): Observable<{ message: string; direct: boolean; resultats: { id: string; nom: string; ok: boolean; message: string }[] }> {
+    return this.http.post<{ message: string; direct: boolean; resultats: { id: string; nom: string; ok: boolean; message: string }[] }>(
+      `${this.url}/referent/etudiants/changement-niveau`, { ids, idNiveauFormation, commentaire });
+  }
   envoyerLienEtudiant(id: string): Observable<{ message: string }> {
     return this.http.post<{ message: string }>(`${this.url}/referent/etudiants/${id}/lien-mot-de-passe`, {});
   }
