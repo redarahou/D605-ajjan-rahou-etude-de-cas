@@ -213,6 +213,9 @@ model CampagneStage {
   dateClotureValidationTuteurs  DateTime? @map("date_cloture_validation_tuteurs") @db.Timestamptz(6)
   dateValidationFinale          DateTime? @map("date_validation_finale") @db.Timestamptz(6)
   statut                        Int       @default(0) @db.SmallInt
+  dateAnnulation                DateTime? @map("date_annulation") @db.Timestamptz(6)
+  motifAnnulation               String?   @map("motif_annulation") @db.VarChar(500)
+  statutAvantAnnulation         Int?      @map("statut_avant_annulation") @db.SmallInt
   dateCreation                  DateTime  @default(now()) @map("date_creation") @db.Timestamptz(6)
   idUtilisateurCreation         String?   @map("id_utilisateur_creation") @db.Uuid
   dateModification              DateTime? @map("date_modification") @db.Timestamptz(6)

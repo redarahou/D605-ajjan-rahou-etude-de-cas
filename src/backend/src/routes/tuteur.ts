@@ -18,7 +18,7 @@ const moi = (req: { utilisateur?: { id: string } }) => req.utilisateur!.id;
 /** Campagnes visibles des tuteurs (soumission ouverte ou au-delà) avec l'état de mon positionnement. */
 tuteurRouter.get('/campagnes', asyncHandler(async (req, res) => {
   res.json(await prisma.$queryRaw`
-    select c.id_campagne as "idCampagne", c.titre, c.statut, n.libelle as niveau, p.libelle as periode,
+    select c.id_campagne as "idCampagne", c.titre, c.statut, c.motif_annulation as "motifAnnulation", c.statut_avant_annulation as "statutAvantAnnulation", n.libelle as niveau, p.libelle as periode,
            c.date_ouverture_soumission as "dateOuvertureSoumission", c.date_cloture_soumission as "dateClotureSoumission",
            u.prenom || ' ' || u.nom as responsable,
            j.id_jeu_preferences as "idJeu", j.nombre_max_sujets as capacite,
@@ -32,13 +32,17 @@ tuteurRouter.get('/campagnes', asyncHandler(async (req, res) => {
     join public.utilisateur u on u.id_utilisateur = c.id_responsable
     left join public.jeu_preferences_tuteur j on j.id_campagne = c.id_campagne and j.id_enseignant = ${moi(req)}::uuid
     where c.statut >= 1
-    order by (c.statut = 6), c.date_cloture_soumission desc`);
+    order by (c.statut >= 6), c.date_cloture_soumission desc`);
 }));
 
 async function campagneVisible(idCampagne: number) {
   const c = await prisma.campagneStage.findUnique({ where: { idCampagne } });
   if (!c || c.statut < 1) throw new HttpError(404, 'Campagne introuvable.');
   return c;
+}
+
+function exigerCampagneActive(statut: number): void {
+  if (statut === 7) throw new HttpError(409, 'Cette campagne a été annulée : le positionnement n’est plus possible.');
 }
 
 async function monJeu(idCampagne: number, idEnseignant: string) {
@@ -48,6 +52,7 @@ async function monJeu(idCampagne: number, idEnseignant: string) {
 /** Le positionnement est modifiable tant que l'affectation n'est pas lancée et qu'il n'est pas figé. */
 async function jeuModifiable(idCampagne: number, idEnseignant: string) {
   const c = await campagneVisible(idCampagne);
+  exigerCampagneActive(c.statut);
   if (c.statut >= 3) throw new HttpError(409, 'L’affectation est lancée : le positionnement est figé.');
   const j = await monJeu(idCampagne, idEnseignant);
   if (!j) throw new HttpError(404, 'Vous n’êtes pas encore positionné sur cette campagne.');
@@ -64,6 +69,7 @@ const capaciteSchema = z.object({
 /** « Me positionner sur cette campagne » : crée un positionnement vide (brouillon). */
 tuteurRouter.post('/campagnes/:id/positionnement', asyncHandler(async (req, res) => {
   const c = await campagneVisible(idParam.parse(req.params.id));
+  exigerCampagneActive(c.statut);
   if (c.statut >= 3) throw new HttpError(409, 'L’affectation est lancée : il n’est plus possible de se positionner.');
   const d = capaciteSchema.parse(req.body);
   if (await monJeu(c.idCampagne, moi(req))) throw new HttpError(409, 'Vous êtes déjà positionné sur cette campagne.');

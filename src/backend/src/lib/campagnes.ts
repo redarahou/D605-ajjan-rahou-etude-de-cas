@@ -9,7 +9,15 @@ export const STATUTS_CAMPAGNE = [
   'Validation des tuteurs ouverte',
   'Validation des tuteurs clôturée',
   'Validation finale',
+  'Annulée',
 ] as const;
+
+export const STATUT_ANNULEE = 7;
+
+/** Refuse toute action de gestion sur une campagne annulée. */
+export function exigerNonAnnulee(statut: number): void {
+  if (statut === STATUT_ANNULEE) throw new HttpError(409, 'Cette campagne est annulée : aucune action n’est plus possible.');
+}
 
 /**
  * Charge une campagne du responsable connecté. Un responsable n'accède jamais aux campagnes

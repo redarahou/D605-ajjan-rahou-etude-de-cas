@@ -30,10 +30,14 @@ async function maCampagne(idCampagne: number, idFormation: number) {
   return c;
 }
 
+function exigerSoumissionOuverte(statut: number): void {
+  if (statut === 7) throw new HttpError(409, 'Cette campagne a été annulée : il n’est plus possible de déposer ou de modifier un sujet.');
+}
+
 etudiantRouter.get('/campagnes', asyncHandler(async (req, res) => {
   const e = await monProfil(moi(req));
   res.json(await prisma.$queryRaw`
-    select c.id_campagne as "idCampagne", c.titre, c.statut, n.libelle as niveau, p.libelle as periode,
+    select c.id_campagne as "idCampagne", c.titre, c.statut, c.motif_annulation as "motifAnnulation", c.statut_avant_annulation as "statutAvantAnnulation", n.libelle as niveau, p.libelle as periode,
            c.date_ouverture_soumission as "dateOuvertureSoumission", c.date_cloture_soumission as "dateClotureSoumission",
            c.date_lancement_affectation as "dateLancementAffectation",
            c.date_ouverture_validation_tuteurs as "dateOuvertureValidationTuteurs",
@@ -46,7 +50,7 @@ etudiantRouter.get('/campagnes', asyncHandler(async (req, res) => {
     left join public.sujet_etudiant se on se.id_campagne = c.id_campagne and se.id_etudiant = ${e.idEtudiant}::uuid
     left join public.sujet_stage s on s.id_sujet = se.id_sujet
     where c.statut >= 1 and n.id_formation = ${e.idFormation}
-    order by (c.statut = 6), c.date_ouverture_soumission desc`);
+    order by (c.statut >= 6), c.date_ouverture_soumission desc`);
 }));
 
 /** Référentiels actifs proposés dans le formulaire « Mon sujet de stage ». */
@@ -91,6 +95,7 @@ etudiantRouter.get('/campagnes/:id/sujet', asyncHandler(async (req, res) => {
 etudiantRouter.post('/campagnes/:id/sujet', asyncHandler(async (req, res) => {
   const e = await monProfil(moi(req));
   const c = await maCampagne(idParam.parse(req.params.id), e.idFormation);
+  exigerSoumissionOuverte(c.statut);
   if (c.statut !== 1) throw new HttpError(409, 'La soumission des sujets est fermée pour cette campagne.');
   if (await prisma.sujetEtudiant.findFirst({ where: { idCampagne: c.idCampagne, idEtudiant: e.idEtudiant } })) {
     throw new HttpError(409, 'Vous avez déjà un sujet dans cette campagne.');
@@ -110,6 +115,7 @@ etudiantRouter.put('/sujets/:id', asyncHandler(async (req, res) => {
   const e = await monProfil(moi(req));
   const actuel = await sujetDetail(idParam.parse(req.params.id), e.idEtudiant);
   const c = await maCampagne(actuel.idCampagne, e.idFormation);
+  exigerSoumissionOuverte(c.statut);
   if (c.statut !== 1) throw new HttpError(409, 'Le sujet n’est plus modifiable : la soumission est clôturée.');
   const d = sujetSchema.parse(req.body);
   if (d.nombreStagiaires === 1 && actuel.stagiaires.length === 2) {
@@ -128,6 +134,7 @@ etudiantRouter.post('/sujets/:id/soumettre', asyncHandler(async (req, res) => {
   const e = await monProfil(moi(req));
   const actuel = await sujetDetail(idParam.parse(req.params.id), e.idEtudiant);
   const c = await maCampagne(actuel.idCampagne, e.idFormation);
+  exigerSoumissionOuverte(c.statut);
   if (actuel.statut >= 1) throw new HttpError(409, 'Ce sujet est déjà soumis.');
   if (actuel.jeSuisConfirme) throw new HttpError(409, 'Vous avez déjà confirmé ce sujet : il sera soumis dès que votre binôme aura confirmé à son tour.');
   await enTantQue(moi(req), async (tx) => {
@@ -148,6 +155,7 @@ etudiantRouter.post('/sujets/:id/soumettre', asyncHandler(async (req, res) => {
 etudiantRouter.post('/campagnes/:id/rattacher', asyncHandler(async (req, res) => {
   const e = await monProfil(moi(req));
   const c = await maCampagne(idParam.parse(req.params.id), e.idFormation);
+  exigerSoumissionOuverte(c.statut);
   const { code } = z.object({ code: z.string().trim().min(4).max(20) }).parse(req.body);
   const sujet = await prisma.sujetStage.findUnique({ where: { codeSujet: code.toUpperCase() } });
   if (!sujet || sujet.idCampagne !== c.idCampagne) throw new HttpError(404, 'Aucun sujet de cette campagne ne correspond à ce numéro.');
@@ -168,6 +176,7 @@ etudiantRouter.delete('/sujets/:id', asyncHandler(async (req, res) => {
   const e = await monProfil(moi(req));
   const actuel = await sujetDetail(idParam.parse(req.params.id), e.idEtudiant);
   const c = await maCampagne(actuel.idCampagne, e.idFormation);
+  exigerSoumissionOuverte(c.statut);
   if (c.statut !== 1) throw new HttpError(409, 'La soumission est clôturée.');
   const retirerBinome = req.query['binome'] === '1';
   await enTantQue(moi(req), async (tx) => {

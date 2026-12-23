@@ -8,7 +8,9 @@ export const STATUTS_CAMPAGNE = [
   'Validation des tuteurs',
   'Validation clôturée',
   'Validation finale',
+  'Annulée',
 ];
+export const STATUT_ANNULEE = 7;
 export const STATUTS_SUJET = ['Brouillon', 'Soumis', 'Figé', 'Affecté', 'Validé'];
 export const STATUTS_AFFECTATION = ['Proposée', 'Contestée', 'Validée', 'Remplacée'];
 export const ORIGINES_AFFECTATION = ['', 'Automatique', 'Manuelle', 'Suite à une demande'];
@@ -34,7 +36,7 @@ export const TYPES_VALEUR: Record<string, string> = { REFERENTIEL: 'Référentie
 export type Severite = 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast';
 
 export function severiteCampagne(s: number): Severite {
-  return s === 6 ? 'success' : s === 0 ? 'secondary' : s >= 3 ? 'warn' : 'info';
+  return s === 7 ? 'danger' : s === 6 ? 'success' : s === 0 ? 'secondary' : s >= 3 ? 'warn' : 'info';
 }
 export function severiteSujet(s: number): Severite {
   return (['secondary', 'info', 'contrast', 'warn', 'success'] as Severite[])[s] ?? 'secondary';
@@ -44,7 +46,12 @@ export function severiteDemande(s: number): Severite {
 }
 
 /** Étapes du cycle de vie d'une campagne (p-steps). */
-export const ETAPES_CAMPAGNE = STATUTS_CAMPAGNE.map((label) => ({ label }));
+export const ETAPES_CAMPAGNE = STATUTS_CAMPAGNE.slice(0, 7).map((label) => ({ label }));
+
+/** Étape à afficher : pour une campagne annulée, l'étape atteinte avant l'annulation. */
+export function etapeCampagne(statut: number, statutAvantAnnulation?: number | null): number {
+  return statut === STATUT_ANNULEE ? (statutAvantAnnulation ?? 0) : statut;
+}
 
 /** Export CSV (séparateur « ; », compatible Excel). */
 export function exporterCsv(nom: string, lignes: Record<string, unknown>[]): void {
@@ -77,6 +84,9 @@ export interface CampagneResume {
   dateOuvertureValidationTuteurs: string | null;
   dateClotureValidationTuteurs: string | null;
   dateValidationFinale: string | null;
+  dateAnnulation: string | null;
+  motifAnnulation: string | null;
+  statutAvantAnnulation: number | null;
   nbSujets: number;
   nbBrouillons: number;
   nbTuteursValides: number;

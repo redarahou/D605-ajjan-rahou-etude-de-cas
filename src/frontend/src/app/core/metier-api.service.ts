@@ -57,6 +57,9 @@ export class MetierApiService {
   supprimerCampagne(id: number): Observable<Ligne> {
     return this.http.delete<Ligne>(`${this.api}/pilotage/campagnes/${id}`);
   }
+  annulerCampagne(id: number, motif: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.api}/pilotage/campagnes/${id}/annuler`, { motif });
+  }
   phaseSuivante(id: number): Observable<{ statut: number; libelle: string }> {
     return this.http.post<{ statut: number; libelle: string }>(`${this.api}/pilotage/campagnes/${id}/phase-suivante`, {});
   }

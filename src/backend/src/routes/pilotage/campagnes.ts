@@ -6,7 +6,7 @@ import { prisma, enTantQue } from '../../lib/prisma';
 import { HttpError, asyncHandler, jsonSafe } from '../../lib/http';
 import { notifier } from '../../lib/notifications';
 import { donneesSujet, resoudreSecteur, sujetSchema } from '../../lib/sujets';
-import { STATUTS_CAMPAGNE, campagneDuResponsable, exigerStatut, synchroniserRegles } from '../../lib/campagnes';
+import { STATUTS_CAMPAGNE, STATUT_ANNULEE, campagneDuResponsable, exigerNonAnnulee, exigerStatut, synchroniserRegles } from '../../lib/campagnes';
 import { Contexte, calculer, chargerContexte, evaluer } from '../../lib/affectation';
 
 /**
@@ -40,6 +40,7 @@ campagnesRouter.get('/campagnes', asyncHandler(async (req, res) => {
            c.date_ouverture_validation_tuteurs as "dateOuvertureValidationTuteurs",
            c.date_cloture_validation_tuteurs as "dateClotureValidationTuteurs",
            c.date_validation_finale as "dateValidationFinale",
+           c.date_annulation as "dateAnnulation", c.motif_annulation as "motifAnnulation", c.statut_avant_annulation as "statutAvantAnnulation",
            (select count(*)::int from public.sujet_stage s where s.id_campagne = c.id_campagne and s.statut >= 1) as "nbSujets",
            (select count(*)::int from public.sujet_stage s where s.id_campagne = c.id_campagne and s.statut = 0) as "nbBrouillons",
            (select count(*)::int from public.jeu_preferences_tuteur j where j.id_campagne = c.id_campagne and j.date_validation is not null) as "nbTuteursValides",
@@ -80,9 +81,11 @@ function controlerCalendrier(c: Calendrier): void {
     throw new HttpError(400, `L'ouverture de la validation des tuteurs ne peut pas être avant la clôture de la soumission (${fr(c.dateClotureSoumission)}).`);
   }
   if (c.dateClotureValidationTuteurs) {
-    const debut = c.dateOuvertureValidationTuteurs ?? c.dateClotureSoumission;
-    if (jour(c.dateClotureValidationTuteurs) < jour(debut)) {
-      throw new HttpError(400, `La clôture de la validation des tuteurs ne peut pas être avant le ${fr(debut)}.`);
+    if (c.dateOuvertureValidationTuteurs && jour(c.dateClotureValidationTuteurs) <= jour(c.dateOuvertureValidationTuteurs)) {
+      throw new HttpError(400, `La clôture de la validation des tuteurs doit être postérieure à son ouverture (${fr(c.dateOuvertureValidationTuteurs)}).`);
+    }
+    if (jour(c.dateClotureValidationTuteurs) < jour(c.dateClotureSoumission)) {
+      throw new HttpError(400, `La clôture de la validation des tuteurs ne peut pas être avant la clôture de la soumission (${fr(c.dateClotureSoumission)}).`);
     }
   }
 }
@@ -114,6 +117,7 @@ campagnesRouter.patch('/campagnes/:id', asyncHandler(async (req, res) => {
   if (c.statut >= 1 && (d.idNiveauFormation || d.idPeriodeAcademique)) {
     throw new HttpError(409, 'La soumission est ouverte : le niveau et la période ne sont plus modifiables.');
   }
+  exigerNonAnnulee(c.statut);
   if (c.statut === 6) throw new HttpError(409, 'Campagne validée : elle n’est plus modifiable.');
   const garder = <T>(k: keyof typeof d, actuel: T): T => (k in d ? (d[k] as T) : actuel);
   controlerCalendrier({
@@ -127,14 +131,54 @@ campagnesRouter.patch('/campagnes/:id', asyncHandler(async (req, res) => {
   res.json(await enTantQue(moi(req), (tx) => tx.campagneStage.update({ where: { idCampagne: c.idCampagne }, data: d })));
 }));
 
+/**
+ * DELETE /api/pilotage/campagnes/:id : suppression d'une campagne dont la soumission n'est pas encore ouverte.
+ * Les positionnements déjà saisis par des tuteurs et les notifications liées sont supprimés ; le journal d'audit est conservé.
+ */
 campagnesRouter.delete('/campagnes/:id', asyncHandler(async (req, res) => {
   const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req));
-  exigerStatut(c.statut, [0], 'Suppression');
+  if (c.statut !== 0) {
+    throw new HttpError(409, c.statut === STATUT_ANNULEE
+      ? 'Une campagne annulée est conservée pour l’historique : elle ne peut pas être supprimée.'
+      : 'La soumission est déjà ouverte : la campagne ne peut plus être supprimée, mais elle peut être annulée.');
+  }
   await enTantQue(moi(req), async (tx) => {
+    const jeux = await tx.jeuPreferencesTuteur.findMany({ where: { idCampagne: c.idCampagne }, select: { idJeuPreferences: true } });
+    const idsJeux = jeux.map((j) => j.idJeuPreferences);
+    if (idsJeux.length) {
+      await tx.preferenceTuteur.deleteMany({ where: { idJeuPreferences: { in: idsJeux } } });
+      await tx.jeuPreferencesTuteur.deleteMany({ where: { idJeuPreferences: { in: idsJeux } } });
+    }
+    await tx.notification.deleteMany({ where: { idCampagne: c.idCampagne } });
     await tx.regleAffectation.deleteMany({ where: { idCampagne: c.idCampagne } });
+    await tx.$executeRaw`update public.journal_audit set id_campagne = null where id_campagne = ${c.idCampagne}`;
     await tx.campagneStage.delete({ where: { idCampagne: c.idCampagne } });
   });
   res.json({ supprime: true });
+}));
+
+/**
+ * POST /api/pilotage/campagnes/:id/annuler { motif } : annulation d'une campagne dont la soumission est ouverte
+ * (statuts 1 à 5). Statut « Annulée » (7) définitif : plus de dépôt de sujet, plus de positionnement, plus de calcul.
+ * Les données sont conservées ; étudiants de la formation et tuteurs positionnés sont notifiés.
+ */
+campagnesRouter.post('/campagnes/:id/annuler', asyncHandler(async (req, res) => {
+  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req));
+  const { motif } = z.object({ motif: z.string().trim().min(5, 'Indiquez le motif de l’annulation (5 caractères minimum).').max(500) }).parse(req.body);
+  if (c.statut === 0) throw new HttpError(409, 'La soumission n’est pas encore ouverte : supprimez plutôt la campagne.');
+  if (c.statut === 6) throw new HttpError(409, 'La campagne est validée : elle ne peut plus être annulée.');
+  exigerNonAnnulee(c.statut);
+  await enTantQue(moi(req), async (tx) => {
+    await tx.campagneStage.update({
+      where: { idCampagne: c.idCampagne },
+      data: { statut: STATUT_ANNULEE, statutAvantAnnulation: c.statut, dateAnnulation: new Date(), motifAnnulation: motif },
+    });
+    const etudiants = await etudiantsDeLaCampagne(tx, c.idNiveauFormation);
+    const tuteurs = (await tx.jeuPreferencesTuteur.findMany({ where: { idCampagne: c.idCampagne }, select: { idEnseignant: true } })).map((j) => j.idEnseignant);
+    await notifier(tx, [...new Set([...etudiants, ...tuteurs])], 'CAMPAGNE_ANNULEE', 'Campagne de stage annulée',
+      `La campagne « ${c.titre} » a été annulée par le responsable de stage. Motif : ${motif}`, c.idCampagne);
+  });
+  res.json({ message: `Campagne « ${c.titre} » annulée.` });
 }));
 
 /** Étudiants de la formation de la campagne (destinataires des notifications « étudiants »). */
@@ -158,6 +202,7 @@ async function tuteursAffectes(tx: Prisma.TransactionClient, idCampagne: number)
 campagnesRouter.post('/campagnes/:id/phase-suivante', asyncHandler(async (req, res) => {
   const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req));
   const maintenant = new Date();
+  exigerNonAnnulee(c.statut);
   if (c.statut === 2) throw new HttpError(409, 'Lancez le calcul de l’affectation pour passer à la phase suivante.');
   if (c.statut === 5) throw new HttpError(409, 'Utilisez l’écran « Validation finale » pour publier les résultats.');
   if (c.statut === 6) throw new HttpError(409, 'La campagne est déjà validée.');

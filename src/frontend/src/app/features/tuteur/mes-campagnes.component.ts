@@ -44,14 +44,15 @@ const cle = (v: { valeurRef: number | null; valeurTexte: string | null; niveauZo
           <tr [class.ligne-active]="c.idCampagne === courante()?.campagne?.idCampagne">
             <td><b>{{ c.titre }}</b><div class="small">{{ c.niveau }} · {{ c.periode }}</div></td>
             <td class="small">{{ c.responsable }}</td>
-            <td><p-tag [value]="statuts[c.statut]" severity="secondary" /></td>
+            <td><p-tag [value]="statuts[c.statut]" [severity]="c.statut === 7 ? 'danger' : 'secondary'" />
+              @if (c.statut === 7 && c.motifAnnulation) { <div class="small">{{ c.motifAnnulation }}</div> }</td>
             <td><p-tag [value]="etats[c.etat]" [severity]="c.etat === 'NON_POSITIONNE' ? 'secondary' : c.etat === 'BROUILLON' ? 'warn' : 'success'" />
               @if (c.capacite) { <div class="small">{{ c.capacite }} sujet(s) max</div> }</td>
             <td style="text-align:right">
               @if (c.etat === 'NON_POSITIONNE') {
                 @if (c.statut < 3) { <p-button label="Me positionner" size="small" (onClick)="ouvrirPositionnement(c)" /> }
               } @else {
-                <p-button [label]="c.etat === 'BROUILLON' || c.etat === 'VALIDE' ? 'Mes préférences' : 'Consulter'" size="small" [outlined]="true" (onClick)="charger(c.idCampagne)" />
+                <p-button [label]="c.statut !== 7 && (c.etat === 'BROUILLON' || c.etat === 'VALIDE') ? 'Mes préférences' : 'Consulter'" size="small" [outlined]="true" (onClick)="charger(c.idCampagne)" />
               }
             </td>
           </tr>
@@ -64,6 +65,7 @@ const cle = (v: { valeurRef: number | null; valeurTexte: string | null; niveauZo
           <div class="page-head">
             <div>
               <h2>{{ p.campagne.titre }}</h2>
+              @if (p.campagne.statut === 7) { <p-message severity="error" text="Cette campagne a été annulée : le positionnement n'est plus possible." /> }
               <p class="small">
                 @if (p.jeu?.dateFigeage) { Positionnement figé le {{ p.jeu?.dateFigeage | date: 'dd/MM/yyyy' }}. }
                 @else if (p.jeu?.dateValidation) { Validé le {{ p.jeu?.dateValidation | date: 'dd/MM/yyyy HH:mm' }} : toute modification le repasse en brouillon. }

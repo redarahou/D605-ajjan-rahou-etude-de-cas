@@ -8,7 +8,7 @@ import { MessageModule } from 'primeng/message';
 import { MessageService } from 'primeng/api';
 import { MetierApiService } from '../../core/metier-api.service';
 import { messageErreur } from '../../core/admin-api.service';
-import { ETAPES_CAMPAGNE, STATUTS_CAMPAGNE, STATUTS_SUJET, severiteSujet } from '../../core/metier';
+import { ETAPES_CAMPAGNE, etapeCampagne, STATUTS_CAMPAGNE, STATUTS_SUJET, severiteSujet } from '../../core/metier';
 
 type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -32,15 +32,19 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
               <h2>{{ c['titre'] }}</h2>
               <p class="small">{{ c['niveau'] }} · {{ c['periode'] }}</p>
             </div>
-            <p-tag [value]="statuts[c['statut']]" severity="info" />
+            <p-tag [value]="statuts[c['statut']]" [severity]="c['statut'] === 7 ? 'danger' : 'info'" />
           </div>
-          <p-steps [model]="etapes" [activeIndex]="c['statut']" [readonly]="true" />
+          <p-steps [model]="etapes" [activeIndex]="etape(c['statut'], c['statutAvantAnnulation'])" [readonly]="true" />
+          @if (c['statut'] === 7) {
+            <p-message severity="error" [text]="'Cette campagne a été annulée par le responsable de stage. Motif : ' + (c['motifAnnulation'] ?? '')" />
+          }
           <div class="grid small">
             <div>Dépôt des sujets : <b>du {{ c['dateOuvertureSoumission'] | date: 'dd/MM/yyyy' }} au {{ c['dateClotureSoumission'] | date: 'dd/MM/yyyy' }}</b></div>
             <div>Validation des tuteurs : <b>{{ c['dateOuvertureValidationTuteurs'] ? (c['dateOuvertureValidationTuteurs'] | date: 'dd/MM/yyyy') : 'à venir' }}</b></div>
             <div>Publication des résultats : <b>{{ c['dateValidationFinale'] ? (c['dateValidationFinale'] | date: 'dd/MM/yyyy') : 'à venir' }}</b></div>
           </div>
-          @if (c['idSujet']) {
+          @if (c['statut'] === 7) {
+          } @else if (c['idSujet']) {
             <p>Mon sujet : <b>{{ c['titreSujet'] }}</b> <p-tag [value]="statutsSujet[c['statutSujet']]" [severity]="sevSujet(c['statutSujet'])" /></p>
           } @else if (c['statut'] === 1) {
             <p-message severity="warn" text="Vous n'avez pas encore déposé de sujet." />
@@ -68,6 +72,7 @@ export class MaCampagneComponent implements OnInit {
   readonly statutsSujet = STATUTS_SUJET;
   readonly sevSujet = severiteSujet;
   readonly etapes = ETAPES_CAMPAGNE;
+  readonly etape = etapeCampagne;
 
   ngOnInit(): void {
     this.api.campagnesEtudiant().subscribe({

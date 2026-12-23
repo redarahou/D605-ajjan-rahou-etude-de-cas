@@ -15,7 +15,9 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { MetierApiService } from '../../core/metier-api.service';
 import { CampagneActiveService } from '../../core/campagne-active.service';
 import { messageErreur } from '../../core/admin-api.service';
-import { CampagneResume, ETAPES_CAMPAGNE, STATUTS_CAMPAGNE, severiteCampagne } from '../../core/metier';
+import { CampagneResume, ETAPES_CAMPAGNE, STATUTS_CAMPAGNE, etapeCampagne, severiteCampagne } from '../../core/metier';
+import { DialogModule } from 'primeng/dialog';
+import { TextareaModule } from 'primeng/textarea';
 
 interface Formulaire {
   titre: string;
@@ -44,7 +46,7 @@ const ACTIONS: Record<number, { libelle: string; message: string; lien?: string 
   selector: 'app-campagnes',
   standalone: true,
   imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, TableModule, ButtonModule, TagModule, StepsModule, DrawerModule,
-    InputTextModule, SelectModule, DatePickerModule, MessageModule],
+    InputTextModule, SelectModule, DatePickerModule, MessageModule, DialogModule, TextareaModule],
   template: `
     <div class="page">
       <div class="page-head">
@@ -81,9 +83,10 @@ const ACTIONS: Record<number, { libelle: string; message: string; lien?: string 
             <div class="toolbar">
               @if (c.statut < 6) { <p-button label="Modifier" icon="pi pi-pencil" size="small" [text]="true" (onClick)="modifier(c)" /> }
               @if (c.statut === 0) { <p-button label="Supprimer" icon="pi pi-trash" size="small" [text]="true" severity="danger" (onClick)="supprimer(c)" /> }
+              @if (c.statut >= 1 && c.statut <= 5) { <p-button label="Annuler la campagne" icon="pi pi-ban" size="small" [text]="true" severity="danger" (onClick)="ouvrirAnnulation(c)" /> }
             </div>
           </div>
-          <p-steps [model]="etapes" [activeIndex]="c.statut" [readonly]="true" />
+          <p-steps [model]="etapes" [activeIndex]="etape(c.statut, c.statutAvantAnnulation)" [readonly]="true" />
           <div class="grid small">
             <div>Soumission : <b>{{ c.dateOuvertureSoumission | date: 'dd/MM/yyyy' }} → {{ c.dateClotureSoumission | date: 'dd/MM/yyyy' }}</b></div>
             <div>Lancement de l'affectation : <b>{{ c.dateLancementAffectation ? (c.dateLancementAffectation | date: 'dd/MM/yyyy HH:mm') : '—' }}</b></div>
@@ -98,12 +101,32 @@ const ACTIONS: Record<number, { libelle: string; message: string; lien?: string 
                 <p-button [label]="a.libelle" icon="pi pi-forward" [loading]="enCours()" (onClick)="phaseSuivante(c, a.message)" />
               }
             </div>
+          } @else if (c.statut === 7) {
+            <p-message severity="error" [text]="'Campagne annulée le ' + (c.dateAnnulation | date: 'dd/MM/yyyy HH:mm') + ' (à l’étape « ' + statuts[c.statutAvantAnnulation ?? 0] + ' »). Motif : ' + c.motifAnnulation" />
           } @else {
             <p-message severity="success" text="Campagne validée : les résultats sont publiés." />
           }
         </div>
       }
     </div>
+
+    <p-dialog [visible]="!!aAnnuler()" (visibleChange)="!$event && aAnnuler.set(null)" [modal]="true" [style]="{ width: '32rem' }" header="Annuler la campagne">
+      <div style="display:flex;flex-direction:column;gap:.7rem">
+        <p style="margin:0">L'annulation de « {{ aAnnuler()?.titre }} » est <b>définitive</b> :</p>
+        <ul class="small" style="margin:0;padding-left:1.2rem">
+          <li>les étudiants ne pourront plus déposer, modifier ni soumettre de sujet ;</li>
+          <li>les enseignants ne pourront plus se positionner ni modifier leurs préférences ;</li>
+          <li>aucun calcul ni aucune validation ne sera plus possible ;</li>
+          <li>les données saisies sont conservées et la campagne reste consultable.</li>
+        </ul>
+        <p class="small" style="margin:0">Les étudiants de la formation et les tuteurs positionnés sont notifiés avec le motif.</p>
+        <div class="field"><label for="motif-annul">Motif *</label><textarea pTextarea id="motif-annul" rows="3" [(ngModel)]="motifAnnulation"></textarea></div>
+      </div>
+      <ng-template #footer>
+        <p-button label="Retour" severity="secondary" [outlined]="true" (onClick)="aAnnuler.set(null)" />
+        <p-button label="Annuler la campagne" severity="danger" icon="pi pi-ban" [loading]="enCours()" [disabled]="motifAnnulation.trim().length < 5" (onClick)="annuler()" />
+      </ng-template>
+    </p-dialog>
 
     <p-drawer [(visible)]="panneau" position="right" [style]="{ width: '34rem' }" [header]="edition ? 'Modifier la campagne' : 'Nouvelle campagne'">
       <div style="display:flex;flex-direction:column;gap:.9rem">
@@ -134,7 +157,7 @@ const ACTIONS: Record<number, { libelle: string; message: string; lien?: string 
         </div>
         <div class="grid">
           <div class="field"><label>Ouverture validation tuteurs</label><p-datepicker [(ngModel)]="f.dateOuvertureValidationTuteurs" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" [minDate]="f.dateClotureSoumission" [showClear]="true" /></div>
-          <div class="field"><label>Clôture validation tuteurs</label><p-datepicker [(ngModel)]="f.dateClotureValidationTuteurs" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" [minDate]="f.dateOuvertureValidationTuteurs ?? f.dateClotureSoumission" [showClear]="true" /></div>
+          <div class="field"><label>Clôture validation tuteurs</label><p-datepicker [(ngModel)]="f.dateClotureValidationTuteurs" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" [minDate]="f.dateOuvertureValidationTuteurs ? lendemain(f.dateOuvertureValidationTuteurs) : f.dateClotureSoumission" [showClear]="true" /></div>
         </div>
         <p class="help">Ordre imposé : ouverture de la soumission → clôture de la soumission → ouverture puis clôture de la validation des tuteurs.
           Les dates guident les étudiants et les tuteurs ; chaque changement de phase est déclenché par vous depuis cet écran.</p>
@@ -164,6 +187,7 @@ export class CampagnesComponent implements OnInit {
   });
   readonly statuts = STATUTS_CAMPAGNE;
   readonly etapes = ETAPES_CAMPAGNE;
+  readonly etape = etapeCampagne;
   readonly severite = severiteCampagne;
 
   panneau = false;
@@ -275,9 +299,11 @@ export class CampagnesComponent implements OnInit {
     if (f.dateOuvertureValidationTuteurs && f.dateClotureSoumission && j(f.dateOuvertureValidationTuteurs) < j(f.dateClotureSoumission)) {
       return `L'ouverture de la validation des tuteurs ne peut pas être avant la clôture de la soumission (${fr(f.dateClotureSoumission)}).`;
     }
-    const debutValidation = f.dateOuvertureValidationTuteurs ?? f.dateClotureSoumission;
-    if (f.dateClotureValidationTuteurs && debutValidation && j(f.dateClotureValidationTuteurs) < j(debutValidation)) {
-      return `La clôture de la validation des tuteurs ne peut pas être avant le ${fr(debutValidation)}.`;
+    if (f.dateClotureValidationTuteurs && f.dateOuvertureValidationTuteurs && j(f.dateClotureValidationTuteurs) <= j(f.dateOuvertureValidationTuteurs)) {
+      return `La clôture de la validation des tuteurs doit être postérieure à son ouverture (${fr(f.dateOuvertureValidationTuteurs)}).`;
+    }
+    if (f.dateClotureValidationTuteurs && f.dateClotureSoumission && j(f.dateClotureValidationTuteurs) < j(f.dateClotureSoumission)) {
+      return `La clôture de la validation des tuteurs ne peut pas être avant la clôture de la soumission (${fr(f.dateClotureSoumission)}).`;
     }
     return null;
   }
@@ -302,10 +328,28 @@ export class CampagnesComponent implements OnInit {
     });
   }
 
+  readonly aAnnuler = signal<CampagneResume | null>(null);
+  motifAnnulation = '';
+
+  ouvrirAnnulation(c: CampagneResume): void {
+    this.motifAnnulation = '';
+    this.aAnnuler.set(c);
+  }
+
+  annuler(): void {
+    const c = this.aAnnuler();
+    if (!c) return;
+    this.enCours.set(true);
+    this.api.annulerCampagne(c.idCampagne, this.motifAnnulation.trim()).subscribe({
+      next: (r) => { this.enCours.set(false); this.aAnnuler.set(null); this.toast.add({ severity: 'success', summary: r.message }); this.charger(); },
+      error: (e) => { this.enCours.set(false); this.erreur(e); },
+    });
+  }
+
   supprimer(c: CampagneResume): void {
     this.confirmation.confirm({
       header: 'Supprimer la campagne',
-      message: `Supprimer « ${c.titre} » ? Seule une campagne en initialisation peut être supprimée.`,
+      message: `Supprimer définitivement « ${c.titre} » ? Possible tant que la soumission n'est pas ouverte ; les positionnements déjà saisis par des tuteurs seront supprimés.`,
       acceptLabel: 'Supprimer',
       rejectLabel: 'Annuler',
       acceptButtonStyleClass: 'p-button-danger',

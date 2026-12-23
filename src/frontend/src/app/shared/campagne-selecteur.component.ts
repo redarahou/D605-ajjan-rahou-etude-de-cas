@@ -6,7 +6,8 @@ import { StepsModule } from 'primeng/steps';
 import { TagModule } from 'primeng/tag';
 import { MetierApiService } from '../core/metier-api.service';
 import { CampagneActiveService } from '../core/campagne-active.service';
-import { CampagneResume, ETAPES_CAMPAGNE, STATUTS_CAMPAGNE, severiteCampagne } from '../core/metier';
+import { CampagneResume, ETAPES_CAMPAGNE, STATUTS_CAMPAGNE, etapeCampagne, severiteCampagne } from '../core/metier';
+import { MessageModule } from 'primeng/message';
 
 /**
  * Choix de la campagne dans les écrans de pilotage (uniquement les campagnes du responsable connecté),
@@ -15,7 +16,7 @@ import { CampagneResume, ETAPES_CAMPAGNE, STATUTS_CAMPAGNE, severiteCampagne } f
 @Component({
   selector: 'app-campagne-selecteur',
   standalone: true,
-  imports: [FormsModule, RouterLink, SelectModule, StepsModule, TagModule],
+  imports: [FormsModule, RouterLink, SelectModule, StepsModule, TagModule, MessageModule],
   template: `
     <div class="card" style="gap:.6rem">
       <div class="toolbar" style="justify-content:space-between">
@@ -33,7 +34,8 @@ import { CampagneResume, ETAPES_CAMPAGNE, STATUTS_CAMPAGNE, severiteCampagne } f
         }
       </div>
       @if (campagne() && avecEtapes()) {
-        <p-steps [model]="etapes" [activeIndex]="campagne()!.statut" [readonly]="true" />
+        <p-steps [model]="etapes" [activeIndex]="etape(campagne()!.statut, campagne()!.statutAvantAnnulation)" [readonly]="true" />
+        @if (campagne()!.statut === 7) { <p-message severity="error" [text]="'Campagne annulée : ' + (campagne()!.motifAnnulation ?? '')" /> }
       }
     </div>
   `,
@@ -50,6 +52,7 @@ export class CampagneSelecteurComponent implements OnInit {
   readonly campagne = computed(() => this.campagnes().find((c) => c.idCampagne === this.actif.id()) ?? null);
   readonly statuts = STATUTS_CAMPAGNE;
   readonly etapes = ETAPES_CAMPAGNE;
+  readonly etape = etapeCampagne;
   readonly severite = severiteCampagne;
 
   ngOnInit(): void {
