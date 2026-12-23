@@ -75,7 +75,11 @@ export async function modifierEtudiant(acteur: string, id: string, corps: unknow
     await tx.utilisateur.update({ where: { idUtilisateur: id }, data: { prenom: d.prenom, nom: d.nom, email: d.email, telephone: d.telephone } });
     await tx.etudiant.update({
       where: { idEtudiant: id },
-      data: { numeroEtudiant: d.numeroEtudiant, idFormation: d.idFormation, idDernierNiveauFormation: d.idDernierNiveauFormation },
+      data: {
+        numeroEtudiant: d.numeroEtudiant, idFormation: d.idFormation, idDernierNiveauFormation: d.idDernierNiveauFormation,
+        // Le niveau d'études courant appartient à la formation : il est remis à vide si la formation change
+        ...(d.idFormation !== actuel.idFormation ? { idNiveauFormation: null } : {}),
+      },
     });
   });
   return ficheEtudiant(id);

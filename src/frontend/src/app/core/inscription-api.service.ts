@@ -31,6 +31,9 @@ export class InscriptionApiService {
   accepter(id: number): Observable<{ message: string; emailEnvoye?: boolean }> {
     return this.http.post<{ message: string; emailEnvoye?: boolean }>(`${this.url}/referent/demandes/${id}/accepter`, {});
   }
+  accepterLot(ids: number[]): Observable<{ message: string; resultats: { idDemande: number; ok: boolean; message: string }[] }> {
+    return this.http.post<{ message: string; resultats: { idDemande: number; ok: boolean; message: string }[] }>(`${this.url}/referent/demandes/accepter-lot`, { ids });
+  }
   refuser(id: number, motif: string): Observable<{ message: string }> {
     return this.http.post<{ message: string }>(`${this.url}/referent/demandes/${id}/refuser`, { motif });
   }

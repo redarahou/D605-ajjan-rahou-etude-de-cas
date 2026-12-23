@@ -13,7 +13,8 @@ import { DemandeInscription } from '../../core/models';
 
 /**
  * « Demandes d'inscription » (spécifications § 3.2.3.4) : demandes des étudiants des formations
- * dont l'enseignant est référent. Acceptation = création du compte ; refus = motif obligatoire.
+ * dont l'enseignant est référent : inscriptions (acceptation = création du compte) et changements de niveau
+ * (acceptation = nouveau niveau courant). Refus = motif obligatoire. Validation groupée des demandes cochées.
  */
 @Component({
   selector: 'app-demandes-inscription',
@@ -25,7 +26,7 @@ import { DemandeInscription } from '../../core/models';
         <div>
           <h1>Demandes d'inscription</h1>
           <p class="lead">
-            Demandes des étudiants des formations dont vous êtes référent
+            Demandes d'inscription et de changement de niveau des étudiants pour les formations dont vous êtes référent
             @if (formations().length) { ({{ formations().join(', ') }}) }.
           </p>
         </div>
@@ -38,21 +39,32 @@ import { DemandeInscription } from '../../core/models';
 
       <div class="row">
         <div class="col-main">
-          <p-table [value]="demandes()" [loading]="chargement()" selectionMode="single" dataKey="idDemande"
-                   [selection]="selection()" (onRowSelect)="choisir($any($event.data))" styleClass="p-datatable-sm"
-                   [tableStyle]="{ 'min-width': '600px' }">
+          @if (demandes().length) {
+            <div class="toolbar" style="margin-bottom:.5rem">
+              <p-button [label]="'Accepter la sélection (' + cochees().length + ')'" icon="pi pi-check-square" size="small"
+                        [disabled]="!cochees().length || !!action()" [loading]="action() === 'lot'" (onClick)="accepterLot()" />
+              <span class="small">Cochez les demandes à valider en une fois ; chaque demande est contrôlée individuellement.</span>
+            </div>
+          }
+          <p-table [value]="demandes()" [loading]="chargement()" dataKey="idDemande"
+                   [selection]="cochees()" (selectionChange)="cochees.set($any($event))" styleClass="p-datatable-sm"
+                   [tableStyle]="{ 'min-width': '640px' }">
             <ng-template #header>
-              <tr><th>Étudiant</th><th>N° étudiant</th><th>Niveau demandé</th><th>Reçue le</th></tr>
+              <tr><th style="width:2.5rem"><p-tableHeaderCheckbox /></th><th>Étudiant</th><th>Demande</th><th>Niveau demandé</th><th>Reçue le</th></tr>
             </ng-template>
             <ng-template #body let-d>
-              <tr [pSelectableRow]="d" style="cursor:pointer">
-                <td><b>{{ d.prenom }} {{ d.nom }}</b><div class="small">{{ d.email }}</div></td>
-                <td>{{ d.numeroEtudiant }}</td>
-                <td>{{ d.niveau }}</td>
+              <tr style="cursor:pointer" [class.ligne-active]="selection()?.idDemande === d.idDemande" (click)="choisir(d)">
+                <td (click)="$event.stopPropagation()"><p-tableCheckbox [value]="d" /></td>
+                <td><b>{{ d.prenom }} {{ d.nom }}</b><div class="small">{{ d.email }} · {{ d.numeroEtudiant }}</div></td>
+                <td>
+                  @if (d.typeDemande === 2) { <p-tag value="Changement de niveau" severity="info" /> }
+                  @else { <p-tag value="Inscription" severity="secondary" /> }
+                </td>
+                <td>@if (d.typeDemande === 2) { <span class="small">{{ d.origine ?? '—' }} →</span><br> }{{ d.formation }} – {{ d.niveau }}</td>
                 <td>{{ d.dateSoumission | date: 'dd/MM/yyyy HH:mm' }}</td>
               </tr>
             </ng-template>
-            <ng-template #emptymessage><tr><td colspan="4" class="help">Aucune demande en attente.</td></tr></ng-template>
+            <ng-template #emptymessage><tr><td colspan="5" class="help">Aucune demande en attente.</td></tr></ng-template>
           </p-table>
         </div>
 
@@ -62,8 +74,15 @@ import { DemandeInscription } from '../../core/models';
               <h2>{{ d.prenom }} {{ d.nom }}</h2>
               <p class="help">{{ d.email }} · {{ d.numeroEtudiant }}</p>
               <div class="toolbar"><p-tag [value]="d.formation" /><p-tag [value]="d.niveau" severity="secondary" /></div>
-              <p-message severity="info"
-                text="À l'acceptation, le compte est créé (formation du niveau demandé, dernier niveau vide) et un e-mail permet à l'étudiant de définir son mot de passe. Si l'e-mail ne part pas, le compte est quand même créé : le lien se renvoie depuis « Étudiants de ma formation »." />
+              @if (d.typeDemande === 2) {
+                <p class="small">Niveau actuel : <b>{{ d.origine ?? 'non renseigné' }}</b> → demandé : <b>{{ d.formation }} – {{ d.niveau }}</b></p>
+                @if (d.commentaire) { <p class="small">Commentaire de l'étudiant : « {{ d.commentaire }} »</p> }
+                <p-message severity="info"
+                  text="Vérifiez les résultats de l'étudiant avant d'accepter. À l'acceptation, son niveau courant change : il voit les campagnes de ce niveau ; ses sujets passés restent inchangés." />
+              } @else {
+                <p-message severity="info"
+                  text="À l'acceptation, le compte est créé (formation et niveau demandés) et un e-mail permet à l'étudiant de définir son mot de passe. Si l'e-mail ne part pas, le compte est quand même créé : le lien se renvoie depuis « Étudiants de ma formation »." />
+              }
               <div class="field">
                 <label for="motif">Motif du refus</label>
                 <textarea pTextarea id="motif" rows="3" [(ngModel)]="motif" [class.ng-invalid]="motifManquant()" [class.ng-dirty]="motifManquant()"
@@ -82,6 +101,7 @@ import { DemandeInscription } from '../../core/models';
       </div>
     </div>
   `,
+  styles: [`.ligne-active > td { background: color-mix(in srgb, var(--p-primary-color) 8%, transparent); }`],
 })
 export class DemandesInscriptionComponent implements OnInit {
   private readonly api = inject(InscriptionApiService);
@@ -92,7 +112,8 @@ export class DemandesInscriptionComponent implements OnInit {
   readonly formations = signal<string[]>([]);
   readonly chargement = signal(true);
   readonly selection = signal<DemandeInscription | null>(null);
-  readonly action = signal<'acceptation' | 'refus' | null>(null);
+  readonly action = signal<'acceptation' | 'refus' | 'lot' | null>(null);
+  readonly cochees = signal<DemandeInscription[]>([]);
   readonly motifManquant = signal(false);
   motif = '';
 
@@ -108,6 +129,7 @@ export class DemandesInscriptionComponent implements OnInit {
     this.api.demandes('0').subscribe({
       next: (l) => {
         this.demandes.set(l);
+        this.cochees.set(this.cochees().filter((c) => l.some((d) => d.idDemande === c.idDemande)));
         const sel = this.selection();
         this.selection.set(l.find((d) => d.idDemande === sel?.idDemande) ?? l[0] ?? null);
         this.chargement.set(false);
@@ -124,8 +146,10 @@ export class DemandesInscriptionComponent implements OnInit {
 
   accepter(d: DemandeInscription): void {
     this.confirmation.confirm({
-      header: "Accepter l'inscription",
-      message: `Créer le compte de ${d.prenom} ${d.nom} (${d.niveau}) et lui envoyer l'e-mail pour définir son mot de passe ?`,
+      header: d.typeDemande === 2 ? 'Accepter le changement de niveau' : "Accepter l'inscription",
+      message: d.typeDemande === 2
+        ? `Faire passer ${d.prenom} ${d.nom} en ${d.formation} – ${d.niveau} ?`
+        : `Créer le compte de ${d.prenom} ${d.nom} (${d.niveau}) et lui envoyer l'e-mail pour définir son mot de passe ?`,
       acceptLabel: 'Accepter',
       rejectLabel: 'Annuler',
       accept: () => {
@@ -137,6 +161,33 @@ export class DemandesInscriptionComponent implements OnInit {
               this.termine(null);
             } else {
               this.termine(r.message);
+            }
+          },
+          error: (e) => { this.action.set(null); this.erreur(e); },
+        });
+      },
+    });
+  }
+
+  accepterLot(): void {
+    const l = this.cochees();
+    const nbNiveau = l.filter((d) => d.typeDemande === 2).length;
+    this.confirmation.confirm({
+      header: 'Validation groupée',
+      message: `Accepter ${l.length} demande(s)`
+        + (nbNiveau ? ` dont ${nbNiveau} changement(s) de niveau` : '')
+        + (l.length - nbNiveau ? ` et ${l.length - nbNiveau} inscription(s) (création des comptes)` : '') + ' ?',
+      acceptLabel: 'Accepter',
+      rejectLabel: 'Annuler',
+      accept: () => {
+        this.action.set('lot');
+        this.api.accepterLot(l.map((d) => d.idDemande)).subscribe({
+          next: (r) => {
+            const echecs = r.resultats.filter((x) => !x.ok);
+            this.cochees.set([]);
+            this.termine(echecs.length ? null : r.message);
+            if (echecs.length) {
+              this.toast.add({ severity: 'warn', summary: r.message, detail: echecs.map((x) => x.message).join(' · '), life: 12000 });
             }
           },
           error: (e) => { this.action.set(null); this.erreur(e); },

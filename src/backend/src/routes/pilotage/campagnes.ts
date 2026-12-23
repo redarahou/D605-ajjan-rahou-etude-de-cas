@@ -387,7 +387,7 @@ campagnesRouter.post('/campagnes/:id/sujets', asyncHandler(async (req, res) => {
   const etus = await prisma.etudiant.findMany({ where: { idEtudiant: { in: ids }, idFormation: { in: [...formations] } } });
   if (etus.length !== ids.length) throw new HttpError(400, 'Les stagiaires doivent être des étudiants d’une formation de la campagne.');
   const premier = etus.find((e) => e.idEtudiant === ids[0])!;
-  const idNiveauSujet = await niveauDuSujet(c.idCampagne, premier.idFormation, z.number().int().positive().nullable().optional().parse(req.body?.idNiveauFormation));
+  const idNiveauSujet = await niveauDuSujet(c.idCampagne, premier.idFormation, z.number().int().positive().nullable().optional().parse(req.body?.idNiveauFormation), prisma, premier.idNiveauFormation);
   const liens = await prisma.$queryRaw<{ id_etudiant: string; code_sujet: string; statut: number }[]>`
     select se.id_etudiant, s.code_sujet, s.statut from public.sujet_etudiant se join public.sujet_stage s using (id_sujet)
     where se.id_campagne = ${c.idCampagne} and se.id_etudiant = any(${ids}::uuid[])`;
@@ -444,7 +444,7 @@ campagnesRouter.get('/campagnes/:id/etudiants-sans-sujet', asyncHandler(async (r
            exists (select 1 from public.sujet_etudiant se where se.id_campagne = ${c.idCampagne} and se.id_etudiant = e.id_etudiant) as "brouillon"
     from public.etudiant e
     join public.utilisateur u on u.id_utilisateur = e.id_etudiant
-    where u.est_actif and public.campagne_couvre_formation(${c.idCampagne}::int, e.id_formation) and not exists (
+    where u.est_actif and public.campagne_ouverte_a_etudiant(${c.idCampagne}::int, e.id_etudiant) and not exists (
       select 1 from public.sujet_etudiant se join public.sujet_stage s using (id_sujet)
       where se.id_campagne = ${c.idCampagne} and se.id_etudiant = e.id_etudiant and s.statut >= 1)
     order by u.nom, u.prenom`);

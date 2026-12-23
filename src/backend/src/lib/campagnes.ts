@@ -122,13 +122,11 @@ export async function niveauxDeCampagne(idCampagne: number, client: Client = pri
     order by (n.id_niveau_formation = c.id_niveau_formation) desc, f.libelle, n.code`;
 }
 
-/** Étudiants des formations couvertes par la campagne (destinataires des notifications « étudiants »). */
+/** Étudiants à qui la campagne est ouverte (niveau courant, ou formation si non renseigné) (destinataires des notifications « étudiants »). */
 export async function etudiantsDeLaCampagne(client: Client, idCampagne: number): Promise<string[]> {
   const l = await client.$queryRaw<{ id_etudiant: string }[]>`
-    select distinct e.id_etudiant from public.etudiant e
-    join public.niveau_formation n on n.id_formation = e.id_formation
-    join public.campagne_niveau cn on cn.id_niveau_formation = n.id_niveau_formation
-    where cn.id_campagne = ${idCampagne}`;
+    select e.id_etudiant from public.etudiant e
+    where public.campagne_ouverte_a_etudiant(${idCampagne}::int, e.id_etudiant)`;
   return l.map((x) => x.id_etudiant);
 }
 
@@ -136,9 +134,12 @@ export async function etudiantsDeLaCampagne(client: Client, idCampagne: number):
  * Niveau d'un sujet : parmi les niveaux de la campagne, celui de la formation du stagiaire.
  * S'il y en a plusieurs, le niveau choisi doit en faire partie (sinon erreur explicite).
  */
-export async function niveauDuSujet(idCampagne: number, idFormation: number, choisi: number | null | undefined, client: Client = prisma): Promise<number> {
+export async function niveauDuSujet(idCampagne: number, idFormation: number, choisi: number | null | undefined, client: Client = prisma,
+  niveauCourant?: number | null): Promise<number> {
   const possibles = (await niveauxDeCampagne(idCampagne, client)).filter((n) => n.idFormation === idFormation);
   if (!possibles.length) throw new HttpError(403, 'Cette campagne ne concerne pas la formation de l’étudiant.');
+  // Le niveau d'études courant de l'étudiant l'emporte s'il fait partie de la campagne
+  if (niveauCourant && possibles.some((n) => n.idNiveauFormation === niveauCourant)) return niveauCourant;
   if (choisi) {
     if (!possibles.some((n) => n.idNiveauFormation === choisi)) throw new HttpError(400, 'Niveau de formation non proposé par la campagne pour cette formation.');
     return choisi;

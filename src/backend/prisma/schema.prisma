@@ -110,6 +110,8 @@ model Etudiant {
   numeroEtudiant           String           @unique @map("numero_etudiant") @db.VarChar(30)
   idFormation              Int              @map("id_formation")
   idDernierNiveauFormation Int?             @map("id_dernier_niveau_formation")
+  /// Niveau d'études courant (inscription, puis demandes de changement de niveau validées par le référent)
+  idNiveauFormation        Int?             @map("id_niveau_formation")
   utilisateur              Utilisateur      @relation(fields: [idEtudiant], references: [idUtilisateur])
   formation                Formation        @relation(fields: [idFormation], references: [idFormation])
   dernierNiveau            NiveauFormation? @relation(fields: [idDernierNiveauFormation], references: [idNiveauFormation])
@@ -117,7 +119,8 @@ model Etudiant {
   @@map("etudiant")
 }
 
-/// Demande d'inscription déposée depuis le formulaire public. statut : 0 en attente, 1 validée, 2 refusée
+/// Demande d'inscription (type 1, formulaire public) ou de changement de niveau (type 2, étudiant inscrit).
+/// statut : 0 en attente, 1 validée, 2 refusée, 3 annulée par l'étudiant
 model DemandeInscription {
   idDemandeInscription Int             @id @default(autoincrement()) @map("id_demande_inscription")
   email                String          @db.VarChar(255)
@@ -131,6 +134,10 @@ model DemandeInscription {
   dateTraitement       DateTime?       @map("date_traitement") @db.Timestamptz(6)
   motifRefus           String?         @map("motif_refus") @db.VarChar(500)
   idUtilisateurCree    String?         @map("id_utilisateur_cree") @db.Uuid
+  typeDemande          Int             @default(1) @map("type_demande") @db.SmallInt
+  idEtudiant           String?         @map("id_etudiant") @db.Uuid
+  idNiveauOrigine      Int?            @map("id_niveau_origine")
+  commentaire          String?         @db.VarChar(500)
   niveau               NiveauFormation @relation(fields: [idNiveauFormation], references: [idNiveauFormation])
   valideur             Enseignant?     @relation(fields: [idEnseignantValideur], references: [idEnseignant])
   utilisateurCree      Utilisateur?    @relation(fields: [idUtilisateurCree], references: [idUtilisateur])

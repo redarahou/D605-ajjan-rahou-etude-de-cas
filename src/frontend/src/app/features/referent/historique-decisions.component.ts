@@ -25,7 +25,7 @@ import { DemandeInscription } from '../../core/models';
         <ng-template #header>
           <tr>
             <th pSortableColumn="nom">Étudiant <p-sortIcon field="nom" /></th>
-            <th>Niveau</th>
+            <th>Demande</th>
             <th>Décision</th>
             <th pSortableColumn="dateTraitement">Date <p-sortIcon field="dateTraitement" /></th>
             <th>Par</th>
@@ -35,7 +35,7 @@ import { DemandeInscription } from '../../core/models';
         <ng-template #body let-d>
           <tr>
             <td><b>{{ d.prenom }} {{ d.nom }}</b><div class="small">{{ d.email }}</div></td>
-            <td>{{ d.niveau }}</td>
+            <td>@if (d.typeDemande === 2) { <p-tag value="Changement de niveau" severity="info" /> <div class="small">{{ d.origine ?? '—' }} → {{ d.formation }} – {{ d.niveau }}</div> } @else { Inscription<div class="small">{{ d.formation }} – {{ d.niveau }}</div> }</td>
             <td><p-tag [value]="d.statut === 1 ? 'Validée' : 'Refusée'" [severity]="d.statut === 1 ? 'success' : 'danger'" /></td>
             <td>{{ d.dateTraitement | date: 'dd/MM/yyyy' }}</td>
             <td class="small">{{ d.valideur ?? '—' }}</td>

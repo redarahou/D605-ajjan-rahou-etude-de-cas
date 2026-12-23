@@ -7,6 +7,8 @@ import { supabaseAdmin } from '../lib/supabase';
 import { ficheEtudiant, modifierEtudiant } from '../lib/personnes';
 import { envoyerModele } from '../lib/mail';
 import { creerCompte, definirRoles, envoyerLienMotDePasse, synchroniserActivation } from '../lib/comptes';
+import { notifier } from '../lib/notifications';
+import { blocageChangementNiveau } from '../lib/niveaux';
 
 /**
  * Espace référent de formation — spécifications § 1.3, § 2.3 et § 3.2.3.4 à 3.2.3.6.
@@ -35,7 +37,7 @@ const includeDemande = {
 
 type DemandeDetail = Prisma.DemandeInscriptionGetPayload<{ include: typeof includeDemande }>;
 
-function versDto(d: DemandeDetail) {
+function versDto(d: DemandeDetail, origines: Map<number, string> = new Map()) {
   return {
     idDemande: d.idDemandeInscription,
     prenom: d.prenom,
@@ -49,6 +51,9 @@ function versDto(d: DemandeDetail) {
     dateTraitement: d.dateTraitement,
     motifRefus: d.motifRefus,
     valideur: d.valideur ? `${d.valideur.utilisateur.prenom} ${d.valideur.utilisateur.nom}` : null,
+    typeDemande: d.typeDemande,
+    origine: d.idNiveauOrigine ? origines.get(d.idNiveauOrigine) ?? null : null,
+    commentaire: d.commentaire,
   };
 }
 
@@ -70,7 +75,12 @@ referentRouter.get('/demandes', asyncHandler(async (req, res) => {
     include: includeDemande,
     orderBy: q.statut === '0' ? { dateSoumission: 'asc' } : { dateTraitement: 'desc' },
   });
-  res.json(demandes.map(versDto));
+  const idsOrigine = [...new Set(demandes.map((d) => d.idNiveauOrigine).filter((x): x is number => !!x))];
+  const niveaux = idsOrigine.length
+    ? await prisma.niveauFormation.findMany({ where: { idNiveauFormation: { in: idsOrigine } }, include: { formation: true } })
+    : [];
+  const origines = new Map(niveaux.map((n) => [n.idNiveauFormation, `${n.formation.libelle} – ${n.libelle}`]));
+  res.json(demandes.map((d) => versDto(d, origines)));
 }));
 
 /** Charge une demande en attente d'une formation du référent connecté. */
@@ -84,14 +94,14 @@ async function demandeATraiter(idDemande: number, idReferent: string) {
 }
 
 /**
- * POST /api/referent/demandes/:id/accepter
- * Crée le compte Supabase Auth (invitation : l'étudiant définit son mot de passe), le profil étudiant
- * (formation du niveau demandé, dernier niveau vide), le rôle ÉTUDIANT, et clôt la demande.
+ * Accepte une demande en attente.
+ * Inscription (type 1) : crée le compte Supabase Auth (invitation : l'étudiant définit son mot de passe), le profil étudiant
+ * (formation et niveau demandés), le rôle ÉTUDIANT, et clôt la demande.
+ * Changement de niveau (type 2) : met à jour la formation et le niveau courant de l'étudiant (sujets passés inchangés).
  */
-referentRouter.post('/demandes/:id/accepter', asyncHandler(async (req, res) => {
-  const idReferent = req.utilisateur!.id;
-  const d = await demandeATraiter(z.coerce.number().int().positive().parse(req.params.id), idReferent);
-
+async function accepterDemande(idDemande: number, idReferent: string): Promise<{ message: string; emailEnvoye?: boolean }> {
+  const d = await demandeATraiter(idDemande, idReferent);
+  if (d.typeDemande === 2) return accepterChangementNiveau(d, idReferent);
   if (await prisma.utilisateur.findFirst({ where: { email: { equals: d.email, mode: 'insensitive' } } })) {
     throw new HttpError(409, 'Un compte existe déjà avec cet e-mail : refusez la demande en indiquant ce motif.');
   }
@@ -104,7 +114,7 @@ referentRouter.post('/demandes/:id/accepter', asyncHandler(async (req, res) => {
   try {
     await enTantQue(idReferent, async (tx) => {
       await tx.etudiant.create({
-        data: { idEtudiant: idUtilisateur, numeroEtudiant: d.numeroEtudiant, idFormation: d.niveau.idFormation },
+        data: { idEtudiant: idUtilisateur, numeroEtudiant: d.numeroEtudiant, idFormation: d.niveau.idFormation, idNiveauFormation: d.idNiveauFormation },
       });
       await definirRoles(tx, idUtilisateur, ['ETUDIANT']);
       const maj = await tx.demandeInscription.updateMany({
@@ -119,14 +129,62 @@ referentRouter.post('/demandes/:id/accepter', asyncHandler(async (req, res) => {
     throw e;
   }
   if (compte.emailEnvoye) {
-    res.json({ message: `Compte créé : invitation envoyée à ${d.email}.`, emailEnvoye: true });
+    return { message: `Compte créé : invitation envoyée à ${d.email}.`, emailEnvoye: true };
   } else {
-    res.json({
+    return {
       message: `Compte créé, mais l'e-mail n'a pas pu être envoyé à ${d.email} (${compte.erreurEmail}). `
         + 'Renvoyez le lien plus tard depuis « Étudiants de ma formation ».',
       emailEnvoye: false,
-    });
+    };
   }
+}
+
+async function accepterChangementNiveau(d: DemandeDetail, idReferent: string): Promise<{ message: string }> {
+  const idEtudiant = d.idEtudiant!;
+  const blocage = await blocageChangementNiveau(idEtudiant);
+  if (blocage) throw new HttpError(409, `${d.prenom} ${d.nom} : ${blocage.replace('Vous avez', 'l’étudiant a')}`);
+  const cible = `${d.niveau.formation.libelle} – ${d.niveau.libelle}`;
+  await enTantQue(idReferent, async (tx) => {
+    const maj = await tx.demandeInscription.updateMany({
+      where: { idDemandeInscription: d.idDemandeInscription, statut: 0 },
+      data: { statut: 1, idEnseignantValideur: idReferent, dateTraitement: new Date() },
+    });
+    if (maj.count !== 1) throw new HttpError(409, 'Cette demande a déjà été traitée.');
+    await tx.etudiant.update({ where: { idEtudiant }, data: { idFormation: d.niveau.idFormation, idNiveauFormation: d.idNiveauFormation } });
+    await notifier(tx, [idEtudiant], 'CHANGEMENT_NIVEAU', 'Changement de niveau accepté', `Votre niveau est désormais ${cible}.`);
+  });
+  const info = await informer('CHANGEMENT_NIVEAU_ACCEPTE', d, { niveau: cible });
+  return { message: `${d.prenom} ${d.nom} passe en ${cible}.${info}` };
+}
+
+/** E-mail d'information (si un serveur SMTP est actif) ; un échec ne bloque pas la décision. */
+async function informer(code: 'REFUS_INSCRIPTION' | 'CHANGEMENT_NIVEAU_ACCEPTE' | 'CHANGEMENT_NIVEAU_REFUSE', d: DemandeDetail, v: Record<string, string>): Promise<string> {
+  try {
+    const envoye = await envoyerModele(code, d.email, { prenom: d.prenom, nom: d.nom, formation: d.niveau.formation?.libelle ?? d.niveau.libelle, ...v });
+    return envoye ? ` L'étudiant a été prévenu par e-mail (${d.email}).` : '';
+  } catch (e) {
+    return ` L'e-mail d'information n'a pas pu être envoyé (${(e as Error).message}).`;
+  }
+}
+
+/** POST /api/referent/demandes/:id/accepter */
+referentRouter.post('/demandes/:id/accepter', asyncHandler(async (req, res) => {
+  res.json(await accepterDemande(z.coerce.number().int().positive().parse(req.params.id), req.utilisateur!.id));
+}));
+
+/** POST /api/referent/demandes/accepter-lot { ids } : validation groupée, demande par demande (résultat de chacune). */
+referentRouter.post('/demandes/accepter-lot', asyncHandler(async (req, res) => {
+  const { ids } = z.object({ ids: z.array(z.number().int().positive()).min(1).max(200) }).parse(req.body);
+  const resultats: { idDemande: number; ok: boolean; message: string }[] = [];
+  for (const id of ids) {
+    try {
+      resultats.push({ idDemande: id, ok: true, ...(await accepterDemande(id, req.utilisateur!.id)) });
+    } catch (e) {
+      resultats.push({ idDemande: id, ok: false, message: (e as Error).message });
+    }
+  }
+  const nb = resultats.filter((r) => r.ok).length;
+  res.json({ message: `${nb} demande(s) acceptée(s) sur ${ids.length}.`, resultats });
 }));
 
 /** POST /api/referent/demandes/:id/refuser { motif } : le motif est obligatoire */
@@ -141,15 +199,11 @@ referentRouter.post('/demandes/:id/refuser', asyncHandler(async (req, res) => {
     });
     if (maj.count !== 1) throw new HttpError(409, 'Cette demande a déjà été traitée.');
   });
-  // E-mail d'information à l'étudiant (si un serveur SMTP est actif) ; un échec ne bloque pas le refus
-  let information = '';
-  try {
-    const envoye = await envoyerModele('REFUS_INSCRIPTION', d.email, {
-      prenom: d.prenom, nom: d.nom, formation: d.niveau.formation?.libelle ?? d.niveau.libelle, motif,
-    });
-    information = envoye ? ` L'étudiant a été prévenu par e-mail (${d.email}).` : '';
-  } catch (e) {
-    information = ` L'e-mail d'information n'a pas pu être envoyé (${(e as Error).message}).`;
+  const information = d.typeDemande === 2
+    ? await informer('CHANGEMENT_NIVEAU_REFUSE', d, { niveau: `${d.niveau.formation.libelle} – ${d.niveau.libelle}`, motif })
+    : await informer('REFUS_INSCRIPTION', d, { motif });
+  if (d.typeDemande === 2 && d.idEtudiant) {
+    await enTantQue(idReferent, (tx) => notifier(tx, [d.idEtudiant!], 'CHANGEMENT_NIVEAU', 'Changement de niveau refusé', `Motif : ${motif}`));
   }
   res.json({ message: `Demande refusée.${information}` });
 }));
@@ -163,6 +217,7 @@ interface LigneEtudiant {
   numero_etudiant: string;
   formation: string;
   dernier_niveau: string | null;
+  niveau: string | null;
   sujet: string | null;
   statut_sujet: number | null;
 }
@@ -179,11 +234,12 @@ referentRouter.get('/etudiants', asyncHandler(async (req, res) => {
   }
   const lignes = await prisma.$queryRaw<LigneEtudiant[]>`
     select e.id_etudiant, u.prenom, u.nom, u.email, u.est_actif, e.numero_etudiant,
-           f.libelle as formation, nf.libelle as dernier_niveau, s.titre as sujet, s.statut::int as statut_sujet
+           f.libelle as formation, nf.libelle as dernier_niveau, nc.libelle as niveau, s.titre as sujet, s.statut::int as statut_sujet
     from public.etudiant e
     join public.utilisateur u on u.id_utilisateur = e.id_etudiant
     join public.formation f on f.id_formation = e.id_formation
     left join public.niveau_formation nf on nf.id_niveau_formation = e.id_dernier_niveau_formation
+    left join public.niveau_formation nc on nc.id_niveau_formation = e.id_niveau_formation
     left join lateral (
       select st.titre, st.statut
       from public.sujet_etudiant se
@@ -204,6 +260,7 @@ referentRouter.get('/etudiants', asyncHandler(async (req, res) => {
     numeroEtudiant: l.numero_etudiant,
     formation: l.formation,
     dernierNiveau: l.dernier_niveau,
+    niveau: l.niveau,
     sujet: l.sujet,
     statutSujet: l.statut_sujet,
   })));

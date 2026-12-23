@@ -173,6 +173,15 @@ export class MetierApiService {
   }
 
   // ---------- Étudiant ----------
+  niveauEtudiant(): Observable<Ligne> {
+    return this.http.get<Ligne>(`${this.api}/etudiant/niveau`);
+  }
+  demanderChangementNiveau(idNiveauFormation: number, commentaire: string | null): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.api}/etudiant/niveau/demandes`, { idNiveauFormation, commentaire });
+  }
+  annulerChangementNiveau(id: number): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.api}/etudiant/niveau/demandes/${id}/annuler`, {});
+  }
   campagnesEtudiant(): Observable<Ligne[]> {
     return this.http.get<Ligne[]>(`${this.api}/etudiant/campagnes`);
   }

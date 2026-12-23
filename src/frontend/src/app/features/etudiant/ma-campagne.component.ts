@@ -1,4 +1,8 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { DialogModule } from 'primeng/dialog';
+import { SelectModule } from 'primeng/select';
+import { TextareaModule } from 'primeng/textarea';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { StepsModule } from 'primeng/steps';
@@ -16,7 +20,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
 @Component({
   selector: 'app-ma-campagne',
   standalone: true,
-  imports: [DatePipe, RouterLink, StepsModule, TagModule, ButtonModule, MessageModule],
+  imports: [DatePipe, RouterLink, FormsModule, DialogModule, SelectModule, TextareaModule, StepsModule, TagModule, ButtonModule, MessageModule],
   template: `
     <div class="page">
       <div class="page-head">
@@ -25,6 +29,57 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
           <p class="lead">Calendrier de la campagne de votre niveau de formation et état de votre sujet.</p>
         </div>
       </div>
+      @if (niveau(); as n) {
+        <div class="card">
+          <div class="page-head">
+            <div>
+              <h2>Mon niveau d'études</h2>
+              <p class="small">
+                {{ n['formation'] }} –
+                @if (n['actuel']) { <b>{{ n['actuel']['niveau'] }}</b> } @else { <b>niveau non renseigné</b> }
+                · vous voyez les campagnes de stage de ce niveau.
+              </p>
+            </div>
+            @if (!enAttente()) {
+              <p-button label="Demander un changement de niveau" icon="pi pi-arrow-up-right" [outlined]="true" size="small"
+                        [disabled]="!!n['blocage']" (onClick)="ouvrir()" />
+            }
+          </div>
+          @if (enAttente(); as d) {
+            <p-message severity="info">
+              <span>Demande en attente : passage en <b>{{ d['formation'] }} – {{ d['niveau'] }}</b> (envoyée le {{ d['dateSoumission'] | date: 'dd/MM/yyyy' }}).
+                Votre niveau reste inchangé jusqu'à la décision du référent de la formation.</span>
+            </p-message>
+            <div class="actions" style="justify-content:flex-start">
+              <p-button label="Annuler ma demande" severity="secondary" [text]="true" size="small" [loading]="envoi()" (onClick)="annuler(d['idDemande'])" />
+            </div>
+          } @else if (dernierRefus(); as d) {
+            <p-message severity="warn" [text]="'Dernière demande refusée (' + d['formation'] + ' – ' + d['niveau'] + '). Motif : ' + d['motifRefus']" />
+          }
+          @if (n['blocage'] && !enAttente()) { <p class="help">{{ n['blocage'] }}</p> }
+        </div>
+      }
+      <p-dialog header="Demander un changement de niveau" [(visible)]="dialogue" [modal]="true" [style]="{ width: '30rem' }" [breakpoints]="{ '640px': '95vw' }">
+        <p class="help">Par exemple à la rentrée, pour passer de M1 à M2. Le référent de la formation choisie vérifie vos résultats puis valide ou refuse la demande.</p>
+        <div class="field">
+          <label for="fo">Formation</label>
+          <p-select inputId="fo" [options]="niveau()?.['formations'] ?? []" optionLabel="libelle" optionValue="idFormation"
+                    [(ngModel)]="idFormation" (onChange)="idNiveau = null" appendTo="body" styleClass="w-full" />
+        </div>
+        <div class="field">
+          <label for="ni">Niveau demandé</label>
+          <p-select inputId="ni" [options]="niveauxDe(idFormation)" optionLabel="libelle" optionValue="idNiveauFormation"
+                    [(ngModel)]="idNiveau" placeholder="Choisir" appendTo="body" styleClass="w-full" />
+        </div>
+        <div class="field">
+          <label for="co">Commentaire (facultatif)</label>
+          <textarea pTextarea id="co" rows="2" [(ngModel)]="commentaire" maxlength="500" placeholder="Ex. : M1 validé en juin 2027"></textarea>
+        </div>
+        <ng-template #footer>
+          <p-button label="Annuler" severity="secondary" [text]="true" (onClick)="dialogue = false" />
+          <p-button label="Envoyer la demande" icon="pi pi-send" [disabled]="!idNiveau" [loading]="envoi()" (onClick)="envoyer()" />
+        </ng-template>
+      </p-dialog>
       @for (c of campagnes(); track c['idCampagne']) {
         <div class="card">
           <div class="page-head">
@@ -58,7 +113,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
           </div>
         </div>
       } @empty {
-        @if (!chargement()) { <p-message severity="info" text="Aucune campagne de stage n'est ouverte pour votre formation." /> }
+        @if (!chargement()) { <p-message severity="info" text="Aucune campagne de stage n'est ouverte pour votre niveau de formation." /> }
       }
     </div>
   `,
@@ -74,8 +129,54 @@ export class MaCampagneComponent implements OnInit {
   readonly etapes = ETAPES_CAMPAGNE;
   readonly etape = etapeCampagne;
   readonly etapesDe = etapesCampagne;
+  readonly niveau = signal<Ligne | null>(null);
+  readonly envoi = signal(false);
+  readonly enAttente = computed(() => (this.niveau()?.['demandes'] as Ligne[] | undefined)?.find((d) => d['statut'] === 0) ?? null);
+  readonly dernierRefus = computed(() => {
+    const d = (this.niveau()?.['demandes'] as Ligne[] | undefined)?.[0];
+    return d && d['statut'] === 2 ? d : null;
+  });
+  dialogue = false;
+  idFormation: number | null = null;
+  idNiveau: number | null = null;
+  commentaire = '';
+
+  niveauxDe(idFormation: number | null): Ligne[] {
+    const f = (this.niveau()?.['formations'] as Ligne[] | undefined)?.find((x) => x['idFormation'] === idFormation);
+    const actuel = this.niveau()?.['actuel']?.['idNiveauFormation'];
+    return ((f?.['niveaux'] ?? []) as Ligne[]).filter((n) => n['idNiveauFormation'] !== actuel);
+  }
+
+  ouvrir(): void {
+    this.idFormation = this.niveau()?.['idFormation'] ?? null;
+    this.idNiveau = null;
+    this.commentaire = '';
+    this.dialogue = true;
+  }
+
+  envoyer(): void {
+    if (!this.idNiveau) return;
+    this.envoi.set(true);
+    this.api.demanderChangementNiveau(this.idNiveau, this.commentaire.trim() || null).subscribe({
+      next: (r) => { this.envoi.set(false); this.dialogue = false; this.toast.add({ severity: 'success', summary: r.message, life: 7000 }); this.chargerNiveau(); },
+      error: (e) => { this.envoi.set(false); this.toast.add({ severity: 'error', summary: 'Erreur', detail: messageErreur(e), life: 7000 }); },
+    });
+  }
+
+  annuler(id: number): void {
+    this.envoi.set(true);
+    this.api.annulerChangementNiveau(id).subscribe({
+      next: (r) => { this.envoi.set(false); this.toast.add({ severity: 'success', summary: r.message }); this.chargerNiveau(); },
+      error: (e) => { this.envoi.set(false); this.toast.add({ severity: 'error', summary: 'Erreur', detail: messageErreur(e) }); },
+    });
+  }
+
+  private chargerNiveau(): void {
+    this.api.niveauEtudiant().subscribe({ next: (n) => this.niveau.set(n) });
+  }
 
   ngOnInit(): void {
+    this.chargerNiveau();
     this.api.campagnesEtudiant().subscribe({
       next: (l) => { this.campagnes.set(l); this.chargement.set(false); },
       error: (e) => { this.chargement.set(false); this.toast.add({ severity: 'error', summary: 'Erreur', detail: messageErreur(e) }); },

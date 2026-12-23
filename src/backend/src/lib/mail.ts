@@ -86,7 +86,7 @@ export async function envoyer(p: ParametresSmtp, a: string, sujet: string, html:
 // ---------- Modèles (modifiables dans Paramètres → Modèles d'e-mails) ----------
 const NOM_APPLI = "Plate-forme d'attribution des tuteurs de stage";
 
-export type CodeModele = 'INVITATION' | 'REINITIALISATION' | 'REFUS_INSCRIPTION';
+export type CodeModele = 'INVITATION' | 'REINITIALISATION' | 'REFUS_INSCRIPTION' | 'CHANGEMENT_NIVEAU_ACCEPTE' | 'CHANGEMENT_NIVEAU_REFUSE';
 
 export interface Modele { sujet: string; titre: string; corps: string; libelleBouton: string | null }
 
@@ -128,6 +128,33 @@ export const MODELES_DEFAUT: Record<CodeModele, Modele & { libelle: string; vari
       'Votre demande d’inscription pour la formation {{formation}} n’a pas été acceptée par le référent de la formation.',
       'Motif : {{motif}}',
       'Si vous pensez qu’il s’agit d’une erreur, contactez le référent de votre formation ou déposez une nouvelle demande.',
+    ].join('\n\n'),
+    libelleBouton: null,
+  },
+  CHANGEMENT_NIVEAU_ACCEPTE: {
+    libelle: 'Changement de niveau accepté',
+    variables: ['prenom', 'nom', 'formation', 'niveau'],
+    avecLien: false,
+    sujet: 'Votre changement de niveau est accepté',
+    titre: 'Changement de niveau accepté',
+    corps: [
+      'Bonjour {{prenom}},',
+      'Le référent de la formation a accepté votre demande : votre niveau est désormais {{niveau}}.',
+      'Vous voyez maintenant les campagnes de stage de ce niveau dans « Ma campagne de stage ». Vos sujets des années précédentes restent consultables.',
+    ].join('\n\n'),
+    libelleBouton: null,
+  },
+  CHANGEMENT_NIVEAU_REFUSE: {
+    libelle: 'Changement de niveau refusé',
+    variables: ['prenom', 'nom', 'formation', 'niveau', 'motif'],
+    avecLien: false,
+    sujet: 'Votre demande de changement de niveau n’a pas été acceptée',
+    titre: 'Changement de niveau refusé',
+    corps: [
+      'Bonjour {{prenom}},',
+      'Votre demande de passage en {{niveau}} n’a pas été acceptée par le référent de la formation.',
+      'Motif : {{motif}}',
+      'Votre niveau actuel est inchangé. Si vous pensez qu’il s’agit d’une erreur, contactez le référent de la formation.',
     ].join('\n\n'),
     libelleBouton: null,
   },
@@ -173,7 +200,7 @@ ${bouton ? `<tr><td style="padding:12px 0 18px"><a href="${esc(bouton.url)}" sty
 /** Variables d'exemple pour l'aperçu et l'e-mail de test d'un modèle. */
 export function variablesExemple(): Record<string, string> {
   return {
-    prenom: 'Camille', nom: 'MARTIN', formation: 'Master MIAGE', motif: 'Numéro étudiant inconnu de la scolarité.',
+    prenom: 'Camille', nom: 'MARTIN', formation: 'Master MIAGE', niveau: 'Master MIAGE – M2', motif: 'Numéro étudiant inconnu de la scolarité.',
     lien: `${env.frontendUrl}/definir-mot-de-passe?token_hash=exemple&type=invite`,
   };
 }

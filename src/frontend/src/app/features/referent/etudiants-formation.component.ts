@@ -44,6 +44,7 @@ import { EtudiantFormation, STATUTS_SUJET } from '../../core/models';
             <th pSortableColumn="nom">Étudiant <p-sortIcon field="nom" /></th>
             <th>N° étudiant</th>
             <th>Formation</th>
+            <th>Niveau actuel</th>
             <th>Dernier niveau connu</th>
             <th>Sujet en cours</th>
             <th>Compte</th>
@@ -55,6 +56,7 @@ import { EtudiantFormation, STATUTS_SUJET } from '../../core/models';
             <td><b>{{ e.prenom }} {{ e.nom }}</b><div class="small">{{ e.email }}</div></td>
             <td>{{ e.numeroEtudiant }}</td>
             <td>{{ e.formation }}</td>
+            <td>{{ e.niveau ?? '—' }}</td>
             <td>@if (e.dernierNiveau) { {{ e.dernierNiveau }} } @else { <span class="small">— (aucun sujet soumis)</span> }</td>
             <td>
               @if (e.sujet) { {{ e.sujet }} <div class="small">{{ statutSujet(e.statutSujet) }}</div> }
@@ -72,7 +74,7 @@ import { EtudiantFormation, STATUTS_SUJET } from '../../core/models';
             </td>
           </tr>
         </ng-template>
-        <ng-template #emptymessage><tr><td colspan="7" class="help">Aucun étudiant.</td></tr></ng-template>
+        <ng-template #emptymessage><tr><td colspan="8" class="help">Aucun étudiant.</td></tr></ng-template>
       </p-table>
     </div>
     <app-fiche-personne type="etudiant" portee="referent" [id]="edite()" (fermer)="edite.set(null)" (enregistre)="charger()" />
