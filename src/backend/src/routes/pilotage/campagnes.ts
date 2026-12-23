@@ -5,6 +5,7 @@ import type { Prisma } from '@prisma/client';
 import { prisma, enTantQue } from '../../lib/prisma';
 import { HttpError, asyncHandler, jsonSafe } from '../../lib/http';
 import { notifier } from '../../lib/notifications';
+import { cloturerSoumission, cloturerValidation, echeanceDepassee, frParis, jourParis, rouvrirSoumission, rouvrirValidation, synchroniserCalendrier } from '../../lib/calendrier';
 import { donneesSujet, resoudreSecteur, sujetSchema } from '../../lib/sujets';
 import { STATUTS_CAMPAGNE, STATUT_ANNULEE, campagneDuResponsable, exigerResponsableStage, exigerNonAnnulee, exigerStatut, synchroniserRegles } from '../../lib/campagnes';
 import { Contexte, calculer, chargerContexte, evaluer } from '../../lib/affectation';
@@ -76,26 +77,31 @@ const campagneSchema = z.object({
   dateClotureValidationTuteurs: z.coerce.date().nullable().optional(),
 });
 
-/** Cohérence du calendrier d'une campagne (dates comparées au jour près). */
+/** Cohérence du calendrier d'une campagne (dates comparées au jour près, heure de Paris). */
 interface Calendrier {
   dateDebut: Date; dateFin?: Date | null; dateOuvertureSoumission: Date; dateClotureSoumission: Date;
   dateOuvertureValidationTuteurs?: Date | null; dateClotureValidationTuteurs?: Date | null;
 }
-function controlerCalendrier(c: Calendrier): void {
-  const jour = (d: Date) => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }); // AAAA-MM-JJ, heure de Paris
-  const fr = (d: Date) => d.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' });
-  if (c.dateFin && jour(c.dateFin) < jour(c.dateDebut)) throw new HttpError(400, 'La fin de la campagne ne peut pas précéder son début.');
-  if (jour(c.dateClotureSoumission) <= jour(c.dateOuvertureSoumission)) {
+/**
+ * Contrôle du calendrier. Lors d'une modification, seules les règles portant sur une date modifiée sont
+ * vérifiées : les dates réelles déjà enregistrées par les actions (clôture anticipée…) ne bloquent pas l'enregistrement.
+ */
+function controlerCalendrier(c: Calendrier, modifiees?: Set<string>): void {
+  const jour = jourParis;
+  const fr = frParis;
+  const touche = (...k: string[]) => !modifiees || k.some((x) => modifiees.has(x));
+  if (touche('dateDebut', 'dateFin') && c.dateFin && jour(c.dateFin) < jour(c.dateDebut)) throw new HttpError(400, 'La fin de la campagne ne peut pas précéder son début.');
+  if (touche('dateOuvertureSoumission', 'dateClotureSoumission') && jour(c.dateClotureSoumission) <= jour(c.dateOuvertureSoumission)) {
     throw new HttpError(400, 'La clôture de la soumission doit être postérieure à son ouverture.');
   }
-  if (c.dateOuvertureValidationTuteurs && jour(c.dateOuvertureValidationTuteurs) < jour(c.dateClotureSoumission)) {
+  if (touche('dateOuvertureValidationTuteurs', 'dateClotureSoumission') && c.dateOuvertureValidationTuteurs && jour(c.dateOuvertureValidationTuteurs) < jour(c.dateClotureSoumission)) {
     throw new HttpError(400, `L'ouverture de la validation des tuteurs ne peut pas être avant la clôture de la soumission (${fr(c.dateClotureSoumission)}).`);
   }
   if (c.dateClotureValidationTuteurs) {
-    if (c.dateOuvertureValidationTuteurs && jour(c.dateClotureValidationTuteurs) <= jour(c.dateOuvertureValidationTuteurs)) {
+    if (touche('dateOuvertureValidationTuteurs', 'dateClotureValidationTuteurs') && c.dateOuvertureValidationTuteurs && jour(c.dateClotureValidationTuteurs) <= jour(c.dateOuvertureValidationTuteurs)) {
       throw new HttpError(400, `La clôture de la validation des tuteurs doit être postérieure à son ouverture (${fr(c.dateOuvertureValidationTuteurs)}).`);
     }
-    if (jour(c.dateClotureValidationTuteurs) < jour(c.dateClotureSoumission)) {
+    if (touche('dateClotureValidationTuteurs', 'dateClotureSoumission') && jour(c.dateClotureValidationTuteurs) < jour(c.dateClotureSoumission)) {
       throw new HttpError(400, `La clôture de la validation des tuteurs ne peut pas être avant la clôture de la soumission (${fr(c.dateClotureSoumission)}).`);
     }
   }
@@ -122,25 +128,66 @@ campagnesRouter.post('/campagnes', asyncHandler(async (req, res) => {
 
 campagnesRouter.patch('/campagnes/:id', asyncHandler(async (req, res) => {
   const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req), 'GERER_CAMPAGNE');
-  const d = campagneSchema.partial().parse(req.body);
-  if (c.statut >= 2 && (d.idNiveauFormation || d.idPeriodeAcademique || d.dateOuvertureSoumission || d.dateClotureSoumission)) {
-    throw new HttpError(409, 'La soumission est clôturée : niveau, période et dates de soumission ne sont plus modifiables.');
-  }
-  if (c.statut >= 1 && (d.idNiveauFormation || d.idPeriodeAcademique)) {
-    throw new HttpError(409, 'La soumission est ouverte : le niveau et la période ne sont plus modifiables.');
-  }
   exigerNonAnnulee(c.statut);
   if (c.statut === 6) throw new HttpError(409, 'Campagne validée : elle n’est plus modifiable.');
-  const garder = <T>(k: keyof typeof d, actuel: T): T => (k in d ? (d[k] as T) : actuel);
-  controlerCalendrier({
-    dateDebut: garder('dateDebut', c.dateDebut),
-    dateFin: garder('dateFin', c.dateFin),
-    dateOuvertureSoumission: garder('dateOuvertureSoumission', c.dateOuvertureSoumission),
-    dateClotureSoumission: garder('dateClotureSoumission', c.dateClotureSoumission),
-    dateOuvertureValidationTuteurs: garder('dateOuvertureValidationTuteurs', c.dateOuvertureValidationTuteurs),
-    dateClotureValidationTuteurs: garder('dateClotureValidationTuteurs', c.dateClotureValidationTuteurs),
+  const d = campagneSchema.partial().parse(req.body);
+  const change = (k: keyof typeof d, actuel: Date | number | null | undefined): boolean => {
+    if (!(k in d)) return false;
+    const v = d[k] as Date | number | null | undefined;
+    if (v instanceof Date || actuel instanceof Date) {
+      return !(v instanceof Date && actuel instanceof Date && jourParis(v) === jourParis(actuel)) && !(v == null && actuel == null);
+    }
+    return v !== actuel;
+  };
+  // Les dates déjà « réalisées » (ouvertures effectives) et les dates des phases dépassées sont figées.
+  // Les dates de clôture restent modifiables tant que la phase peut encore être rouverte.
+  const verrous: [keyof typeof d, number, string][] = [
+    ['idNiveauFormation', 1, 'La soumission est ouverte : le niveau n’est plus modifiable.'],
+    ['idPeriodeAcademique', 1, 'La soumission est ouverte : la période n’est plus modifiable.'],
+    ['dateOuvertureSoumission', 1, 'La soumission est ouverte : sa date d’ouverture n’est plus modifiable.'],
+    ['dateClotureSoumission', 3, 'L’affectation est calculée : la soumission ne peut plus être prolongée.'],
+    ['dateOuvertureValidationTuteurs', 4, 'La validation des tuteurs est ouverte : sa date d’ouverture n’est plus modifiable.'],
+  ];
+  for (const [k, statutMin, message] of verrous) {
+    if (c.statut >= statutMin && change(k, c[k as keyof typeof c] as Date | number | null)) throw new HttpError(409, message);
+    if (c.statut >= statutMin) delete d[k];
+  }
+  const modifiees = new Set(Object.keys(d).filter((k) => change(k as keyof typeof d, c[k as keyof typeof c] as Date | number | null)));
+  const cal = {
+    dateDebut: d.dateDebut ?? c.dateDebut,
+    dateFin: 'dateFin' in d ? d.dateFin : c.dateFin,
+    dateOuvertureSoumission: d.dateOuvertureSoumission ?? c.dateOuvertureSoumission,
+    dateClotureSoumission: d.dateClotureSoumission ?? c.dateClotureSoumission,
+    dateOuvertureValidationTuteurs: 'dateOuvertureValidationTuteurs' in d ? d.dateOuvertureValidationTuteurs : c.dateOuvertureValidationTuteurs,
+    dateClotureValidationTuteurs: 'dateClotureValidationTuteurs' in d ? d.dateClotureValidationTuteurs : c.dateClotureValidationTuteurs,
+  };
+  controlerCalendrier(cal, modifiees);
+  if (c.statut >= 4 && modifiees.has('dateClotureValidationTuteurs') && !cal.dateClotureValidationTuteurs) {
+    throw new HttpError(400, 'La validation des tuteurs est ouverte : sa date de clôture est obligatoire.');
+  }
+
+  const aujourdhuiParis = jourParis(new Date());
+  const prolonge = (nouvelle: Date | null | undefined, ancienne: Date | null | undefined) =>
+    !!nouvelle && jourParis(nouvelle) >= aujourdhuiParis && (!ancienne || jourParis(nouvelle) > jourParis(ancienne));
+  const messages: string[] = [];
+  const maj = await enTantQue(moi(req), async (tx) => {
+    const r = await tx.campagneStage.update({ where: { idCampagne: c.idCampagne }, data: d });
+    if (c.statut === 2 && modifiees.has('dateClotureSoumission') && prolonge(cal.dateClotureSoumission, c.dateClotureSoumission)) {
+      if (await rouvrirSoumission(tx, c, cal.dateClotureSoumission)) {
+        messages.push(`Soumission prolongée jusqu’au ${frParis(cal.dateClotureSoumission)} : la phase « Soumission ouverte » est rouverte et les étudiants sont notifiés.`);
+      }
+    }
+    if (c.statut === 5 && modifiees.has('dateClotureValidationTuteurs') && prolonge(cal.dateClotureValidationTuteurs, c.dateClotureValidationTuteurs)) {
+      if (await rouvrirValidation(tx, c, cal.dateClotureValidationTuteurs!)) {
+        messages.push(`Validation prolongée jusqu’au ${frParis(cal.dateClotureValidationTuteurs!)} : la phase « Validation des tuteurs ouverte » est rouverte et les tuteurs sont notifiés.`);
+      }
+    }
+    return r;
   });
-  res.json(await enTantQue(moi(req), (tx) => tx.campagneStage.update({ where: { idCampagne: c.idCampagne }, data: d })));
+  // Échéance avancée dans le passé : la phase en cours se clôture immédiatement
+  if (await synchroniserCalendrier(c.idCampagne)) messages.push('L’échéance est déjà passée : la phase en cours a été clôturée automatiquement.');
+  const apres = await prisma.campagneStage.findUniqueOrThrow({ where: { idCampagne: c.idCampagne } });
+  res.json(jsonSafe({ ...maj, statut: apres.statut, libelleStatut: STATUTS_CAMPAGNE[apres.statut], message: messages.join(' ') || null }));
 }));
 
 /**
@@ -222,23 +269,30 @@ campagnesRouter.post('/campagnes/:id/phase-suivante', asyncHandler(async (req, r
   await enTantQue(moi(req), async (tx) => {
     switch (c.statut) {
       case 0: {
-        await tx.campagneStage.update({ where: { idCampagne: c.idCampagne }, data: { statut: 1 } });
+        if (echeanceDepassee(c.dateClotureSoumission, maintenant)) {
+          throw new HttpError(409, `La clôture prévue de la soumission (${frParis(c.dateClotureSoumission)}) est passée : prolongez-la avant d’ouvrir la soumission.`);
+        }
+        // Ouverture anticipée : la date d'ouverture devient la date réelle
+        await tx.campagneStage.update({
+          where: { idCampagne: c.idCampagne },
+          data: { statut: 1, ...(c.dateOuvertureSoumission > maintenant ? { dateOuvertureSoumission: maintenant } : {}) },
+        });
         await notifier(tx, await etudiantsDeLaCampagne(tx, c.idNiveauFormation), 'SOUMISSION_OUVERTE',
           'Soumission des sujets ouverte', `Vous pouvez déposer votre sujet de stage pour « ${c.titre} ».`, c.idCampagne);
         break;
       }
       case 1: {
-        // Clôture : les sujets soumis sont figés ; les brouillons (binôme non confirmé…) sont exclus du calcul
-        await tx.sujetStage.updateMany({ where: { idCampagne: c.idCampagne, statut: 1 }, data: { statut: 2 } });
-        await tx.campagneStage.update({
-          where: { idCampagne: c.idCampagne },
-          data: { statut: 2, dateClotureSoumission: c.dateClotureSoumission > maintenant ? maintenant : c.dateClotureSoumission },
-        });
-        await notifier(tx, await etudiantsDeLaCampagne(tx, c.idNiveauFormation), 'SOUMISSION_CLOTUREE',
-          'Soumission des sujets clôturée', `Les sujets de « ${c.titre} » sont figés.`, c.idCampagne);
+        // Clôture manuelle : la date de clôture prévisionnelle est remplacée par la date réelle de l'action
+        if (c.dateOuvertureSoumission > maintenant) {
+          await tx.campagneStage.update({ where: { idCampagne: c.idCampagne }, data: { dateOuvertureSoumission: maintenant } });
+        }
+        await cloturerSoumission(tx, c, maintenant, false);
         break;
       }
       case 3: {
+        if (echeanceDepassee(c.dateClotureValidationTuteurs, maintenant)) {
+          throw new HttpError(409, `La clôture prévue de la validation (${frParis(c.dateClotureValidationTuteurs!)}) est passée : prolongez-la avant d’ouvrir la validation.`);
+        }
         await tx.campagneStage.update({
           where: { idCampagne: c.idCampagne },
           data: { statut: 4, dateOuvertureValidationTuteurs: maintenant },
@@ -248,10 +302,7 @@ campagnesRouter.post('/campagnes/:id/phase-suivante', asyncHandler(async (req, r
         break;
       }
       case 4: {
-        await tx.campagneStage.update({
-          where: { idCampagne: c.idCampagne },
-          data: { statut: 5, dateClotureValidationTuteurs: maintenant },
-        });
+        await cloturerValidation(tx, c, maintenant, false);
         break;
       }
     }

@@ -15,6 +15,7 @@ import { etudiantRouter } from './routes/etudiant';
 import { notificationsRouter } from './routes/notifications';
 import { delegationsRouter } from './routes/pilotage/delegations';
 import { contexte } from './lib/contexte';
+import { synchroniserCalendrier, synchroniserSiNecessaire } from './lib/calendrier';
 import { aDelegationEnVigueur } from './lib/campagnes';
 import { asyncHandler, HttpError } from './lib/http';
 import type { NextFunction, Request, Response } from 'express';
@@ -39,6 +40,14 @@ app.get('/api/sante', (_req, res) => {
 });
 
 // Accès public (sans authentification) : formulaire d'inscription
+// Calendrier dynamique : les échéances dépassées font avancer les campagnes (au plus une fois par minute)
+app.use('/api', (_req, _res, next) => { synchroniserSiNecessaire().then(() => next(), next); });
+// Tâche planifiée Vercel (production) : même traitement, idempotent
+app.get('/api/cron/calendrier', asyncHandler(async (req, res) => {
+  const secret = process.env['CRON_SECRET'];
+  if (secret && req.headers.authorization !== `Bearer ${secret}`) throw new HttpError(401, 'Non autorisé.');
+  res.json({ transitions: await synchroniserCalendrier() });
+}));
 app.use('/api/public', publicRouter);
 
 app.use('/api/referent', authentifier, exigerRole('REFERENT_FORMATION'), referentRouter);
