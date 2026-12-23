@@ -45,7 +45,7 @@ pre.json { margin: 0; font-size: .75rem; white-space: pre-wrap; word-break: brea
 .sidebar, .tiroir {
   background: linear-gradient(180deg, color-mix(in srgb, var(--p-primary-color) 7%, var(--p-content-background)) 0%, var(--p-content-background) 38%) !important;
 }
-.sidebar .logo, .tiroir .logo { background: linear-gradient(135deg, #6366f1, #8b5cf6 55%, #ec4899); box-shadow: 0 4px 12px rgba(99, 102, 241, .35); }
+.sidebar .logo, .tiroir .logo { background: linear-gradient(135deg, #6366f1, #8b5cf6 55%, #0ea5e9); box-shadow: 0 4px 12px rgba(99, 102, 241, .35); }
 .menu .p-panelmenu { gap: .35rem; }
 .menu .p-panelmenu-panel {
   --grp: var(--p-primary-color);
@@ -56,9 +56,9 @@ pre.json { margin: 0; font-size: .75rem; white-space: pre-wrap; word-break: brea
 .menu .p-panelmenu-panel:has(> .p-panelmenu-header .pi-briefcase)   { --grp: #0d9488; } /* Mon stage (étudiant) */
 .menu .p-panelmenu-panel:has(> .p-panelmenu-header .pi-users)       { --grp: #2563eb; } /* Espace tuteur */
 .menu .p-panelmenu-panel:has(> .p-panelmenu-header .pi-id-card)     { --grp: #7c3aed; } /* Espace référent */
-.menu .p-panelmenu-panel:has(> .p-panelmenu-header .pi-compass)     { --grp: #ea580c; } /* Pilotage */
+.menu .p-panelmenu-panel:has(> .p-panelmenu-header .pi-compass)     { --grp: #16a34a; } /* Pilotage */
 .menu .p-panelmenu-panel:has(> .p-panelmenu-header .pi-share-alt)   { --grp: #0284c7; } /* Pilotage (délégation) */
-.menu .p-panelmenu-panel:has(> .p-panelmenu-header .pi-shield)      { --grp: #e11d48; } /* Administration */
+.menu .p-panelmenu-panel:has(> .p-panelmenu-header .pi-shield)      { --grp: #475569; } /* Administration */
 
 .menu .p-panelmenu-header-content { background: color-mix(in srgb, var(--grp) 9%, transparent) !important; border: 0 !important; border-radius: 0 10px 10px 0 !important; }
 .menu .p-panelmenu-header-link { font-weight: 600; color: color-mix(in srgb, var(--grp) 78%, var(--p-text-color)) !important; }
