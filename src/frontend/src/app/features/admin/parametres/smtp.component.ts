@@ -20,6 +20,8 @@ const PRESETS: Preset[] = [
     aide: "Renseignez l'hôte, le port et le compte fournis par la DSI de l'université." },
   { id: 'brevo', libelle: 'Brevo (gratuit : 300 e-mails/jour)', hote: 'smtp-relay.brevo.com', port: 587, securite: 'STARTTLS',
     aide: 'Identifiant : le « login SMTP » affiché dans Brevo → SMTP & API ; mot de passe : une clé SMTP. L’expéditeur doit être une adresse validée dans Brevo.' },
+  { id: 'resend', libelle: 'Resend (gratuit : 100 e-mails/jour)', hote: 'smtp.resend.com', port: 465, securite: 'SSL',
+    aide: 'Identifiant : « resend » ; mot de passe : une clé d’API Resend. L’expéditeur doit appartenir à un domaine vérifié dans Resend (Domains).' },
   { id: 'gmail', libelle: 'Gmail / Google Workspace', hote: 'smtp.gmail.com', port: 587, securite: 'STARTTLS',
     aide: 'Identifiant : l’adresse Gmail ; mot de passe : un « mot de passe d’application » (validation en deux étapes requise).' },
   { id: 'm365', libelle: 'Microsoft 365 / Outlook', hote: 'smtp.office365.com', port: 587, securite: 'STARTTLS',
@@ -137,6 +139,7 @@ export class SmtpComponent implements OnInit {
     const p = PRESETS.find((x) => x.id === this.preset)!;
     this.aidePreset.set(p.aide);
     if (p.hote) this.f.hote = p.hote;
+    if (p.id === 'resend') this.f.utilisateur = 'resend';
     this.f.port = p.port;
     this.f.securite = p.securite;
   }
