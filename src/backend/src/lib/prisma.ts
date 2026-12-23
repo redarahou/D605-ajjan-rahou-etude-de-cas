@@ -1,5 +1,6 @@
 import './env';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { contexte } from './contexte';
 
 export const prisma = new PrismaClient();
 
@@ -13,6 +14,9 @@ export async function enTantQue<T>(idUtilisateur: string, fn: (tx: Prisma.Transa
   return prisma.$transaction(async (tx) => {
     const claims = JSON.stringify({ sub: idUtilisateur, role: 'authenticated' });
     await tx.$executeRaw`select set_config('request.jwt.claims', ${claims}, true)`;
+    // Action réalisée au titre d'une délégation : renseignée dans le journal d'audit (trigger journaliser)
+    const idDelegation = contexte.getStore()?.idDelegation;
+    await tx.$executeRaw`select set_config('app.id_delegation', ${idDelegation ? String(idDelegation) : ''}, true)`;
     return fn(tx);
   }, { maxWait: 10_000, timeout: 60_000 });
 }

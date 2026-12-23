@@ -15,7 +15,8 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { MetierApiService } from '../../core/metier-api.service';
 import { CampagneActiveService } from '../../core/campagne-active.service';
 import { messageErreur } from '../../core/admin-api.service';
-import { CampagneResume, ETAPES_CAMPAGNE, STATUTS_CAMPAGNE, etapeCampagne, etapesCampagne, severiteCampagne } from '../../core/metier';
+import { CampagneResume, ETAPES_CAMPAGNE, STATUTS_CAMPAGNE, etapeCampagne, etapesCampagne, peut, severiteCampagne } from '../../core/metier';
+import { AuthService } from '../../core/auth.service';
 import { DialogModule } from 'primeng/dialog';
 import { TextareaModule } from 'primeng/textarea';
 
@@ -51,10 +52,10 @@ const ACTIONS: Record<number, { libelle: string; message: string; lien?: string 
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>Campagnes de stage</h1>
+          <h1>{{ estResponsable ? 'Campagnes de stage' : 'Campagnes déléguées' }}</h1>
           <p class="lead">Vos campagnes, leur statut et leur cycle de vie. Vous n'accédez jamais aux campagnes d'un autre responsable.</p>
         </div>
-        <p-button label="Nouvelle campagne" icon="pi pi-plus" (onClick)="nouvelle()" />
+        @if (estResponsable) { <p-button label="Nouvelle campagne" icon="pi pi-plus" (onClick)="nouvelle()" /> }
       </div>
 
       <p-table [value]="campagnes()" [loading]="chargement()" selectionMode="single" dataKey="idCampagne"
@@ -65,7 +66,8 @@ const ACTIONS: Record<number, { libelle: string; message: string; lien?: string 
         </ng-template>
         <ng-template #body let-c>
           <tr [pSelectableRow]="c" style="cursor:pointer">
-            <td><b>{{ c.titre }}</b></td>
+            <td><b>{{ c.titre }}</b>
+              @if (c.deleguee) { <div><p-tag icon="pi pi-share-alt" [value]="'Délégation de ' + c.responsable" severity="info" /></div> }</td>
             <td class="small">{{ c.niveau }} · {{ c.periode }}</td>
             <td><p-tag [value]="statuts[c.statut]" [severity]="severite(c.statut)" /></td>
             <td>{{ c.nbSujets }} @if (c.nbBrouillons) { <span class="small">(+{{ c.nbBrouillons }} brouillon{{ c.nbBrouillons > 1 ? 's' : '' }})</span> }</td>
@@ -81,11 +83,14 @@ const ACTIONS: Record<number, { libelle: string; message: string; lien?: string 
           <div class="page-head">
             <h2>{{ c.titre }}</h2>
             <div class="toolbar">
-              @if (c.statut < 6) { <p-button label="Modifier" icon="pi pi-pencil" size="small" [text]="true" (onClick)="modifier(c)" /> }
-              @if (c.statut === 0) { <p-button label="Supprimer" icon="pi pi-trash" size="small" [text]="true" severity="danger" (onClick)="supprimer(c)" /> }
-              @if (c.statut >= 1 && c.statut <= 5) { <p-button label="Annuler la campagne" icon="pi pi-ban" size="small" [text]="true" severity="danger" (onClick)="ouvrirAnnulation(c)" /> }
+              @if (c.statut < 6 && peut(c, 'GERER_CAMPAGNE')) { <p-button label="Modifier" icon="pi pi-pencil" size="small" [text]="true" (onClick)="modifier(c)" /> }
+              @if (c.statut === 0 && peut(c, 'PROPRIETAIRE')) { <p-button label="Supprimer" icon="pi pi-trash" size="small" [text]="true" severity="danger" (onClick)="supprimer(c)" /> }
+              @if (c.statut >= 1 && c.statut <= 5 && peut(c, 'PROPRIETAIRE')) { <p-button label="Annuler la campagne" icon="pi pi-ban" size="small" [text]="true" severity="danger" (onClick)="ouvrirAnnulation(c)" /> }
             </div>
           </div>
+          @if (c.deleguee) {
+            <p-message severity="info" [text]="'Campagne de ' + c.responsable + ' gérée par délégation jusqu’au ' + (c.finDelegation | date: 'dd/MM/yyyy' : 'UTC') + '. Vos actions sont tracées.'" />
+          }
           <p-steps [model]="etapesDe(c.statut, c.statutAvantAnnulation, c.dateAnnulation)" [activeIndex]="etape(c.statut, c.statutAvantAnnulation)" [readonly]="true" [class.annulee]="c.statut === 7" />
           <div class="grid small">
             <div>Soumission : <b>{{ c.dateOuvertureSoumission | date: 'dd/MM/yyyy' }} → {{ c.dateClotureSoumission | date: 'dd/MM/yyyy' }}</b></div>
@@ -98,8 +103,10 @@ const ACTIONS: Record<number, { libelle: string; message: string; lien?: string 
             <div class="actions" style="justify-content:flex-start">
               @if (a.lien) {
                 <p-button [label]="a.libelle" icon="pi pi-arrow-right" iconPos="right" [routerLink]="a.lien" />
-              } @else {
+              } @else if (peut(c, 'GERER_CAMPAGNE')) {
                 <p-button [label]="a.libelle" icon="pi pi-forward" [loading]="enCours()" (onClick)="phaseSuivante(c, a.message)" />
+              } @else {
+                <span class="help">Le changement de phase ne fait pas partie de votre délégation.</span>
               }
             </div>
           } @else if (c.statut === 7) {
@@ -189,6 +196,8 @@ export class CampagnesComponent implements OnInit {
   readonly statuts = STATUTS_CAMPAGNE;
   readonly etapes = ETAPES_CAMPAGNE;
   readonly etape = etapeCampagne;
+  readonly peut = peut;
+  readonly estResponsable = inject(AuthService).aRole('RESPONSABLE_STAGE');
   readonly etapesDe = etapesCampagne;
   readonly severite = severiteCampagne;
 

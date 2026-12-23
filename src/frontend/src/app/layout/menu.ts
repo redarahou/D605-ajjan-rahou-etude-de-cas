@@ -1,5 +1,5 @@
 import { MenuItem } from 'primeng/api';
-import { CodeRole } from '../core/models';
+import { CodeRole, DelegationRecue } from '../core/models';
 
 interface Groupe {
   libelle: string;
@@ -53,6 +53,7 @@ const GROUPES: Groupe[] = [
       { label: 'Import des enseignants', icon: 'pi pi-upload', routerLink: ['/pilotage/import-enseignants'] },
       { label: 'Référentiels', icon: 'pi pi-database', routerLink: ['/pilotage/referentiels'] },
       { label: 'Bilans et indicateurs', icon: 'pi pi-chart-bar', routerLink: ['/pilotage/bilans'] },
+      { label: 'Gestion des délégations', icon: 'pi pi-share-alt', routerLink: ['/pilotage/delegations'] },
     ],
   },
   {
@@ -67,11 +68,26 @@ const GROUPES: Groupe[] = [
   },
 ];
 
-export function construireMenu(roles: CodeRole[]): MenuItem[] {
+/** Écrans de pilotage accessibles par délégation (campagnes d'un autre responsable). */
+const PILOTAGE_DELEGUE: MenuItem[] = [
+  { label: 'Campagnes déléguées', icon: 'pi pi-calendar', routerLink: ['/pilotage/campagnes'] },
+  { label: 'Sujets de la campagne', icon: 'pi pi-file', routerLink: ['/pilotage/sujets'] },
+  { label: 'Tuteurs positionnés', icon: 'pi pi-users', routerLink: ['/pilotage/tuteurs-positionnes'] },
+  { label: 'Affectation et calcul', icon: 'pi pi-sliders-h', routerLink: ['/pilotage/affectation'] },
+  { label: 'Demandes de modification', icon: 'pi pi-arrow-right-arrow-left', routerLink: ['/pilotage/demandes'] },
+  { label: 'Validation finale', icon: 'pi pi-verified', routerLink: ['/pilotage/validation-finale'] },
+  { label: 'Bilans et indicateurs', icon: 'pi pi-chart-bar', routerLink: ['/pilotage/bilans'] },
+];
+
+export function construireMenu(roles: CodeRole[], delegations: DelegationRecue[] = []): MenuItem[] {
   const items: MenuItem[] = [{ label: 'Accueil', icon: 'pi pi-home', routerLink: ['/accueil'] }];
   for (const g of GROUPES) {
     if (!g.roles.some((r) => roles.includes(r))) continue;
     items.push({ label: g.libelle, icon: g.icone, expanded: true, items: g.elements });
+  }
+  // Délégataire sans rôle de responsable : accès aux seules campagnes déléguées
+  if (delegations.length && !roles.includes('RESPONSABLE_STAGE')) {
+    items.push({ label: 'Pilotage (délégation)', icon: 'pi pi-share-alt', expanded: true, items: PILOTAGE_DELEGUE });
   }
   return items;
 }

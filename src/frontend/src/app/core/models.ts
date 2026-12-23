@@ -20,7 +20,10 @@ export interface Moi {
   departement?: string | null;
   bureau?: string | null;
   etudiant?: { numeroEtudiant: string; formation: string; dernierNiveau: string | null } | null;
+  /** Délégations de gestion de campagnes en vigueur reçues par l'utilisateur */
+  delegationsRecues?: DelegationRecue[];
 }
+export interface DelegationRecue { idDelegation: number; delegant: string; dateFin: string; droits: string[]; campagnes: string[] }
 
 // ---------- Inscription des étudiants (spécifications § 1.3 et § 2.3) ----------
 export interface FormationPublique { idFormation: number; code: string; libelle: string; niveaux: { idNiveauFormation: number; libelle: string }[] }

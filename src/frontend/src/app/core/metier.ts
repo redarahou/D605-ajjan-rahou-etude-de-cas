@@ -97,6 +97,12 @@ export interface CampagneResume {
   dateAnnulation: string | null;
   motifAnnulation: string | null;
   statutAvantAnnulation: number | null;
+  /** Campagne d'un autre responsable, accessible par délégation */
+  deleguee?: boolean;
+  responsable?: string;
+  idDelegation?: number | null;
+  droitsDelegues?: string[] | null;
+  finDelegation?: string | null;
   nbSujets: number;
   nbBrouillons: number;
   nbTuteursValides: number;
@@ -214,4 +220,24 @@ export interface NotificationApp {
   idCampagne: number | null;
   dateCreation: string;
   dateLecture: string | null;
+}
+
+/** Droit d'agir sur une campagne : toujours pour son responsable, selon les droits délégués sinon. */
+export type DroitDelegue = 'CONSULTER' | 'GERER_CAMPAGNE' | 'GERER_SUJETS' | 'AFFECTATION' | 'DEMANDES' | 'VALIDATION_FINALE';
+export function peut(c: CampagneResume | null | undefined, droit: DroitDelegue | 'PROPRIETAIRE'): boolean {
+  if (!c) return false;
+  if (!c.deleguee) return true;
+  return droit !== 'PROPRIETAIRE' && (droit === 'CONSULTER' || !!c.droitsDelegues?.includes(droit));
+}
+
+export interface Delegation {
+  idDelegation: number; idDelegataire: string; delegataire: string; emailDelegataire: string;
+  dateDebut: string; dateFin: string; droits: string[]; statut: string;
+  etat: 'ACTIVE' | 'A_VENIR' | 'EXPIREE' | 'SUSPENDUE' | 'REVOQUEE';
+  motif: string | null; dateCreation: string; dateRevocation: string | null;
+  campagnes: { idCampagne: number; titre: string; statut: number }[]; nbActions: number;
+}
+export const ETATS_DELEGATION: Record<string, string> = { ACTIVE: 'Active', A_VENIR: 'À venir', EXPIREE: 'Expirée', SUSPENDUE: 'Suspendue', REVOQUEE: 'Révoquée' };
+export function severiteDelegation(e: string): Severite {
+  return e === 'ACTIVE' ? 'success' : e === 'A_VENIR' ? 'info' : e === 'SUSPENDUE' ? 'warn' : e === 'REVOQUEE' ? 'danger' : 'secondary';
 }

@@ -27,7 +27,7 @@ export class ShellComponent {
   private readonly titre = inject(Title);
 
   readonly moi = this.auth.moi;
-  readonly menu = computed(() => construireMenu(this.auth.roles()));
+  readonly menu = computed(() => construireMenu(this.auth.roles(), this.auth.moi()?.delegationsRecues ?? []));
   readonly rolesLibelles = computed(() => this.auth.roles().map(libelleRole).join(' · '));
   readonly initiales = computed(() => {
     const m = this.moi();

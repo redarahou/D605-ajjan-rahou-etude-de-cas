@@ -41,8 +41,24 @@ meRouter.get('/me', asyncHandler(async (req, res) => {
   if (!u.dateDerniereConnexion || Date.now() - u.dateDerniereConnexion.getTime() > 3_600_000) {
     await prisma.utilisateur.update({ where: { idUtilisateur: u.idUtilisateur }, data: { dateDerniereConnexion: new Date() } });
   }
-  res.json(await profil(moi.id, moi.roles));
+  res.json({ ...(await profil(moi.id, moi.roles)), delegationsRecues: await delegationsRecues(moi.id) });
 }));
+
+/** Délégations en vigueur reçues par l'utilisateur (accès au pilotage des campagnes déléguées). */
+async function delegationsRecues(id: string) {
+  const l = await prisma.$queryRaw<{ idDelegation: number; delegant: string; dateFin: Date; droits: string[]; campagnes: string[] }[]>`
+    select d.id_delegation as "idDelegation", u.prenom || ' ' || u.nom as delegant, d.date_fin as "dateFin", d.droits,
+           array_agg(c.titre order by c.titre) as campagnes
+    from public.delegation d
+    join public.utilisateur u on u.id_utilisateur = d.id_delegant
+    join public.delegation_campagne dc on dc.id_delegation = d.id_delegation
+    join public.campagne_stage c on c.id_campagne = dc.id_campagne
+    where d.id_delegataire = ${id}::uuid and d.statut = 'ACTIVE'
+      and d.date_debut <= (now() at time zone 'Europe/Paris')::date and d.date_fin >= (now() at time zone 'Europe/Paris')::date
+    group by d.id_delegation, u.prenom, u.nom
+    order by d.date_fin`;
+  return l;
+}
 
 /** PATCH /api/me : prénom, nom, téléphone (l'e-mail sert d'identifiant et n'est pas modifiable ici) */
 meRouter.patch('/me', asyncHandler(async (req, res) => {

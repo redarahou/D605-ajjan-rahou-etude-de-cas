@@ -13,7 +13,7 @@ import { SliderModule } from 'primeng/slider';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { MetierApiService } from '../../core/metier-api.service';
 import { messageErreur } from '../../core/admin-api.service';
-import { CampagneResume, ORIGINES_AFFECTATION, STATUTS_AFFECTATION } from '../../core/metier';
+import { CampagneResume, peut, ORIGINES_AFFECTATION, STATUTS_AFFECTATION } from '../../core/metier';
 import { CampagneSelecteurComponent } from '../../shared/campagne-selecteur.component';
 
 type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -62,7 +62,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
             <div class="card">
               <div class="page-head">
                 <h2>Calcul</h2>
-                @if (c.statut === 2 || c.statut === 3) {
+                @if ((c.statut === 2 || c.statut === 3) && modifiable()) {
                   <p-button [label]="c.statut === 2 ? 'Lancer le calcul' : 'Relancer le calcul'" icon="pi pi-play" [loading]="calcul()" (onClick)="lancer(c)" />
                 }
               </div>
@@ -181,8 +181,8 @@ export class AffectationComponent {
   readonly choix = signal<Ligne | null>(null);
   motif = '';
 
-  readonly modifiable = computed(() => (this.campagne()?.statut ?? 9) <= 3);
-  readonly ajustable = computed(() => [3, 4, 5].includes(this.campagne()?.statut ?? -1));
+  readonly modifiable = computed(() => (this.campagne()?.statut ?? 9) <= 3 && peut(this.campagne(), 'AFFECTATION'));
+  readonly ajustable = computed(() => [3, 4, 5].includes(this.campagne()?.statut ?? -1) && peut(this.campagne(), 'AFFECTATION'));
   readonly derogations = computed(() => this.affectations().filter((a) => a['derogation']).length);
   readonly depassement = computed(() => {
     const c = this.choix();

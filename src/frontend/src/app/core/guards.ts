@@ -23,3 +23,11 @@ export function roleGuard(...roles: CodeRole[]): CanActivateFn {
     return auth.aRole(...roles) ? true : router.createUrlTree(['/accueil']);
   };
 }
+
+/** Pilotage des campagnes : responsables de stage et délégataires ayant une délégation en vigueur. */
+export const pilotageGuard: CanActivateFn = async () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  const moi = await auth.chargerMoi();
+  return auth.aRole('RESPONSABLE_STAGE') || (moi?.delegationsRecues?.length ?? 0) > 0 ? true : router.createUrlTree(['/accueil']);
+};

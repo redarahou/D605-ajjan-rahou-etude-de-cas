@@ -13,12 +13,26 @@ import { campagnesRouter } from './routes/pilotage/campagnes';
 import { tuteurRouter } from './routes/tuteur';
 import { etudiantRouter } from './routes/etudiant';
 import { notificationsRouter } from './routes/notifications';
+import { delegationsRouter } from './routes/pilotage/delegations';
+import { contexte } from './lib/contexte';
+import { aDelegationEnVigueur } from './lib/campagnes';
+import { asyncHandler, HttpError } from './lib/http';
+import type { NextFunction, Request, Response } from 'express';
 
 export const app = express();
 
 app.use(helmet());
 app.use(cors({ origin: env.corsOrigines, credentials: false }));
 app.use(express.json({ limit: '2mb' }));
+// Contexte de requête (délégation éventuelle, pour la traçabilité dans le journal d'audit)
+app.use((_req, _res, next) => contexte.run({ idDelegation: null }, next));
+
+/** Pilotage : responsables de stage, ou délégataires ayant une délégation en vigueur. */
+const pilotageAutorise = asyncHandler(async (req: Request, _res: Response, next: NextFunction) => {
+  const u = req.utilisateur!;
+  if (u.roles.includes('RESPONSABLE_STAGE') || (await aDelegationEnVigueur(u.id))) return next();
+  throw new HttpError(403, 'Accès réservé aux responsables de stage et aux délégataires.');
+});
 
 app.get('/api/sante', (_req, res) => {
   res.json({ statut: 'ok' });
@@ -29,8 +43,14 @@ app.use('/api/public', publicRouter);
 
 app.use('/api/referent', authentifier, exigerRole('REFERENT_FORMATION'), referentRouter);
 app.use('/api/admin', authentifier, adminRouter);
-app.use('/api/referentiels', authentifier, exigerRole('RESPONSABLE_STAGE', 'ADMIN'), referentielsRouter);
-app.use('/api/pilotage', authentifier, exigerRole('RESPONSABLE_STAGE'), campagnesRouter);
+// Référentiels : lecture aussi pour les délégataires (modification de sujets), écriture réservée
+const lectureDelegataire = (req: Request, res: Response, next: NextFunction) =>
+  req.method === 'GET' && !req.utilisateur!.roles.some((r) => r === 'RESPONSABLE_STAGE' || r === 'ADMIN')
+    ? pilotageAutorise(req, res, next)
+    : exigerRole('RESPONSABLE_STAGE', 'ADMIN')(req, res, next);
+app.use('/api/referentiels', authentifier, lectureDelegataire, referentielsRouter);
+app.use('/api/delegations', authentifier, exigerRole('RESPONSABLE_STAGE'), delegationsRouter);
+app.use('/api/pilotage', authentifier, pilotageAutorise, campagnesRouter);
 app.use('/api/tuteur', authentifier, exigerRole('TUTEUR'), tuteurRouter);
 app.use('/api/etudiant', authentifier, exigerRole('ETUDIANT'), etudiantRouter);
 app.use('/api/notifications', authentifier, notificationsRouter);

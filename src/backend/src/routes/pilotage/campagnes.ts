@@ -6,7 +6,7 @@ import { prisma, enTantQue } from '../../lib/prisma';
 import { HttpError, asyncHandler, jsonSafe } from '../../lib/http';
 import { notifier } from '../../lib/notifications';
 import { donneesSujet, resoudreSecteur, sujetSchema } from '../../lib/sujets';
-import { STATUTS_CAMPAGNE, STATUT_ANNULEE, campagneDuResponsable, exigerNonAnnulee, exigerStatut, synchroniserRegles } from '../../lib/campagnes';
+import { STATUTS_CAMPAGNE, STATUT_ANNULEE, campagneDuResponsable, exigerResponsableStage, exigerNonAnnulee, exigerStatut, synchroniserRegles } from '../../lib/campagnes';
 import { Contexte, calculer, chargerContexte, evaluer } from '../../lib/affectation';
 
 /**
@@ -41,6 +41,9 @@ campagnesRouter.get('/campagnes', asyncHandler(async (req, res) => {
            c.date_cloture_validation_tuteurs as "dateClotureValidationTuteurs",
            c.date_validation_finale as "dateValidationFinale",
            c.date_annulation as "dateAnnulation", c.motif_annulation as "motifAnnulation", c.statut_avant_annulation as "statutAvantAnnulation",
+           (c.id_responsable <> ${moi(req)}::uuid) as "deleguee",
+           ur.prenom || ' ' || ur.nom as "responsable",
+           dl.id_delegation as "idDelegation", dl.droits as "droitsDelegues", dl.date_fin as "finDelegation",
            (select count(*)::int from public.sujet_stage s where s.id_campagne = c.id_campagne and s.statut >= 1) as "nbSujets",
            (select count(*)::int from public.sujet_stage s where s.id_campagne = c.id_campagne and s.statut = 0) as "nbBrouillons",
            (select count(*)::int from public.jeu_preferences_tuteur j where j.id_campagne = c.id_campagne and j.date_validation is not null) as "nbTuteursValides",
@@ -49,8 +52,16 @@ campagnesRouter.get('/campagnes', asyncHandler(async (req, res) => {
     from public.campagne_stage c
     join public.niveau_formation n on n.id_niveau_formation = c.id_niveau_formation
     join public.periode_academique p on p.id_periode_academique = c.id_periode_academique
-    where c.id_responsable = ${moi(req)}::uuid
-    order by c.date_creation desc`);
+    join public.utilisateur ur on ur.id_utilisateur = c.id_responsable
+    left join lateral (
+      select d.id_delegation, d.droits, d.date_fin from public.delegation d
+      join public.delegation_campagne dc on dc.id_delegation = d.id_delegation and dc.id_campagne = c.id_campagne
+      where d.id_delegataire = ${moi(req)}::uuid and d.statut = 'ACTIVE'
+        and d.date_debut <= (now() at time zone 'Europe/Paris')::date and d.date_fin >= (now() at time zone 'Europe/Paris')::date
+      order by d.date_fin desc limit 1
+    ) dl on true
+    where c.id_responsable = ${moi(req)}::uuid or dl.id_delegation is not null
+    order by (c.id_responsable <> ${moi(req)}::uuid), c.date_creation desc`);
 }));
 
 const campagneSchema = z.object({
@@ -91,6 +102,7 @@ function controlerCalendrier(c: Calendrier): void {
 }
 
 campagnesRouter.post('/campagnes', asyncHandler(async (req, res) => {
+  exigerResponsableStage(req);
   const d = campagneSchema.parse(req.body);
   controlerCalendrier(d);
   const c = await enTantQue(moi(req), async (tx) => {
@@ -109,7 +121,7 @@ campagnesRouter.post('/campagnes', asyncHandler(async (req, res) => {
 }));
 
 campagnesRouter.patch('/campagnes/:id', asyncHandler(async (req, res) => {
-  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req));
+  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req), 'GERER_CAMPAGNE');
   const d = campagneSchema.partial().parse(req.body);
   if (c.statut >= 2 && (d.idNiveauFormation || d.idPeriodeAcademique || d.dateOuvertureSoumission || d.dateClotureSoumission)) {
     throw new HttpError(409, 'La soumission est clôturée : niveau, période et dates de soumission ne sont plus modifiables.');
@@ -136,7 +148,7 @@ campagnesRouter.patch('/campagnes/:id', asyncHandler(async (req, res) => {
  * Les positionnements déjà saisis par des tuteurs et les notifications liées sont supprimés ; le journal d'audit est conservé.
  */
 campagnesRouter.delete('/campagnes/:id', asyncHandler(async (req, res) => {
-  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req));
+  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req), 'PROPRIETAIRE');
   if (c.statut !== 0) {
     throw new HttpError(409, c.statut === STATUT_ANNULEE
       ? 'Une campagne annulée est conservée pour l’historique : elle ne peut pas être supprimée.'
@@ -163,7 +175,7 @@ campagnesRouter.delete('/campagnes/:id', asyncHandler(async (req, res) => {
  * Les données sont conservées ; étudiants de la formation et tuteurs positionnés sont notifiés.
  */
 campagnesRouter.post('/campagnes/:id/annuler', asyncHandler(async (req, res) => {
-  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req));
+  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req), 'PROPRIETAIRE');
   const { motif } = z.object({ motif: z.string().trim().min(5, 'Indiquez le motif de l’annulation (5 caractères minimum).').max(500) }).parse(req.body);
   if (c.statut === 0) throw new HttpError(409, 'La soumission n’est pas encore ouverte : supprimez plutôt la campagne.');
   if (c.statut === 6) throw new HttpError(409, 'La campagne est validée : elle ne peut plus être annulée.');
@@ -200,7 +212,7 @@ async function tuteursAffectes(tx: Prisma.TransactionClient, idCampagne: number)
  * finale (5 → 6) ont leurs propres routes, car ils exigent des contrôles et des traitements dédiés.
  */
 campagnesRouter.post('/campagnes/:id/phase-suivante', asyncHandler(async (req, res) => {
-  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req));
+  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req), 'GERER_CAMPAGNE');
   const maintenant = new Date();
   exigerNonAnnulee(c.statut);
   if (c.statut === 2) throw new HttpError(409, 'Lancez le calcul de l’affectation pour passer à la phase suivante.');
@@ -283,7 +295,7 @@ campagnesRouter.get('/campagnes/:id/sujets/:idSujet', asyncHandler(async (req, r
  * des stagiaires sont conservés, ainsi que le nombre de stagiaires. Les stagiaires sont notifiés.
  */
 campagnesRouter.put('/campagnes/:id/sujets/:idSujet', asyncHandler(async (req, res) => {
-  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req));
+  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req), 'GERER_SUJETS');
   if (c.statut < 1 || c.statut > 3) {
     throw new HttpError(409, 'Un sujet n’est modifiable par le responsable que de l’ouverture de la soumission jusqu’au calcul de l’affectation (avant la validation des tuteurs).');
   }
@@ -344,7 +356,7 @@ campagnesRouter.get('/campagnes/:id/regles', asyncHandler(async (req, res) => {
 }));
 
 campagnesRouter.put('/campagnes/:id/regles', asyncHandler(async (req, res) => {
-  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req));
+  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req), 'AFFECTATION');
   exigerStatut(c.statut, [0, 1, 2, 3], 'Modification des poids');
   const d = z.array(z.object({ idRegle: z.number().int(), poids: z.number().min(0).max(100), estActif: z.boolean() })).parse(req.body);
   await enTantQue(moi(req), async (tx) => {
@@ -357,7 +369,7 @@ campagnesRouter.put('/campagnes/:id/regles', asyncHandler(async (req, res) => {
 
 // ---------------------------------------------------------------- Calcul de l'affectation
 campagnesRouter.post('/campagnes/:id/calcul', asyncHandler(async (req, res) => {
-  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req));
+  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req), 'AFFECTATION');
   exigerStatut(c.statut, [2, 3], 'Lancement du calcul');
   const debut = Date.now();
 
@@ -512,7 +524,7 @@ async function reaffecter(
 
 /** Ajustement manuel du tuteur d'un sujet, avec motif de dérogation si la capacité est dépassée. */
 campagnesRouter.post('/campagnes/:id/affectations', asyncHandler(async (req, res) => {
-  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req));
+  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req), 'AFFECTATION');
   exigerStatut(c.statut, [3, 4, 5], 'Ajustement manuel');
   const d = z.object({ idSujet: z.number().int(), idEnseignant: z.string().uuid(), motifDerogation: z.string().max(500).nullable().optional() }).parse(req.body);
   const enAttente = await prisma.$queryRaw<{ n: number }[]>`
@@ -648,7 +660,7 @@ campagnesRouter.get('/campagnes/:id/demandes/:idDemande/solutions', asyncHandler
 }));
 
 campagnesRouter.post('/campagnes/:id/demandes/:idDemande/accepter', asyncHandler(async (req, res) => {
-  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req));
+  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req), 'DEMANDES');
   exigerStatut(c.statut, [4, 5], 'Traitement des demandes');
   const d = z.object({ idSolution: z.string(), commentaire: z.string().trim().max(1000).optional() }).parse(req.body);
   const { dm, ctx, solutions } = await simulerSolutions(c.idCampagne, idParam.parse(req.params.idDemande));
@@ -677,7 +689,7 @@ campagnesRouter.post('/campagnes/:id/demandes/:idDemande/accepter', asyncHandler
 }));
 
 campagnesRouter.post('/campagnes/:id/demandes/:idDemande/refuser', asyncHandler(async (req, res) => {
-  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req));
+  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req), 'DEMANDES');
   exigerStatut(c.statut, [4, 5], 'Traitement des demandes');
   const d = z.object({ commentaire: z.string().trim().min(3, 'Un commentaire est obligatoire.').max(1000) }).parse(req.body);
   const dm = await prisma.demandeModification.findUnique({ where: { idDemandeModification: idParam.parse(req.params.idDemande) } });
@@ -723,7 +735,7 @@ campagnesRouter.get('/campagnes/:id/validation', asyncHandler(async (req, res) =
 }));
 
 campagnesRouter.post('/campagnes/:id/validation-finale', asyncHandler(async (req, res) => {
-  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req));
+  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req), 'VALIDATION_FINALE');
   exigerStatut(c.statut, [5], 'Validation finale');
   const k = await controles(c.idCampagne);
   if (!k.ok) throw new HttpError(409, 'Contrôle global non satisfait : chaque sujet doit avoir un tuteur et aucune demande ne doit être en attente.');
@@ -777,19 +789,24 @@ campagnesRouter.get('/campagnes/:id/bilan', asyncHandler(async (req, res) => {
 // ---------------------------------------------------------------- Étudiants et enseignants
 /** Fiches modifiables : étudiants (toutes formations) et enseignants — responsable de stage */
 campagnesRouter.get('/etudiants/:id', asyncHandler(async (req, res) => {
+  exigerResponsableStage(req);
   res.json(await ficheEtudiant(z.string().uuid().parse(req.params.id)));
 }));
 campagnesRouter.put('/etudiants/:id', asyncHandler(async (req, res) => {
+  exigerResponsableStage(req);
   res.json(await modifierEtudiant(req.utilisateur!.id, z.string().uuid().parse(req.params.id), req.body, null));
 }));
 campagnesRouter.get('/enseignants/:id', asyncHandler(async (req, res) => {
+  exigerResponsableStage(req);
   res.json(await ficheEnseignant(z.string().uuid().parse(req.params.id)));
 }));
 campagnesRouter.put('/enseignants/:id', asyncHandler(async (req, res) => {
+  exigerResponsableStage(req);
   res.json(await modifierEnseignant(req.utilisateur!.id, z.string().uuid().parse(req.params.id), req.body));
 }));
 
 campagnesRouter.get('/personnes', asyncHandler(async (_req, res) => {
+  exigerResponsableStage(req);
   const [enseignants, etudiants] = await Promise.all([
     prisma.$queryRaw`
       select u.id_utilisateur as id, u.prenom, u.nom, u.email, u.est_actif as "estActif", e.departement, e.bureau,

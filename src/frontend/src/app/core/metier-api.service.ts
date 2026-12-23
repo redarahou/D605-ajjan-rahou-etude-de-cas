@@ -2,7 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { CampagneResume, ChampEligible, Critere, NotificationApp, Positionnement, PreferenceSaisie, Solution, SujetEtudiant, ValeurProposee } from './metier';
+import { CampagneResume, ChampEligible, Critere, NotificationApp, Positionnement, PreferenceSaisie, Solution, SujetEtudiant, ValeurProposee, Delegation,
+} from './metier';
 
 type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -198,4 +199,28 @@ export class MetierApiService {
   marquerLues(): Observable<Ligne> {
     return this.http.post<Ligne>(`${this.api}/notifications/lues`, {});
   }
+
+  // ---------- Délégations (responsable de stage) ----------
+  delegations(): Observable<Delegation[]> {
+    return this.http.get<Delegation[]>(`${this.api}/delegations`);
+  }
+  droitsDelegables(): Observable<{ code: string; libelle: string; obligatoire: boolean }[]> {
+    return this.http.get<{ code: string; libelle: string; obligatoire: boolean }[]>(`${this.api}/delegations/droits`);
+  }
+  delegatairesEligibles(): Observable<{ id: string; nom: string; email: string; roles: string[] }[]> {
+    return this.http.get<{ id: string; nom: string; email: string; roles: string[] }[]>(`${this.api}/delegations/eligibles`);
+  }
+  creerDelegation(d: Ligne): Observable<{ idDelegation: number }> {
+    return this.http.post<{ idDelegation: number }>(`${this.api}/delegations`, d);
+  }
+  modifierDelegation(id: number, d: Ligne): Observable<{ message: string }> {
+    return this.http.put<{ message: string }>(`${this.api}/delegations/${id}`, d);
+  }
+  actionDelegation(id: number, action: 'suspendre' | 'reactiver' | 'revoquer'): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.api}/delegations/${id}/${action}`, {});
+  }
+  journalDelegation(id: number): Observable<Ligne[]> {
+    return this.http.get<Ligne[]>(`${this.api}/delegations/${id}/journal`);
+  }
+
 }

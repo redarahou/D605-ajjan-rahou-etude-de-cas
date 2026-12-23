@@ -11,7 +11,7 @@ import { MessageModule } from 'primeng/message';
 import { MessageService } from 'primeng/api';
 import { MetierApiService } from '../../core/metier-api.service';
 import { messageErreur } from '../../core/admin-api.service';
-import { CampagneResume, STATUTS_DEMANDE, Solution, TYPES_DEMANDE, severiteDemande } from '../../core/metier';
+import { CampagneResume, peut, STATUTS_DEMANDE, Solution, TYPES_DEMANDE, severiteDemande } from '../../core/metier';
 import { CampagneSelecteurComponent } from '../../shared/campagne-selecteur.component';
 
 type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -55,7 +55,10 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
             @if (d['titreSujetDemande']) { <div class="small">Sujet demandé : {{ d['titreSujetDemande'] }}</div> }
             <p class="help" style="white-space:pre-wrap">{{ d['motif'] }}</p>
           </div>
-          @if (d['statut'] === 0) {
+          @if (d['statut'] === 0 && !peutTraiter()) {
+            <p-message severity="info" text="Votre délégation ne comprend pas le traitement des demandes : consultation seule." />
+          }
+          @if (d['statut'] === 0 && peutTraiter()) {
             <h2 style="font-size:1rem;margin:0">Solutions simulées</h2>
             @if (chargementSolutions()) { <p class="help">Simulation en cours…</p> }
             @for (s of solutions(); track s.id) {
@@ -106,6 +109,9 @@ export class DemandesModificationComponent {
   readonly sev = severiteDemande;
   panneau = false;
   choix: string | null = null;
+  peutTraiter(): boolean {
+    return peut(this.campagne(), 'DEMANDES');
+  }
   commentaire = '';
 
   choisir(c: CampagneResume | null): void {

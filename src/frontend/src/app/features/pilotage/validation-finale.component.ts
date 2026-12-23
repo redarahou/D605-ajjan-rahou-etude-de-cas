@@ -5,7 +5,7 @@ import { MessageModule } from 'primeng/message';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { MetierApiService } from '../../core/metier-api.service';
 import { messageErreur } from '../../core/admin-api.service';
-import { CampagneResume } from '../../core/metier';
+import { CampagneResume, peut } from '../../core/metier';
 import { CampagneSelecteurComponent } from '../../shared/campagne-selecteur.component';
 
 type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -37,6 +37,10 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
           </ul>
           @if (x['statut'] === 6) {
             <p-message severity="success" text="Campagne validée : les résultats sont publiés." />
+          } @else if (x['statut'] === 7) {
+            <p-message severity="error" text="Campagne annulée." />
+          } @else if (x['statut'] === 5 && !peut(campagne(), 'VALIDATION_FINALE')) {
+            <p-message severity="info" text="Votre délégation ne comprend pas la validation finale : le responsable de la campagne doit la prononcer." />
           } @else if (x['statut'] !== 5) {
             <p-message severity="info" text="La validation finale est possible après la clôture de la validation des tuteurs (étape 5)." />
           } @else {
@@ -58,6 +62,7 @@ export class ValidationFinaleComponent {
   readonly campagne = signal<CampagneResume | null>(null);
   readonly k = signal<Ligne | null>(null);
   readonly enCours = signal(false);
+  readonly peut = peut;
 
   choisir(c: CampagneResume | null): void {
     this.campagne.set(c);

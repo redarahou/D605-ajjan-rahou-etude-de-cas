@@ -149,6 +149,7 @@ model JournalAudit {
   anciennesValeurs Json?        @map("anciennes_valeurs")
   nouvellesValeurs Json?        @map("nouvelles_valeurs")
   adresseIp        String?      @map("adresse_ip") @db.VarChar(45)
+  idDelegation     Int?         @map("id_delegation")
   utilisateur      Utilisateur? @relation(fields: [idUtilisateur], references: [idUtilisateur])
 
   @@map("journal_audit")
@@ -435,4 +436,31 @@ model ModeleEmail {
   idUtilisateurModification String?  @map("id_utilisateur_modification") @db.Uuid
 
   @@map("modele_email")
+}
+
+/// Délégation temporaire de la gestion de campagnes (responsable de stage → délégataire)
+model Delegation {
+  idDelegation     Int       @id @default(autoincrement()) @map("id_delegation")
+  idDelegant       String    @map("id_delegant") @db.Uuid
+  idDelegataire    String    @map("id_delegataire") @db.Uuid
+  dateDebut        DateTime  @map("date_debut") @db.Date
+  dateFin          DateTime  @map("date_fin") @db.Date
+  droits           String[]  @default(["CONSULTER"])
+  statut           String    @default("ACTIVE") @db.VarChar(10)
+  motif            String?   @db.VarChar(500)
+  dateCreation     DateTime  @default(now()) @map("date_creation") @db.Timestamptz(6)
+  dateModification DateTime  @default(now()) @map("date_modification") @db.Timestamptz(6)
+  dateRevocation   DateTime? @map("date_revocation") @db.Timestamptz(6)
+  campagnes        DelegationCampagne[]
+
+  @@map("delegation")
+}
+
+model DelegationCampagne {
+  idDelegation Int        @map("id_delegation")
+  idCampagne   Int        @map("id_campagne")
+  delegation   Delegation @relation(fields: [idDelegation], references: [idDelegation], onDelete: Cascade)
+
+  @@id([idDelegation, idCampagne])
+  @@map("delegation_campagne")
 }

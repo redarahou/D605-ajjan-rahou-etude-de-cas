@@ -15,7 +15,7 @@ import { InputIconModule } from 'primeng/inputicon';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { MetierApiService } from '../../core/metier-api.service';
 import { messageErreur } from '../../core/admin-api.service';
-import { CampagneResume, STATUTS_SUJET, exporterCsv, severiteSujet } from '../../core/metier';
+import { CampagneResume, DroitDelegue, STATUTS_SUJET, exporterCsv, peut, severiteSujet } from '../../core/metier';
 import { CampagneSelecteurComponent } from '../../shared/campagne-selecteur.component';
 
 type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -34,7 +34,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
         </div>
         <div class="toolbar">
           <p-button label="Export CSV" icon="pi pi-download" [outlined]="true" [disabled]="!sujets().length" (onClick)="exporter()" />
-          @if (campagne()?.statut === 1) {
+          @if (campagne()?.statut === 1 && peutCampagne('GERER_CAMPAGNE')) {
             <p-button label="Clôturer la soumission" icon="pi pi-lock" [loading]="enCours()" (onClick)="cloturer()" />
           }
         </div>
@@ -176,7 +176,10 @@ export class SujetsCampagneComponent {
   readonly secteurs = signal<Ligne[]>([]);
   readonly domaines = signal<Ligne[]>([]);
   readonly domainesRacine = computed(() => this.domaines().filter((x) => !x['idParent']));
-  readonly modifiable = computed(() => [1, 2, 3].includes(this.campagne()?.statut ?? -1));
+  readonly modifiable = computed(() => [1, 2, 3].includes(this.campagne()?.statut ?? -1) && peut(this.campagne(), 'GERER_SUJETS'));
+  peutCampagne(d: DroitDelegue): boolean {
+    return peut(this.campagne(), d);
+  }
 
   sousDomaines(idDomaine: number | null): Ligne[] {
     return this.domaines().filter((x) => x['idParent'] && x['idParent'] === idDomaine);
