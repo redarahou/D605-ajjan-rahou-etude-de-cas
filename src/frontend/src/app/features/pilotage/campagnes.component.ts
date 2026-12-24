@@ -61,7 +61,7 @@ const ACTIONS: Record<number, { libelle: string; message: string; lien?: string 
         @if (estResponsable) { <p-button label="Nouvelle campagne" icon="pi pi-plus" (onClick)="nouvelle()" /> }
       </div>
 
-      <app-filtre-campagnes [campagnes]="f.toutes()" [(periode)]="f.periode" [(etat)]="f.etat" [(recherche)]="f.recherche" [avecRecherche]="true" />
+      <app-filtre-campagnes [campagnes]="filtre.toutes()" [(periode)]="filtre.periode" [(etat)]="filtre.etat" [(recherche)]="filtre.recherche" [avecRecherche]="true" />
       <p-table [value]="campagnes()" [loading]="chargement()" selectionMode="single" dataKey="idCampagne"
                [selection]="selection()" (onRowSelect)="selectionner($any($event.data))" styleClass="p-datatable-sm"
                [tableStyle]="{ 'min-width': '760px' }">
@@ -215,8 +215,8 @@ export class CampagnesComponent implements OnInit {
   private readonly toast = inject(MessageService);
   private readonly confirmation = inject(ConfirmationService);
 
-  readonly f = new FiltreListe<CampagneResume>(inject(PeriodeFiltreService));
-  readonly campagnes = computed(() => this.f.liste());
+  readonly filtre = new FiltreListe<CampagneResume>(inject(PeriodeFiltreService));
+  readonly campagnes = computed(() => this.filtre.liste());
   readonly niveaux = signal<Record<string, unknown>[]>([]);
   readonly periodes = signal<Record<string, unknown>[]>([]);
   readonly chargement = signal(true);
@@ -251,9 +251,9 @@ export class CampagnesComponent implements OnInit {
   charger(): void {
     this.api.campagnes().subscribe({
       next: (l) => {
-        this.f.alimenter(l);
-        if (!l.some((c) => c.idCampagne === this.actif.id())) this.actif.choisir(campagneParDefaut(this.f.liste())?.idCampagne ?? null);
-        this.f.montrer(this.actif.id());
+        this.filtre.alimenter(l);
+        if (!l.some((c) => c.idCampagne === this.actif.id())) this.actif.choisir(campagneParDefaut(this.filtre.liste())?.idCampagne ?? null);
+        this.filtre.montrer(this.actif.id());
         this.chargement.set(false);
       },
       error: (e) => { this.chargement.set(false); this.erreur(e); },

@@ -42,7 +42,7 @@ interface Form {
           <p class="lead">Décrivez votre stage. Le sujet n'est transmis qu'une fois <b>soumis</b> ; vous pouvez le modifier jusqu'à la clôture des dépôts.</p>
         </div>
         <div class="toolbar">
-          @if (f.toutes().length > 1) { <app-filtre-campagnes [campagnes]="f.toutes()" [(periode)]="f.periode" [(etat)]="f.etat" /> }
+          @if (filtre.toutes().length > 1) { <app-filtre-campagnes [campagnes]="filtre.toutes()" [(periode)]="filtre.periode" [(etat)]="filtre.etat" /> }
           @if (campagnes().length > 1) {
             <p-select [options]="campagnes()" optionLabel="titre" optionValue="idCampagne" [(ngModel)]="idCampagne" (onChange)="charger()" [style]="{ 'min-width': '16rem' }" />
           }
@@ -202,13 +202,13 @@ export class MonSujetComponent implements OnInit, OnDestroy {
   private readonly toast = inject(MessageService);
   private readonly confirmation = inject(ConfirmationService);
 
-  readonly f = new FiltreListe<Ligne>(inject(PeriodeFiltreService));
-  readonly campagnes = computed(() => this.f.liste());
+  readonly filtre = new FiltreListe<Ligne>(inject(PeriodeFiltreService));
+  readonly campagnes = computed(() => this.filtre.liste());
   /** Changement de filtre : la campagne choisie doit rester dans la liste filtrée. */
   private readonly suiviFiltre = effect(() => {
-    const l = this.f.liste();
+    const l = this.filtre.liste();
     untracked(() => {
-      if (!this.f.toutes().length || l.some((c) => c['idCampagne'] === this.idCampagne)) return;
+      if (!this.filtre.toutes().length || l.some((c) => c['idCampagne'] === this.idCampagne)) return;
       this.idCampagne = campagneParDefaut(l, (c) => c['statut'] === 1)?.['idCampagne'] ?? null;
       this.charger();
     });
@@ -241,8 +241,8 @@ export class MonSujetComponent implements OnInit, OnDestroy {
     this.api.referentielsEtudiant().subscribe({ next: (r) => this.ref.set(r) });
     this.api.campagnesEtudiant().subscribe({
       next: (l) => {
-        this.f.alimenter(l);
-        this.idCampagne = campagneParDefaut(this.f.liste(), (c) => c['statut'] === 1)?.['idCampagne'] ?? null;
+        this.filtre.alimenter(l);
+        this.idCampagne = campagneParDefaut(this.filtre.liste(), (c) => c['statut'] === 1)?.['idCampagne'] ?? null;
         this.charger();
       },
       error: (e) => { this.chargement.set(false); this.erreur(e); },
