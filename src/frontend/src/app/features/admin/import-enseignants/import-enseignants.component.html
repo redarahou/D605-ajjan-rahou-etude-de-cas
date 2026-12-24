@@ -65,7 +65,7 @@
           <div class="card">
             <h2>Correspondance des colonnes</h2>
             <p class="help">Chaque champ de l'application est associé automatiquement à une colonne du fichier ; corrigez si nécessaire.</p>
-            <p-table [value]="champs" styleClass="p-datatable-sm">
+            <p-table [value]="champs" styleClass="p-datatable-sm" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
               <ng-template #header>
                 <tr><th>Champ</th><th>Colonne du fichier</th><th>Exemple</th></tr>
               </ng-template>
@@ -100,7 +100,7 @@
             </div>
             <div class="row" style="margin-top:1rem">
               <div class="col-main">
-                <p-table [value]="v.lignes" [paginator]="v.lignes.length > 15" [rows]="15" styleClass="p-datatable-sm">
+                <p-table [value]="v.lignes" styleClass="p-datatable-sm" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
                   <ng-template #header>
                     <tr><th>Ligne</th><th>Nom</th><th>E-mail</th><th>Département</th><th>Statut</th></tr>
                   </ng-template>
@@ -158,7 +158,7 @@
             @if (r.rejetees.length) {
               <div class="card" style="margin-top:1rem">
                 <h2>Lignes rejetées</h2>
-                <p-table [value]="r.rejetees" styleClass="p-datatable-sm">
+                <p-table [value]="r.rejetees" styleClass="p-datatable-sm" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
                   <ng-template #header><tr><th>Ligne</th><th>E-mail</th><th>Motif</th></tr></ng-template>
                   <ng-template #body let-x><tr><td>{{ x.numeroLigne }}</td><td>{{ x.email }}</td><td>{{ x.motif }}</td></tr></ng-template>
                 </p-table>

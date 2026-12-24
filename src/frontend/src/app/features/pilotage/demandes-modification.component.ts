@@ -31,7 +31,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
       </div>
       <app-campagne-selecteur (campagneChange)="choisir($event)" />
       <p-table [value]="demandes()" [loading]="chargement()" selectionMode="single" (onRowSelect)="ouvrir($any($event.data))"
-               styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '760px' }">
+               styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '760px' }" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
         <ng-template #header><tr><th>Date</th><th>Tuteur</th><th>Sujet</th><th>Demande</th><th>Motif</th><th>Statut</th><th style="width:8rem"></th></tr></ng-template>
         <ng-template #body let-d>
           <tr [pSelectableRow]="d" style="cursor:pointer">

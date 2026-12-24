@@ -61,7 +61,7 @@ interface FormCritere {
             <div class="actions" style="justify-content:flex-end;margin-bottom:.6rem">
               <p-button label="Nouveau critère" icon="pi pi-plus" size="small" (onClick)="nouveauCritere()" />
             </div>
-            <p-table [value]="criteres()" styleClass="p-datatable-sm" selectionMode="single" (onRowSelect)="editerCritere($any($event.data))" [tableStyle]="{ 'min-width': '760px' }">
+            <p-table [value]="criteres()" styleClass="p-datatable-sm" selectionMode="single" (onRowSelect)="editerCritere($any($event.data))" [tableStyle]="{ 'min-width': '760px' }" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
               <ng-template #header><tr><th>Critère</th><th>Source · champ</th><th>Comparaison</th><th>Options</th><th>Poids</th><th>Préférences</th><th>État</th><th></th></tr></ng-template>
               <ng-template #body let-c>
                 <tr [pSelectableRow]="c" style="cursor:pointer">
@@ -84,7 +84,7 @@ interface FormCritere {
               <div class="actions" style="justify-content:flex-end;margin-bottom:.6rem">
                 <p-button [label]="'Ajouter'" icon="pi pi-plus" size="small" (onClick)="nouveau(r.nom)" />
               </div>
-              <p-table [value]="lignes()[r.nom] ?? []" styleClass="p-datatable-sm">
+              <p-table [value]="lignes()[r.nom] ?? []" styleClass="p-datatable-sm" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
                 <ng-template #header>
                   <tr>
                     @if (r.code) { <th>Code</th> }<th>Libellé</th>

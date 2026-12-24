@@ -57,7 +57,7 @@ function lireFiltres(): Ligne {
               </p-iconfield>
               @if (filtresEtudiantsActifs()) { <p-button label="Effacer les filtres" icon="pi pi-filter-slash" size="small" [text]="true" (onClick)="effacerEtudiants()" /> }
             </div>
-            <p-table [value]="etudiantsFiltres()" [paginator]="etudiantsFiltres().length > 20" [rows]="20" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '820px' }">
+            <p-table [value]="etudiantsFiltres()" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '820px' }" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
               <ng-template #header><tr><th>Nom</th><th>N° étudiant</th><th>Formation · niveau actuel</th><th>{{ periode ? 'Sujet de la période' : 'Dernier sujet' }}</th><th>Tuteur</th><th>État</th><th></th></tr></ng-template>
               <ng-template #body let-p>
                 <tr><td>{{ p.nom }} {{ p.prenom }}<div class="small">{{ p.email }}</div></td><td>{{ p.numeroEtudiant }}</td>
@@ -82,7 +82,7 @@ function lireFiltres(): Ligne {
               @if (periodeEns || role || formationRef || rechercheEns) { <p-button label="Effacer les filtres" icon="pi pi-filter-slash" size="small" [text]="true" (onClick)="effacerEnseignants()" /> }
             </div>
             @if (periodeEns) { <p class="help">Période : enseignants positionnés comme tuteurs sur au moins une campagne de la période.</p> }
-            <p-table [value]="enseignantsFiltres()" [paginator]="enseignantsFiltres().length > 20" [rows]="20" styleClass="p-datatable-sm">
+            <p-table [value]="enseignantsFiltres()" styleClass="p-datatable-sm" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
               <ng-template #header><tr><th>Nom</th><th>E-mail</th><th>Département</th><th>Rôles</th><th>Référent de</th><th>État</th><th></th></tr></ng-template>
               <ng-template #body let-p>
                 <tr><td>{{ p.nom }} {{ p.prenom }}</td><td class="small">{{ p.email }}</td><td>{{ p.departement ?? '—' }}</td>

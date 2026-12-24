@@ -36,7 +36,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
           <div class="kpi" title="Sujets ajoutés et affectations décidées par le responsable pour force majeure, hors indicateurs de satisfaction"><span>Ajouts · affectations exceptionnels</span><b>{{ i['ajoutsExceptionnels'] ?? 0 }} · {{ i['affectationsExceptionnelles'] ?? 0 }}</b></div>
         </div>
       }
-      <p-table [value]="charges()" styleClass="p-datatable-sm">
+      <p-table [value]="charges()" styleClass="p-datatable-sm" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
         <ng-template #header><tr><th>Tuteur</th><th>Positionnement</th><th>Charge</th><th>Capacité</th><th>Dérogations</th></tr></ng-template>
         <ng-template #body let-t>
           <tr><td>{{ t.tuteur }}<div class="small">{{ t.email }}</div></td><td>{{ t.positionnement }}</td>

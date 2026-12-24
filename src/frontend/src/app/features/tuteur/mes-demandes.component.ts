@@ -30,7 +30,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
         <app-filtre-campagnes [campagnes]="f.toutes()" [(periode)]="f.periode" [(etat)]="f.etat" [(recherche)]="f.recherche" [avecRecherche]="true" />
         <p-select [options]="optionsStatut" optionLabel="label" optionValue="value" [ngModel]="statut()" (ngModelChange)="statut.set($event)" [style]="{ minWidth: '11rem' }" ariaLabel="Statut de la demande" />
       </div>
-      <p-table [value]="demandes()" [loading]="chargement()" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '700px' }">
+      <p-table [value]="demandes()" [loading]="chargement()" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '700px' }" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
         <ng-template #header><tr><th>Date</th><th>Campagne</th><th>Sujet</th><th>Demande</th><th>Statut</th><th>Réponse</th></tr></ng-template>
         <ng-template #body let-d>
           <tr>

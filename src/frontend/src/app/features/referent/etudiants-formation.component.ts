@@ -48,9 +48,9 @@ import { EtudiantFormation, FormationPublique, STATUTS_SUJET } from '../../core/
                   [disabled]="!cochees().length" (onClick)="ouvrirNiveau()" />
         <span class="small">Cochez les étudiants concernés après vérification de leurs résultats.</span>
       </div>
-      <p-table [value]="filtres()" [loading]="chargement()" [paginator]="filtres().length > 20" [rows]="20" dataKey="id"
+      <p-table [value]="filtres()" [loading]="chargement()" dataKey="id"
                [selection]="cochees()" (selectionChange)="cochees.set($any($event))"
-               styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '800px' }">
+               styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '800px' }" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
         <ng-template #header>
           <tr>
             <th style="width:2.5rem"><p-tableHeaderCheckbox /></th>

@@ -50,7 +50,7 @@ interface Formulaire {
 
       <p-selectbutton [options]="filtres()" optionLabel="label" optionValue="value" [ngModel]="filtre()" (ngModelChange)="filtre.set($event)" />
 
-      <p-table [value]="affichees()" [loading]="chargement()" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '860px' }">
+      <p-table [value]="affichees()" [loading]="chargement()" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '860px' }" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
         <ng-template #header>
           <tr><th>Délégataire</th><th>Campagnes</th><th>Période</th><th>Droits</th><th>État</th><th>Actions tracées</th><th></th></tr>
         </ng-template>
@@ -130,7 +130,7 @@ interface Formulaire {
 
     <p-drawer [(visible)]="panneauJournal" position="right" [style]="{ width: '40rem' }" [header]="'Actions de ' + (journalDe()?.delegataire ?? '')">
       <p class="help">Actions réalisées au titre de cette délégation (journal d'audit).</p>
-      <p-table [value]="journal()" styleClass="p-datatable-sm" [paginator]="journal().length > 20" [rows]="20">
+      <p-table [value]="journal()" styleClass="p-datatable-sm" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
         <ng-template #header><tr><th>Date</th><th>Action</th><th>Élément</th><th>Campagne</th></tr></ng-template>
         <ng-template #body let-j>
           <tr>

@@ -44,7 +44,7 @@ const cle = (v: { valeurRef: number | null; valeurTexte: string | null; niveauZo
         </div>
       </div>
       <app-filtre-campagnes [campagnes]="f.toutes()" [(periode)]="f.periode" [(etat)]="f.etat" [(recherche)]="f.recherche" [avecRecherche]="true" />
-      <p-table [value]="campagnes()" [loading]="chargement()" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '700px' }">
+      <p-table [value]="campagnes()" [loading]="chargement()" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '700px' }" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
         <ng-template #header><tr><th>Campagne</th><th>Responsable</th><th>Phase</th><th>Mon positionnement</th><th></th></tr></ng-template>
         <ng-template #body let-c>
           <tr [class.ligne-active]="c.idCampagne === courante()?.campagne?.idCampagne">

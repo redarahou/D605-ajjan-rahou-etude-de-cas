@@ -13,7 +13,7 @@
   <div class="row">
     <div class="col-side" style="max-width:360px">
       <p-table [value]="formations()" [loading]="chargement()" selectionMode="single" dataKey="idFormation"
-               [selection]="selection()" (onRowSelect)="idSelection.set($any($event.data).idFormation)" styleClass="p-datatable-sm">
+               [selection]="selection()" (onRowSelect)="idSelection.set($any($event.data).idFormation)" styleClass="p-datatable-sm" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
         <ng-template #header><tr><th>Formation</th><th>Niveaux</th><th>Référents</th></tr></ng-template>
         <ng-template #body let-f>
           <tr [pSelectableRow]="f" style="cursor:pointer">
@@ -49,7 +49,7 @@
             <h2>Niveaux</h2>
             <p-button label="Ajouter un niveau" icon="pi pi-plus" size="small" [outlined]="true" (onClick)="ouvrirNiveau(null)" />
           </div>
-          <p-table [value]="f.niveaux" styleClass="p-datatable-sm">
+          <p-table [value]="f.niveaux" styleClass="p-datatable-sm" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
             <ng-template #header><tr><th>Code</th><th>Libellé</th><th></th></tr></ng-template>
             <ng-template #body let-n>
               <tr>
@@ -73,7 +73,7 @@
             <h2>Enseignants référents</h2>
             <p-button label="Nommer un référent" icon="pi pi-user-plus" size="small" [outlined]="true" (onClick)="ouvrirReferent()" />
           </div>
-          <p-table [value]="f.referents" styleClass="p-datatable-sm">
+          <p-table [value]="f.referents" styleClass="p-datatable-sm" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
             <ng-template #header><tr><th>Enseignant</th><th>Depuis</th><th>Jusqu'au</th><th>État</th><th></th></tr></ng-template>
             <ng-template #body let-r>
               <tr>

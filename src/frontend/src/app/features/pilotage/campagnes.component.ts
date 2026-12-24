@@ -64,7 +64,7 @@ const ACTIONS: Record<number, { libelle: string; message: string; lien?: string 
       <app-filtre-campagnes [campagnes]="filtre.toutes()" [(periode)]="filtre.periode" [(etat)]="filtre.etat" [(recherche)]="filtre.recherche" [avecRecherche]="true" />
       <p-table [value]="campagnes()" [loading]="chargement()" selectionMode="single" dataKey="idCampagne"
                [selection]="selection()" (onRowSelect)="selectionner($any($event.data))" styleClass="p-datatable-sm"
-               [tableStyle]="{ 'min-width': '760px' }">
+               [tableStyle]="{ 'min-width': '760px' }" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
         <ng-template #header>
           <tr><th>Campagne</th><th>Niveau · période</th><th>Statut</th><th>Sujets</th><th>Tuteurs validés</th><th>Taux d'affectation</th></tr>
         </ng-template>

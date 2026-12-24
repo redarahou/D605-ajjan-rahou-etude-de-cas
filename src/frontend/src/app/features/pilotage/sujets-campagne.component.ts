@@ -51,9 +51,9 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
         <p-inputicon styleClass="pi pi-search" />
         <input pInputText type="search" placeholder="Rechercher" (input)="table.filterGlobal($any($event.target).value, 'contains')" />
       </p-iconfield>
-      <p-table #table [value]="sujets()" [loading]="chargement()" [paginator]="sujets().length > 20" [rows]="20" selectionMode="single"
+      <p-table #table [value]="sujets()" [loading]="chargement()" selectionMode="single"
                (onRowSelect)="ouvrir($any($event.data))" [globalFilterFields]="['codeSujet','titre','stagiaires','nomEntreprise','lieu']"
-               styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '900px' }">
+               styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '900px' }" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
         <ng-template #header>
           <tr>
             <th>N°</th><th pSortableColumn="titre">Titre <p-sortIcon field="titre" /></th><th>Stagiaires</th><th>Type · domaine</th>

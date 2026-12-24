@@ -97,7 +97,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
 
             @if (nonAffectes().length) {
               <p-message severity="warn" [text]="nonAffectes().length + ' sujet(s) sans tuteur : affectez-les manuellement.'" />
-              <p-table [value]="nonAffectes()" styleClass="p-datatable-sm">
+              <p-table [value]="nonAffectes()" styleClass="p-datatable-sm" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
                 <ng-template #header><tr><th>Sujet sans tuteur</th><th></th></tr></ng-template>
                 <ng-template #body let-s>
                   <tr>
@@ -110,8 +110,8 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
               </p-table>
             }
 
-            <p-table [value]="affectations()" [loading]="chargement()" [paginator]="affectations().length > 20" [rows]="20"
-                     styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '760px' }">
+            <p-table [value]="affectations()" [loading]="chargement()"
+                     styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '760px' }" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
               <ng-template #header>
                 <tr>
                   <th pSortableColumn="titre">Sujet <p-sortIcon field="titre" /></th><th>Stagiaires</th>
@@ -153,7 +153,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
 
     <p-dialog [visible]="!!sujetAjuste()" (visibleChange)="!$event && sujetAjuste.set(null)" [modal]="true" [style]="{ width: '44rem' }"
               [header]="'Tuteur de « ' + (sujetAjuste()?.['titre'] ?? '') + ' »'">
-      <p-table [value]="candidats()" selectionMode="single" dataKey="idEnseignant" [selection]="choix()" (onRowSelect)="choix.set($any($event.data))" styleClass="p-datatable-sm">
+      <p-table [value]="candidats()" selectionMode="single" dataKey="idEnseignant" [selection]="choix()" (onRowSelect)="choix.set($any($event.data))" styleClass="p-datatable-sm" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
         <ng-template #header><tr><th>Tuteur</th><th>Éligible</th><th>Score</th><th>Charge</th></tr></ng-template>
         <ng-template #body let-t>
           <tr [pSelectableRow]="t" style="cursor:pointer">

@@ -38,7 +38,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
         <div class="kpi"><span>Validés ou figés</span><b>{{ valides() }}</b></div>
         <div class="kpi"><span>Capacité totale</span><b>{{ capacite() }}</b></div>
       </div>
-      <p-table [value]="tuteurs()" [loading]="chargement()" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '760px' }">
+      <p-table [value]="tuteurs()" [loading]="chargement()" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '760px' }" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
         <ng-template #header>
           <tr><th>Tuteur</th><th>Département</th><th>Capacité</th><th>Disponibilité</th><th>Critères traités</th><th>Positionnement</th><th>Charge</th><th></th></tr>
         </ng-template>

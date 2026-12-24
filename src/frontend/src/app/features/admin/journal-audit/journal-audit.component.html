@@ -18,7 +18,7 @@
     <p-button label="Réinitialiser" icon="pi pi-filter-slash" [text]="true" severity="secondary" (onClick)="reinitialiser()" />
   </div>
 
-  <p-table [value]="lignes()" [lazy]="true" (onLazyLoad)="chargerPage($event)" [paginator]="true" [rows]="taille"
+  <p-table [value]="lignes()" [lazy]="true" (onLazyLoad)="chargerPage($event)" [paginator]="true" [rows]="taille" [rowsPerPageOptions]="[10, 25, 50, 100]"
            [totalRecords]="total()" [loading]="chargement()" dataKey="idJournal" styleClass="p-datatable-sm"
            [tableStyle]="{ 'min-width': '760px' }" currentPageReportTemplate="{first} – {last} sur {totalRecords}"
            [showCurrentPageReport]="true">

@@ -32,7 +32,7 @@ export class JournalAuditComponent {
   private readonly api = inject(AdminApiService);
   private readonly toast = inject(MessageService);
 
-  readonly taille = 25;
+  taille = 25;
   readonly lignes = signal<LigneAudit[]>([]);
   readonly total = signal(0);
   readonly chargement = signal(false);
@@ -72,6 +72,7 @@ export class JournalAuditComponent {
   }
 
   chargerPage(ev: TableLazyLoadEvent): void {
+    if (ev.rows && ev.rows !== this.taille) this.taille = ev.rows;
     this.page = Math.floor((ev.first ?? 0) / (ev.rows ?? this.taille));
     this.charger();
   }

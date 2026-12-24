@@ -20,8 +20,8 @@ import { DemandeInscription } from '../../core/models';
           <p class="lead">Demandes d'inscription déjà traitées pour vos formations.</p>
         </div>
       </div>
-      <p-table [value]="lignes()" [loading]="chargement()" [paginator]="lignes().length > 20" [rows]="20"
-               styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '720px' }">
+      <p-table [value]="lignes()" [loading]="chargement()"
+               styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '720px' }" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
         <ng-template #header>
           <tr>
             <th pSortableColumn="nom">Étudiant <p-sortIcon field="nom" /></th>

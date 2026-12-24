@@ -58,7 +58,7 @@ import { SelectButtonModule } from 'primeng/selectbutton';
           }
           <p-table [value]="visibles()" [loading]="chargement()" dataKey="idDemande"
                    [selection]="cochees()" (selectionChange)="cochees.set($any($event))" styleClass="p-datatable-sm"
-                   [tableStyle]="{ 'min-width': '640px' }">
+                   [tableStyle]="{ 'min-width': '640px' }" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
             <ng-template #header>
               <tr><th style="width:2.5rem"><p-tableHeaderCheckbox /></th><th>Étudiant</th><th>Demande</th><th>Niveau demandé</th><th>Reçue le</th></tr>
             </ng-template>

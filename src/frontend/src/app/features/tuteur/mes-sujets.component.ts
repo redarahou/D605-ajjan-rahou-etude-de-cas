@@ -139,7 +139,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
       }
       @if (toutes().length) {
         <h2>Ensemble des affectations proposées</h2>
-        <p-table [value]="toutes()" [paginator]="toutes().length > 15" [rows]="15" styleClass="p-datatable-sm">
+        <p-table [value]="toutes()" styleClass="p-datatable-sm" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
           <ng-template #header><tr><th>Sujet</th><th>Type</th><th>Tuteur</th></tr></ng-template>
           <ng-template #body let-a>
             <tr [style.font-weight]="a.estMoi ? 600 : null"><td>{{ a.titre }}<div class="small">{{ a.codeSujet }} · {{ a.nomEntreprise }}</div></td><td class="small">{{ a.typeStage }}</td><td>{{ a.tuteur }}</td></tr>

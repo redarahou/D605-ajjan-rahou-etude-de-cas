@@ -25,9 +25,9 @@
     <p-select [options]="optionsStatut" [(ngModel)]="filtreStatut" (onChange)="charger()" placeholder="Statut" />
   </div>
 
-  <p-table [value]="utilisateurs()" [loading]="chargement()" [paginator]="utilisateurs().length > 20" [rows]="20"
+  <p-table [value]="utilisateurs()" [loading]="chargement()"
            selectionMode="single" [selection]="selection()" (onRowSelect)="ouvrir($any($event.data))" dataKey="id"
-           [tableStyle]="{ 'min-width': '720px' }" styleClass="p-datatable-sm">
+           [tableStyle]="{ 'min-width': '720px' }" styleClass="p-datatable-sm" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
     <ng-template #header>
       <tr>
         <th pSortableColumn="nom">Nom <p-sortIcon field="nom" /></th>
