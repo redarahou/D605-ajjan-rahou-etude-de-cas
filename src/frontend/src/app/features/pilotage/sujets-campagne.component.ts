@@ -13,6 +13,7 @@ import { MultiSelectModule } from 'primeng/multiselect';
 import { InputTextModule } from 'primeng/inputtext';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
+import { CheckboxModule } from 'primeng/checkbox';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { MetierApiService } from '../../core/metier-api.service';
 import { messageErreur } from '../../core/admin-api.service';
@@ -26,7 +27,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
 @Component({
   selector: 'app-sujets-campagne',
   standalone: true,
-  imports: [DatePipe, FormsModule, TableModule, TagModule, ButtonModule, DrawerModule, InputTextModule, IconFieldModule, InputIconModule, SelectModule, DatePickerModule, TextareaModule, MessageModule, MultiSelectModule, CampagneSelecteurComponent, FicheEntrepriseComponent],
+  imports: [DatePipe, FormsModule, TableModule, TagModule, ButtonModule, DrawerModule, InputTextModule, IconFieldModule, InputIconModule, SelectModule, DatePickerModule, TextareaModule, MessageModule, MultiSelectModule, CheckboxModule, CampagneSelecteurComponent, FicheEntrepriseComponent],
   template: `
     <div class="page">
       <div class="page-head">
@@ -158,11 +159,15 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
               <div class="field"><label>Pays</label><input pInputText [(ngModel)]="f['codePaysEntreprise']" maxlength="2" /></div>
             </div>
             <h3>Lieu du stage</h3>
-            <div class="field"><label>Adresse *</label><input pInputText [(ngModel)]="f['lieuAdresse']" /></div>
+            <label class="toolbar"><p-checkbox [(ngModel)]="memeLieu" [binary]="true" (onChange)="basculerMemeLieu()" /> Même lieu que l'adresse de l'entreprise</label>
+            @if (memeLieu && !(f['adresseEntreprise'] ?? '').trim()) {
+              <p-message severity="warn" text="Renseignez l'adresse de l'entreprise pour l'utiliser comme lieu du stage." />
+            }
+            <div class="field"><label>Adresse *</label><input pInputText [ngModel]="memeLieu ? f['adresseEntreprise'] : f['lieuAdresse']" (ngModelChange)="f['lieuAdresse'] = $event" [disabled]="memeLieu" /></div>
             <div class="g3">
-              <div class="field"><label>Code postal *</label><input pInputText [(ngModel)]="f['lieuCodePostal']" /></div>
-              <div class="field"><label>Ville *</label><input pInputText [(ngModel)]="f['lieuVille']" /></div>
-              <div class="field"><label>Pays *</label><input pInputText [(ngModel)]="f['lieuCodePays']" maxlength="2" /></div>
+              <div class="field"><label>Code postal *</label><input pInputText [ngModel]="memeLieu ? f['codePostalEntreprise'] : f['lieuCodePostal']" (ngModelChange)="f['lieuCodePostal'] = $event" [disabled]="memeLieu" /></div>
+              <div class="field"><label>Ville *</label><input pInputText [ngModel]="memeLieu ? f['villeEntreprise'] : f['lieuVille']" (ngModelChange)="f['lieuVille'] = $event" [disabled]="memeLieu" /></div>
+              <div class="field"><label>Pays *</label><input pInputText [ngModel]="memeLieu ? f['codePaysEntreprise'] : f['lieuCodePays']" (ngModelChange)="f['lieuCodePays'] = $event" maxlength="2" [disabled]="memeLieu" /></div>
             </div>
             <h3>Référent en entreprise</h3>
             <div class="g3">
@@ -277,6 +282,7 @@ export class SujetsCampagneComponent {
     this.idTuteur = null;
     this.motifDerogation = '';
     this.f = { lieuCodePays: 'FR', codePaysEntreprise: 'FR', idSousDomaine: null };
+    this.memeLieu = false;
     this.creation = true;
     this.edition = true;
     this.detail.set({});
@@ -310,12 +316,29 @@ export class SujetsCampagneComponent {
       emailReferentEntreprise: v(d['emailReferentEntreprise']), telephoneReferentEntreprise: v(d['telephoneReferentEntreprise']),
       dateDebutStage: new Date(d['dateDebutStage']), dateFinStage: new Date(d['dateFinStage']),
     };
+    const f = this.f;
+    this.memeLieu = !!f['adresseEntreprise'] && f['adresseEntreprise'] === f['lieuAdresse']
+      && f['codePostalEntreprise'] === f['lieuCodePostal'] && f['villeEntreprise'] === f['lieuVille'];
     this.edition = true;
+  }
+
+  /** Case « Même lieu que l'adresse de l'entreprise » : le lieu reprend l'adresse de l'entreprise. */
+  memeLieu = false;
+  basculerMemeLieu(): void {
+    if (this.memeLieu) this.copierLieu();
+  }
+  private copierLieu(): void {
+    const f = this.f;
+    f['lieuAdresse'] = f['adresseEntreprise'];
+    f['lieuCodePostal'] = f['codePostalEntreprise'];
+    f['lieuVille'] = f['villeEntreprise'];
+    f['lieuCodePays'] = f['codePaysEntreprise'] || 'FR';
   }
 
   enregistrer(d: Ligne): void {
     const c = this.campagne();
     if (!c) return;
+    if (this.memeLieu) this.copierLieu();
     const f = this.f;
     const vide = (x: unknown) => String(x ?? '').trim() || null;
     const corps = {
