@@ -135,19 +135,29 @@ pre.json { margin: 0; font-size: .75rem; white-space: pre-wrap; word-break: brea
   .p-datatable tbody td .p-button-text { min-height: 2.4rem; }
 }
 
-/* Étapes (cycle de vie de la campagne et du sujet) : verticales sur petit écran */
+/* Étapes (cycle de vie de la campagne et du sujet) : verticales sur petit écran.
+   Sélecteurs structurels (nav > ul > li > a) pour ne pas dépendre des noms de classes internes de PrimeNG. */
 @media (max-width: 640px) {
-  .p-steps { overflow-x: visible; }
-  .p-steps .p-steps-list { flex-direction: column; align-items: stretch; gap: 0; }
-  .p-steps .p-steps-item { flex: none; justify-content: flex-start; position: relative; padding: .3rem 0; }
-  .p-steps .p-steps-item::before {
-    content: ''; position: absolute; display: block; left: 1rem; top: 0; bottom: 0; width: 0; height: auto; margin: 0;
-    border-top: 0 !important; border-left: 2px solid var(--p-content-border-color);
+  .p-steps { overflow-x: visible !important; }
+  .p-steps > ul, .p-steps ul { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 0 !important;
+    padding: 0 !important; margin: 0 !important; list-style: none; }
+  .p-steps li { flex: none !important; width: 100% !important; justify-content: flex-start !important; position: relative; padding: .3rem 0 !important; }
+  .p-steps li::before {
+    content: '' !important; position: absolute !important; display: block !important; left: 1rem !important; top: 0 !important; bottom: 0 !important;
+    width: 0 !important; height: auto !important; margin: 0 !important; border: 0 !important; border-left: 2px solid var(--p-content-border-color) !important;
   }
-  .p-steps .p-steps-item:first-child::before { top: 50%; }
-  .p-steps .p-steps-item:last-child::before { bottom: 50%; }
-  .p-steps .p-steps-item-link { flex-direction: row; justify-content: flex-start; gap: .75rem; width: 100%; background: transparent; position: relative; z-index: 1; }
-  .p-steps .p-steps-item-number { flex: none; background: var(--p-content-background); }
-  .p-steps .p-steps-item-label { margin: 0; white-space: normal; text-align: left; display: block !important; }
+  .p-steps li:first-child::before { top: 50% !important; }
+  .p-steps li:last-child::before { bottom: 50% !important; }
+  .p-steps li > a, .p-steps li > span, .p-steps li > div { display: flex !important; flex-direction: row !important; align-items: center !important;
+    justify-content: flex-start !important; gap: .75rem !important; width: 100% !important; background: transparent !important; position: relative; z-index: 1; }
+  .p-steps .p-steps-item-number { flex: none; background: var(--p-content-background); position: relative; z-index: 1; }
+  .p-steps .p-steps-item-label { margin: 0 !important; white-space: normal !important; text-align: left !important; display: block !important; }
   .p-steps .p-steps-item-active .p-steps-item-label { font-weight: 600; }
+}
+
+/* Étapes horizontales (écrans moyens et larges) : libellés sur plusieurs lignes, sans chevauchement */
+@media (min-width: 641px) {
+  .p-steps li { min-width: 0; }
+  .p-steps .p-steps-item-label { white-space: normal !important; text-align: center; font-size: .8rem; line-height: 1.25; max-width: 8.5rem;
+    overflow-wrap: anywhere; padding: 0 .2rem; }
 }
