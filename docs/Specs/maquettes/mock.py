@@ -405,6 +405,27 @@ ecran3=f"""<h2 style="font-size:19px;margin:2px 0 8px">Mes sujets affectés</h2>
 SHOTS['mobile_exemples']=(page(f"""<div class="tel3" style="display:flex;flex-direction:row;gap:34px;align-items:flex-start;justify-content:center;width:1340px;padding:24px">{tel("Ma campagne",ecran1)}{tel("Demandes",ecran2)}{tel("Mes sujets affectés",ecran3)}</div>""",1340),'.tel3')
 
 import os
+SHOTS['echange_sujet']=(page(f"""<div class="page" style="display:flex;gap:18px;align-items:flex-start;width:1120px">
+<div style="width:470px"><h1 style="font-size:19px">① Tuteur : contester avec un autre sujet</h1><p class="lead">Mes sujets affectés › Contester l’affectation</p>
+<div class="modal" style="width:auto"><div class="dh" style="margin-bottom:8px"><b style="font-size:17px">Contester l’affectation</b><span style="color:#64748b">{ic("x",18)}</span></div>
+<p class="help" style="margin-top:0">« Application mobile de suivi de chantiers »</p>
+<div style="display:flex;gap:8px;align-items:center;margin:8px 0">{rad(False)}<span>Je demande à être retiré de ce sujet</span></div>
+<div style="display:flex;gap:8px;align-items:center;margin:8px 0">{rad(True)}<span>Je préférerais un autre sujet</span></div>
+<div class="field"><label>Sujet souhaité *</label><div class="inp">Plateforme de télémédecine — Julien LEROY {ic("chev",15)}</div></div>
+<div class="field"><label>Motif *</label><div class="inp" style="min-height:62px">Je connais bien le domaine de la santé et l’entreprise ; le sujet chantiers correspond mieux au profil de J. LEROY.</div></div>
+<div style="display:flex;justify-content:flex-end;gap:8px"><span class="btn o">Annuler</span><span class="btn">Envoyer la demande</span></div></div></div>
+<div style="flex:1"><h1 style="font-size:19px">② Responsable de stage : traiter la demande</h1><p class="lead">Demandes de modification › Traiter</p>
+<div class="card" style="padding:16px 18px"><div class="dh"><b style="font-size:17px">Traiter la demande</b><span style="color:#64748b">{ic("x",18)}</span></div>
+<p style="margin:8px 0 2px;font-size:13.5px"><b>Mohamed Reda RAHOU</b> — Préférence pour « Plateforme de télémédecine » au lieu de « Application mobile de suivi de chantiers »</p><p class="help" style="margin-top:2px">Je connais bien le domaine de la santé et l’entreprise…</p>
+<h2 style="font-size:14.5px;margin:10px 0 2px">Solutions recommandées</h2><p class="help" style="margin:0 0 6px">Meilleur score et moins de dépassements de capacité.</p>
+{opt(True,'Échange : Mohamed Reda RAHOU prend « Plateforme de télémédecine », Julien LEROY prend « Application mobile de suivi de chantiers »','Plateforme de télémédecine → M. R. RAHOU (score 78,0) · Application mobile… → J. LEROY (score 64,5) · charges inchangées','+9,5')}
+{opt(False,'Mohamed Reda RAHOU prend « Plateforme de télémédecine » ; « Application mobile… » → Issam AJJAM','Réaffectation en chaîne · Issam AJJAM 2/2','+4,0')}
+<h2 style="font-size:14.5px;margin:10px 0 2px">Autres tuteurs positionnés (3)</h2>
+{opt(False,'Claire MARTIN reprend « Application mobile… » (4/4, capacité dépassée)','Dérogation tracée','-21,0',' · 1 dépassement de capacité')}
+<div class="field" style="margin-top:8px"><label>Commentaire (envoyé aux deux tuteurs)</label><div class="inp" style="min-height:40px">Échange accepté, merci à tous les deux.</div></div>
+<div style="display:flex;justify-content:flex-end;gap:8px"><span class="btn o" style="color:#dc2626;border-color:#fca5a5">Refuser</span><span class="btn">{ic("check",15,"#fff")}Accepter la solution</span></div></div>
+<p class="help" style="margin-top:8px">{ic("info",14)} À l’acceptation, les deux affectations passent à « Remplacée » et deux nouvelles affectations (origine « demande ») sont créées ; les deux tuteurs sont notifiés.</p></div></div>""",1120),'.page')
+
 if os.environ.get('ONLY'):
     keep=os.environ['ONLY'].split(','); SHOTS={k:v for k,v in SHOTS.items() if k in keep}
 
