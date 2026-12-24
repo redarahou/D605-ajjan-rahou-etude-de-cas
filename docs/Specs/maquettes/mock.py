@@ -303,6 +303,46 @@ SHOTS['changement_groupe']=(page(f"""<style>.cg td{{vertical-align:middle}}</sty
 <div class="msg w">{ic("info",17)}<span>Vous n'êtes pas référent de cette formation : une demande sera transmise à son référent, qui la validera. Le niveau des étudiants ne change qu'à sa validation.</span></div>
 <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px"><span class="btn t" style="color:#475569">Annuler</span><span class="btn">{ic("check",15,"#fff")}Appliquer</span></div></div></div></div>""",1088),'.page')
 
+# ---------- 24/12 : sujets sans tuteur, traitement des contestations
+def rad(on): return f'<span style="width:18px;height:18px;border-radius:50%;border:{"6px solid #4f46e5" if on else "1.5px solid #94a3b8"};display:inline-block;flex:none;margin-top:2px"></span>'
+mes=[('Application mobile de suivi de chantiers','BTP Services','Lina Morel','1er choix','Proposée'),('Plateforme de paiement mobile','Fintech Lab','Hugo Petit','2e choix','Proposée')]
+mrows=''.join(f'<tr><td><b>{a}</b><small>{b}</small></td><td>{c}</td><td>{d}</td><td><span class="tag s">{e}</span></td><td style="text-align:right"><span class="btn o" style="padding:5px 10px;font-size:12.5px">Contester</span></td></tr>' for a,b,c,d,e in mes)
+lib=[('Stage PFE Chez Microsoft','73DB7F6A · Microsoft France','Stage de fin d’études · Informatique › Data · Issy-les-Moulineaux (92130) · 02/03/2027 → 28/08/2027',False,1),
+     ('Refonte du portail client','A41C09D2 · Assurances du Nord','Alternance · Informatique › Web · Lille (59000) · 07/09/2026 → 31/08/2027',True,0)]
+lrows=''.join(f'<div style="display:flex;gap:14px;align-items:center;padding:11px 0;border-top:1px solid #e2e8f0"><div style="flex:1"><b>{t}</b> <span class="help">· {c}</span><div class="help" style="margin-top:3px">{d}</div></div>'+(f'<span class="tag b">Proposition envoyée</span>' if env else f'<span class="btn o" style="padding:6px 11px;font-size:12.5px">{ic("user",14)} Proposer d’encadrer</span><span class="help">{n} proposition(s) en cours</span>')+'</div>' for t,c,d,env,n in lib)
+SHOTS['mes_sujets_affectes']=(page(f"""<style>.ms td{{vertical-align:middle}}</style><div class="page ms"><h1>Mes sujets affectés</h1><p class="lead">Sujets proposés par l’algorithme pour la campagne STAGE PFE 2026/2027 - Multi formations.</p>
+<div class="msg i">{ic("info",17)}<span><b>Validation des tuteurs ouverte</b> jusqu’au <b>dimanche 27 décembre 2026</b>. Contestez une affectation avant cette date si besoin ; sans retour de votre part, la proposition fait foi.</span></div>
+<div class="msg w" style="margin-top:8px">{ic("info",17)}<span>Avant l’ouverture, le bandeau rappelle : « La validation des tuteurs n’est pas encore ouverte. Ouverture prévue le vendredi 25 décembre 2026, clôture prévue le dimanche 27 décembre 2026. »</span></div>
+<div class="card" style="overflow:hidden;margin-top:14px"><table><tr><th>Sujet</th><th>Stagiaire</th><th>Rang satisfait</th><th>Statut</th><th></th></tr>{mrows}</table></div>
+<div class="card" style="padding:14px 18px;margin-top:14px"><h2 style="font-size:16px">{ic("inbox",17)} Sujets sans tuteur (2)</h2><p class="help" style="margin:4px 0 6px">Ces sujets n’ont pas trouvé de tuteur au calcul. Vous pouvez proposer d’en encadrer un (motif obligatoire) ; le responsable de stage arbitre si plusieurs tuteurs se proposent.</p>{lrows}</div>
+<p class="help" style="margin-top:10px">{ic("info",14)} L’écran se met à jour automatiquement (temps réel et vérification toutes les 20 s).</p></div>""",1088),'.page')
+
+def opt(on,titre,detail,delta,dep=''):
+    return f'<div class="card" style="display:flex;gap:10px;padding:10px 12px;margin-bottom:8px;{"border-color:#4f46e5" if on else ""}">{rad(on)}<div><b style="font-size:13.5px">{titre}</b><div class="help" style="margin:3px 0 0">{detail}</div><div class="help" style="margin:2px 0 0">Impact sur le score : <b style="color:{"#dc2626" if delta.startswith("-") else "#16a34a"}">{delta}</b>{dep}</div></div></div>'
+grid=[('24/12/26 10:41','Mohamed Reda RAHOU','Application mobile de suivi de chantiers','Retrait','En attente',True),('24/12/26 10:12','Issam AJJAM','Stage PFE Chez Microsoft','Encadrer un sujet sans tuteur','Acceptée',False)]
+grows=''.join(f'<tr><td class="help">{a}</td><td>{b}</td><td><b>{c}</b></td><td>{d}</td><td><span class="tag {"s" if p else "g"}">{e}</span></td><td>'+(f'<span class="btn" style="padding:5px 10px;font-size:12.5px">Traiter</span>' if p else '<span class="btn t" style="padding:5px 8px;font-size:12.5px;color:#475569">Voir</span>')+'</td></tr>' for a,b,c,d,e,p in grid)
+SHOTS['traitement_contestation']=(page(f"""<style>.tc td{{vertical-align:middle}}</style><div class="page tc" style="display:flex;gap:16px;align-items:flex-start"><div style="flex:1"><h1>Demandes de modification</h1><p class="lead">Contestations et propositions des tuteurs : cliquez sur « Traiter », comparez les solutions simulées puis acceptez ou refusez.</p>
+<div class="card" style="overflow:hidden"><table><tr><th>Date</th><th>Tuteur</th><th>Sujet</th><th>Demande</th><th>Statut</th><th></th></tr>{grows}</table></div></div>
+<div class="card" style="width:440px;padding:16px 18px"><div class="dh"><b style="font-size:17px">Traiter la demande</b><span style="color:#64748b">{ic("x",18)}</span></div>
+<p style="margin:8px 0 2px;font-size:13.5px"><b>Mohamed Reda RAHOU</b> — Retrait sur « Application mobile de suivi de chantiers »</p><p class="help" style="margin-top:2px">Indisponible au second semestre.</p>
+<h2 style="font-size:14.5px;margin:10px 0 2px">Solutions recommandées</h2><p class="help" style="margin:0 0 6px">Meilleur score et moins de dépassements de capacité.</p>
+{opt(True,'Issam AJJAM reprend le sujet (1/2)','Application mobile… → Issam AJJAM (score 61,5)','-12,0')}
+<h2 style="font-size:14.5px;margin:10px 0 2px">Autres tuteurs positionnés (4)</h2><p class="help" style="margin:0 0 6px">Le tuteur choisi reprend le sujet contesté ; hors préférences ou au-delà de sa capacité si besoin (dérogation tracée).</p>
+{opt(False,'Claire MARTIN reprend « Application mobile… » (4/4, capacité dépassée)','Application mobile… → Claire MARTIN (score 40,0) · Dérogation','-33,5',' · 1 dépassement de capacité')}
+{opt(False,'Julien LEROY reprend « Application mobile… » (3/3, capacité dépassée) – hors de ses préférences','Application mobile… → Julien LEROY (score 0) · Dérogation','-73,5',' · 1 dépassement de capacité')}
+<h2 style="font-size:14.5px;margin:10px 0 2px">Laisser le sujet sans tuteur</h2>
+{opt(False,'Laisser « Application mobile… » sans tuteur','Les tuteurs positionnés sont prévenus et peuvent se proposer ; vous arbitrez ensuite leurs propositions.','-73,5')}
+<div class="field" style="margin-top:8px"><label>Commentaire (envoyé au tuteur)</label><div class="inp" style="min-height:44px"></div></div>
+<div style="display:flex;justify-content:flex-end;gap:8px"><span class="btn o" style="color:#dc2626;border-color:#fca5a5">Refuser</span><span class="btn">{ic("check",15,"#fff")}Accepter la solution</span></div></div></div>""",1180),'.page')
+
+SHOTS['prolongation_validation']=(page(f"""<div class="page" style="width:900px"><h1>Campagnes de stage</h1><p class="lead">STAGE PFE 2026/2027 - Multi formations · <span class="tag s">5 – Validation des tuteurs clôturée</span></p>
+<div class="card" style="padding:14px 18px"><p class="help" style="margin-top:0">{ic("info",14)} Tant que la validation finale n’est pas exécutée, vous pouvez rouvrir la validation des tuteurs.</p>
+<div style="display:flex;gap:10px"><span class="btn">Validation finale {ic("chev",15,"#fff")}</span><span class="btn o">Rouvrir la validation (prolongation)</span></div></div>
+<div style="display:flex;justify-content:center;margin-top:16px"><div class="modal"><div class="dh" style="margin-bottom:10px"><b style="font-size:17px">Rouvrir la validation des tuteurs</b><span style="color:#64748b">{ic("x",18)}</span></div>
+<p class="help" style="margin-top:0">Tant que la validation finale n’est pas exécutée, vous pouvez prolonger la validation : la campagne repasse en « Validation des tuteurs ouverte », les tuteurs affectés sont notifiés et peuvent de nouveau contester ou proposer d’encadrer un sujet sans tuteur.</p>
+<div class="field"><label>Nouvelle date de clôture *</label><div class="inp">03/01/2027 {ic("cal",16)}</div></div><p class="help">Clôture automatique à la fin de ce jour, ou manuelle avant.</p>
+<div style="display:flex;justify-content:flex-end;gap:10px"><span class="btn t" style="color:#475569">Annuler</span><span class="btn">Rouvrir la validation</span></div></div></div></div>""",900),'.page')
+
 import os
 if os.environ.get('ONLY'):
     keep=os.environ['ONLY'].split(','); SHOTS={k:v for k,v in SHOTS.items() if k in keep}
