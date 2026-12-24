@@ -1,4 +1,6 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import type { RealtimeChannel } from '@supabase/supabase-js';
+import { supabase } from '../../core/supabase';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TableModule } from 'primeng/table';
@@ -172,7 +174,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
     .libres .desc { margin-top: .2rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   `],
 })
-export class MesSujetsComponent implements OnInit {
+export class MesSujetsComponent implements OnInit, OnDestroy {
   private readonly api = inject(MetierApiService);
   private readonly toast = inject(MessageService);
   readonly campagnes = signal<Ligne[]>([]);
@@ -193,7 +195,49 @@ export class MesSujetsComponent implements OnInit {
   idSujetDemande: number | null = null;
   motif = '';
 
+  // ---------- Synchronisation automatique ----------
+  private canal: RealtimeChannel | null = null;
+  private campagneEcoutee: number | null = null;
+  private minuteur: ReturnType<typeof setInterval> | null = null;
+  private delai: ReturnType<typeof setTimeout> | null = null;
+  private empreinte = '';
+  private readonly surVisibilite = () => { if (document.visibilityState === 'visible') this.charger(true); };
+
+  ngOnDestroy(): void {
+    this.arreterEcoute();
+    if (this.minuteur) clearInterval(this.minuteur);
+    if (this.delai) clearTimeout(this.delai);
+    document.removeEventListener('visibilitychange', this.surVisibilite);
+  }
+
+  /** Temps réel (Supabase Realtime, filtré par les droits de lecture) : campagne, sujets, mes affectations et mes demandes. */
+  private ecouter(idCampagne: number | null): void {
+    if (idCampagne === this.campagneEcoutee && this.canal) return;
+    this.arreterEcoute();
+    this.campagneEcoutee = idCampagne;
+    if (!idCampagne) return;
+    const declencher = () => {
+      if (this.delai) clearTimeout(this.delai);
+      this.delai = setTimeout(() => this.charger(true), 700);
+    };
+    this.canal = supabase.channel(`sujets-affectes-${idCampagne}-${Date.now()}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'campagne_stage', filter: `id_campagne=eq.${idCampagne}` }, declencher)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'sujet_stage', filter: `id_campagne=eq.${idCampagne}` }, declencher)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'affectation' }, declencher)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'demande_modification' }, declencher)
+      .subscribe();
+  }
+
+  private arreterEcoute(): void {
+    if (this.canal) supabase.removeChannel(this.canal);
+    this.canal = null;
+    this.campagneEcoutee = null;
+  }
+
   ngOnInit(): void {
+    document.addEventListener('visibilitychange', this.surVisibilite);
+    // Filet de sécurité (changements non diffusés, comme l'affectation d'un autre tuteur) : toutes les 20 s, page visible uniquement
+    this.minuteur = setInterval(() => { if (document.visibilityState === 'visible') this.charger(true); }, 20000);
     this.api.campagnesTuteur().subscribe({
       next: (l) => {
         const avec = l.filter((c) => c['etat'] !== 'NON_POSITIONNE');
@@ -205,11 +249,21 @@ export class MesSujetsComponent implements OnInit {
     });
   }
 
-  charger(): void {
+  /** Charge l'écran ; en arrière-plan (auto), signale seulement un changement réel, sans fermer une fenêtre ouverte. */
+  charger(auto = false): void {
     if (!this.idCampagne) return;
-    this.api.sujetsAffectes(this.idCampagne).subscribe({
-      next: (r) => { this.info.set(r.campagne); this.mesSujets.set(r.mesSujets); this.toutes.set(r.toutes); this.libres.set(r.libres ?? []); },
-      error: (e) => this.erreur(e),
+    const id = this.idCampagne;
+    this.ecouter(id);
+    this.api.sujetsAffectes(id).subscribe({
+      next: (r) => {
+        if (id !== this.idCampagne) return;
+        const empreinte = JSON.stringify([r.campagne, r.mesSujets, r.toutes, r.libres ?? []]);
+        const change = this.empreinte !== '' && empreinte !== this.empreinte;
+        this.empreinte = empreinte;
+        this.info.set(r.campagne); this.mesSujets.set(r.mesSujets); this.toutes.set(r.toutes); this.libres.set(r.libres ?? []);
+        if (auto && change) this.toast.add({ severity: 'info', summary: 'Écran mis à jour', detail: 'Les affectations ou la campagne ont changé.', life: 4000 });
+      },
+      error: (e) => { if (!auto) this.erreur(e); },
     });
   }
 
