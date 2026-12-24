@@ -18,7 +18,7 @@ const moi = (req: { utilisateur?: { id: string } }) => req.utilisateur!.id;
 /** Campagnes visibles des tuteurs (soumission ouverte ou au-delà) avec l'état de mon positionnement. */
 tuteurRouter.get('/campagnes', asyncHandler(async (req, res) => {
   res.json(await prisma.$queryRaw`
-    select c.id_campagne as "idCampagne", c.titre, c.statut, c.motif_annulation as "motifAnnulation", c.statut_avant_annulation as "statutAvantAnnulation", c.date_annulation as "dateAnnulation", public.libelle_niveaux_campagne(c.id_campagne) as niveau, p.libelle as periode,
+    select c.id_campagne as "idCampagne", c.titre, c.statut, c.motif_annulation as "motifAnnulation", c.statut_avant_annulation as "statutAvantAnnulation", c.date_annulation as "dateAnnulation", public.libelle_niveaux_campagne(c.id_campagne) as niveau, p.libelle as periode, c.id_periode_academique as "idPeriodeAcademique", p.date_debut as "periodeDebut", p.date_fin as "periodeFin",
            c.date_ouverture_soumission as "dateOuvertureSoumission", c.date_cloture_soumission as "dateClotureSoumission",
            u.prenom || ' ' || u.nom as responsable,
            j.id_jeu_preferences as "idJeu", j.nombre_max_sujets as capacite,
@@ -348,7 +348,7 @@ tuteurRouter.get('/demandes', asyncHandler(async (req, res) => {
   res.json(await prisma.$queryRaw`
     select dm.id_demande_modification as "idDemande", dm.type_demande as "typeDemande", dm.motif, dm.statut,
            dm.date_demande as "dateDemande", dm.date_traitement as "dateTraitement", dm.commentaire_traitement as commentaire,
-           s.titre, s.code_sujet as "codeSujet", sd.titre as "titreSujetDemande", c.titre as campagne
+           s.titre, s.code_sujet as "codeSujet", sd.titre as "titreSujetDemande", c.titre as campagne, c.id_campagne as "idCampagne"
     from public.demande_modification dm
     left join public.affectation a using (id_affectation)
     join public.sujet_stage s on s.id_sujet = coalesce(a.id_sujet, dm.id_sujet_demande)

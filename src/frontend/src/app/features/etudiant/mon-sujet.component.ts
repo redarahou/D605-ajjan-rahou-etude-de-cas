@@ -1,4 +1,6 @@
-import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal, effect, untracked } from '@angular/core';
+import { FiltreListe, PeriodeFiltreService, campagneParDefaut } from '../../core/periodes';
+import { FiltreCampagnesComponent } from '../../shared/filtre-campagnes.component';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '../../core/supabase';
 import { FormsModule } from '@angular/forms';
@@ -31,7 +33,7 @@ interface Form {
 @Component({
   selector: 'app-mon-sujet',
   standalone: true,
-  imports: [FormsModule, ButtonModule, InputTextModule, TextareaModule, SelectModule, SelectButtonModule, DatePickerModule, CheckboxModule, TagModule, MessageModule],
+  imports: [FiltreCampagnesComponent, FormsModule, ButtonModule, InputTextModule, TextareaModule, SelectModule, SelectButtonModule, DatePickerModule, CheckboxModule, TagModule, MessageModule],
   template: `
     <div class="page">
       <div class="page-head">
@@ -40,6 +42,7 @@ interface Form {
           <p class="lead">Décrivez votre stage. Le sujet n'est transmis qu'une fois <b>soumis</b> ; vous pouvez le modifier jusqu'à la clôture des dépôts.</p>
         </div>
         <div class="toolbar">
+          @if (f.toutes().length > 1) { <app-filtre-campagnes [campagnes]="f.toutes()" [(periode)]="f.periode" [(etat)]="f.etat" /> }
           @if (campagnes().length > 1) {
             <p-select [options]="campagnes()" optionLabel="titre" optionValue="idCampagne" [(ngModel)]="idCampagne" (onChange)="charger()" [style]="{ 'min-width': '16rem' }" />
           }
@@ -199,7 +202,17 @@ export class MonSujetComponent implements OnInit, OnDestroy {
   private readonly toast = inject(MessageService);
   private readonly confirmation = inject(ConfirmationService);
 
-  readonly campagnes = signal<Ligne[]>([]);
+  readonly f = new FiltreListe<Ligne>(inject(PeriodeFiltreService));
+  readonly campagnes = computed(() => this.f.liste());
+  /** Changement de filtre : la campagne choisie doit rester dans la liste filtrée. */
+  private readonly suiviFiltre = effect(() => {
+    const l = this.f.liste();
+    untracked(() => {
+      if (!this.f.toutes().length || l.some((c) => c['idCampagne'] === this.idCampagne)) return;
+      this.idCampagne = campagneParDefaut(l, (c) => c['statut'] === 1)?.['idCampagne'] ?? null;
+      this.charger();
+    });
+  });
   readonly campagne = signal<Ligne | null>(null);
   /** Niveaux de la campagne pour la formation de l'étudiant (choix demandé s'il y en a plusieurs). */
   readonly niveauxCampagne = computed(() => (this.campagne()?.['niveaux'] ?? []) as { idNiveauFormation: number; libelle: string }[]);
@@ -228,8 +241,8 @@ export class MonSujetComponent implements OnInit, OnDestroy {
     this.api.referentielsEtudiant().subscribe({ next: (r) => this.ref.set(r) });
     this.api.campagnesEtudiant().subscribe({
       next: (l) => {
-        this.campagnes.set(l);
-        this.idCampagne = (l.find((c) => c['statut'] === 1) ?? l[0])?.['idCampagne'] ?? null;
+        this.f.alimenter(l);
+        this.idCampagne = campagneParDefaut(this.f.liste(), (c) => c['statut'] === 1)?.['idCampagne'] ?? null;
         this.charger();
       },
       error: (e) => { this.chargement.set(false); this.erreur(e); },

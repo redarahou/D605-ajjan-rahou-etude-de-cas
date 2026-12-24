@@ -1,4 +1,6 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal, effect, untracked } from '@angular/core';
+import { FiltreListe, PeriodeFiltreService, campagneParDefaut } from '../../core/periodes';
+import { FiltreCampagnesComponent } from '../../shared/filtre-campagnes.component';
 import { FormsModule } from '@angular/forms';
 import { SelectModule } from 'primeng/select';
 import { DatePipe } from '@angular/common';
@@ -15,7 +17,7 @@ interface Etape { titre: string; detail: string; date: string | null; fait: bool
 @Component({
   selector: 'app-suivi-dossier',
   standalone: true,
-  imports: [DatePipe, FormsModule, SelectModule, TimelineModule, MessageModule],
+  imports: [FiltreCampagnesComponent, DatePipe, FormsModule, SelectModule, TimelineModule, MessageModule],
   template: `
     <div class="page">
       <div class="page-head">
@@ -23,6 +25,7 @@ interface Etape { titre: string; detail: string; date: string | null; fait: bool
           <h1>Suivi de mon dossier</h1>
           <p class="lead">Où en est votre dossier, étape par étape.</p>
         </div>
+        @if (tousDossiers().length > 1) { <app-filtre-campagnes [campagnes]="f.toutes()" [(periode)]="f.periode" [(etat)]="f.etat" /> }
         @if (dossiers().length > 1) {
           <p-select [options]="dossiers()" optionLabel="libelle" optionValue="idCampagne" [ngModel]="choisi()" (ngModelChange)="choisi.set($event)"
                     placeholder="Choisir un sujet" [style]="{ 'min-width': '18rem', 'max-width': '100%' }" />
@@ -54,7 +57,16 @@ interface Etape { titre: string; detail: string; date: string | null; fait: bool
 export class SuiviDossierComponent implements OnInit {
   private readonly api = inject(MetierApiService);
   private readonly toast = inject(MessageService);
-  readonly dossiers = signal<{ idCampagne: number; titre: string; sujet: string | null; libelle: string; etapes: Etape[] }[]>([]);
+  readonly f = new FiltreListe<Ligne>(inject(PeriodeFiltreService));
+  readonly tousDossiers = signal<{ idCampagne: number; titre: string; sujet: string | null; libelle: string; etapes: Etape[] }[]>([]);
+  readonly dossiers = computed(() => this.f.liste().map((c) => this.tousDossiers().find((d) => d.idCampagne === c['idCampagne'])!).filter(Boolean));
+  private readonly suiviFiltre = effect(() => {
+    const l = this.dossiers();
+    untracked(() => {
+      if (!this.tousDossiers().length || l.some((d) => d.idCampagne === this.choisi())) return;
+      this.choisi.set(l.find((d) => d.sujet)?.idCampagne ?? l[0]?.idCampagne ?? null);
+    });
+  });
   readonly choisi = signal<number | null>(null);
   readonly courant = computed(() => this.dossiers().find((d) => d.idCampagne === this.choisi()) ?? null);
   readonly chargement = signal(true);
@@ -62,12 +74,14 @@ export class SuiviDossierComponent implements OnInit {
   ngOnInit(): void {
     this.api.campagnesEtudiant().subscribe({
       next: (l) => {
-        this.dossiers.set(l.map((c) => ({
+        this.f.alimenter(l);
+        this.tousDossiers.set(l.map((c) => ({
           idCampagne: c['idCampagne'], titre: c['titre'], sujet: c['titreSujet'] ?? null,
           libelle: `${c['titreSujet'] ?? 'Aucun sujet'} — ${c['titre']}`, etapes: this.etapes(c),
         })));
         // Par défaut : le dossier d'une campagne en cours avec un sujet, sinon le premier
-        const enCours = l.find((c) => c['idSujet'] && c['statut'] < 6) ?? l.find((c) => c['idSujet']) ?? l[0];
+        const v = this.f.liste();
+        const enCours = v.find((c) => c['idSujet'] && c['statut'] < 6) ?? v.find((c) => c['idSujet']) ?? v[0];
         this.choisi.set(enCours?.['idCampagne'] ?? null);
         this.chargement.set(false);
       },

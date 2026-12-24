@@ -1,4 +1,6 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { FiltreListe, PeriodeFiltreService, campagneParDefaut } from '../../core/periodes';
+import { FiltreCampagnesComponent } from '../../shared/filtre-campagnes.component';
 import { MessageModule } from 'primeng/message';
 import { MessageService } from 'primeng/api';
 import { MetierApiService } from '../../core/metier-api.service';
@@ -10,11 +12,12 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
 @Component({
   selector: 'app-mon-tuteur',
   standalone: true,
-  imports: [MessageModule],
+  imports: [FiltreCampagnesComponent, MessageModule],
   template: `
     <div class="page">
       <div class="page-head"><div><h1>Mon tuteur</h1><p class="lead">Votre tuteur universitaire, une fois les résultats publiés.</p></div></div>
-      @for (r of resultats(); track r.titre) {
+      @if (f.toutes().length > 1) { <app-filtre-campagnes [campagnes]="f.toutes()" [(periode)]="f.periode" [(etat)]="f.etat" /> }
+      @for (r of resultats(); track r.idCampagne) {
         <div class="card">
           <h2>{{ r.titre }}</h2>
           @if (r.tuteur; as t) {
@@ -41,17 +44,20 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
 export class MonTuteurComponent implements OnInit {
   private readonly api = inject(MetierApiService);
   private readonly toast = inject(MessageService);
-  readonly resultats = signal<{ titre: string; publie: boolean; tuteur: Ligne | null }[]>([]);
+  readonly f = new FiltreListe<Ligne>(inject(PeriodeFiltreService));
+  readonly tous = signal<{ idCampagne: number; titre: string; publie: boolean; tuteur: Ligne | null }[]>([]);
+  readonly resultats = computed(() => this.f.liste().map((c) => this.tous().find((r) => r.idCampagne === c['idCampagne'])).filter((r): r is NonNullable<typeof r> => !!r));
   readonly chargement = signal(true);
 
   ngOnInit(): void {
     this.api.campagnesEtudiant().subscribe({
       next: (l) => {
         const avecSujet = l.filter((c) => c['idSujet']);
+        this.f.alimenter(avecSujet);
         if (!avecSujet.length) this.chargement.set(false);
         for (const c of avecSujet) {
           this.api.monTuteur(c['idCampagne']).subscribe({
-            next: (r) => { this.resultats.update((x) => [...x, { titre: c['titre'], ...r }]); this.chargement.set(false); },
+            next: (r) => { this.tous.update((x) => [...x, { idCampagne: c['idCampagne'], titre: c['titre'], ...r }]); this.chargement.set(false); },
             error: (e) => this.erreur(e),
           });
         }

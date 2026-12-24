@@ -1,4 +1,6 @@
-import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, output, signal, effect, untracked } from '@angular/core';
+import { FiltreListe, PeriodeFiltreService, campagneParDefaut } from '../core/periodes';
+import { FiltreCampagnesComponent } from './filtre-campagnes.component';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { SelectModule } from 'primeng/select';
@@ -16,11 +18,12 @@ import { MessageModule } from 'primeng/message';
 @Component({
   selector: 'app-campagne-selecteur',
   standalone: true,
-  imports: [FormsModule, RouterLink, SelectModule, StepsModule, TagModule, MessageModule],
+  imports: [FiltreCampagnesComponent, FormsModule, RouterLink, SelectModule, StepsModule, TagModule, MessageModule],
   template: `
     <div class="card" style="gap:.6rem">
       <div class="toolbar" style="justify-content:space-between">
-        <div class="toolbar">
+        <div class="toolbar" style="flex-wrap:wrap">
+          <app-filtre-campagnes [campagnes]="f.toutes()" [(periode)]="f.periode" [(etat)]="f.etat" />
           <p-select [options]="campagnes()" optionLabel="titre" optionValue="idCampagne" [ngModel]="actif.id()"
                     (ngModelChange)="choisir($event)" placeholder="Choisir une campagne" [style]="{ minWidth: '18rem' }"
                     [loading]="chargement()" emptyMessage="Aucune campagne" />
@@ -47,9 +50,18 @@ export class CampagneSelecteurComponent implements OnInit {
   readonly avecEtapes = input(true);
   readonly campagneChange = output<CampagneResume | null>();
 
-  readonly campagnes = signal<CampagneResume[]>([]);
+  readonly f = new FiltreListe<CampagneResume>(inject(PeriodeFiltreService));
+  readonly campagnes = computed(() => this.f.liste());
+  /** Changement de filtre : la campagne active doit rester dans la liste filtrée. */
+  private readonly suiviFiltre = effect(() => {
+    const l = this.f.liste();
+    untracked(() => {
+      if (!this.f.toutes().length || l.some((c) => c.idCampagne === this.actif.id())) return;
+      this.choisir(campagneParDefaut(l)?.idCampagne ?? null);
+    });
+  });
   readonly chargement = signal(true);
-  readonly campagne = computed(() => this.campagnes().find((c) => c.idCampagne === this.actif.id()) ?? null);
+  readonly campagne = computed(() => this.f.toutes().find((c) => c.idCampagne === this.actif.id()) ?? null);
   readonly statuts = STATUTS_CAMPAGNE;
   readonly etapes = ETAPES_CAMPAGNE;
   readonly etape = etapeCampagne;
@@ -64,9 +76,10 @@ export class CampagneSelecteurComponent implements OnInit {
   recharger(): void {
     this.api.campagnes().subscribe({
       next: (l) => {
-        this.campagnes.set(l);
+        this.f.alimenter(l);
         this.chargement.set(false);
-        if (!l.some((c) => c.idCampagne === this.actif.id())) this.actif.choisir(l[0]?.idCampagne ?? null);
+        if (!l.some((c) => c.idCampagne === this.actif.id())) this.actif.choisir(campagneParDefaut(this.f.liste())?.idCampagne ?? null);
+        this.f.montrer(this.actif.id());
         this.campagneChange.emit(this.campagne());
       },
       error: () => this.chargement.set(false),

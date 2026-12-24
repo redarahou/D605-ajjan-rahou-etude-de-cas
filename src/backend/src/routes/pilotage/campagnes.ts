@@ -36,7 +36,7 @@ campagnesRouter.get('/campagnes', asyncHandler(async (req, res) => {
     select c.id_campagne as "idCampagne", c.titre, c.statut, c.id_niveau_formation as "idNiveauFormation",
            (select array_agg(cn.id_niveau_formation order by (cn.id_niveau_formation <> c.id_niveau_formation), cn.id_niveau_formation)
               from public.campagne_niveau cn where cn.id_campagne = c.id_campagne) as "idsNiveauxFormation",
-           public.libelle_niveaux_campagne(c.id_campagne) as niveau, p.libelle as periode, c.id_periode_academique as "idPeriodeAcademique",
+           public.libelle_niveaux_campagne(c.id_campagne) as niveau, p.libelle as periode, c.id_periode_academique as "idPeriodeAcademique", p.date_debut as "periodeDebut", p.date_fin as "periodeFin",
            c.date_debut as "dateDebut", c.date_fin as "dateFin",
            c.date_ouverture_soumission as "dateOuvertureSoumission", c.date_cloture_soumission as "dateClotureSoumission",
            c.date_lancement_affectation as "dateLancementAffectation",

@@ -87,6 +87,8 @@ export interface CampagneResume {
   idsNiveauxFormation?: number[];
   niveau: string;
   periode: string;
+  periodeDebut?: string | null;
+  periodeFin?: string | null;
   idPeriodeAcademique: number;
   dateDebut: string;
   dateFin: string | null;

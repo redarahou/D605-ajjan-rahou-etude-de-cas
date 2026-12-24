@@ -1,5 +1,9 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { FiltreListe, PeriodeFiltreService, } from '../../core/periodes';
+import { FiltreCampagnesComponent } from '../../shared/filtre-campagnes.component';
 import { DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { MessageService } from 'primeng/api';
@@ -13,7 +17,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
 @Component({
   selector: 'app-mes-demandes',
   standalone: true,
-  imports: [DatePipe, TableModule, TagModule],
+  imports: [FiltreCampagnesComponent, FormsModule, SelectModule, DatePipe, TableModule, TagModule],
   template: `
     <div class="page">
       <div class="page-head">
@@ -21,6 +25,10 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
           <h1>Mes demandes</h1>
           <p class="lead">Suivi de vos contestations et de la décision du responsable de stage.</p>
         </div>
+      </div>
+      <div class="toolbar" style="flex-wrap:wrap">
+        <app-filtre-campagnes [campagnes]="f.toutes()" [(periode)]="f.periode" [(etat)]="f.etat" [(recherche)]="f.recherche" [avecRecherche]="true" />
+        <p-select [options]="optionsStatut" optionLabel="label" optionValue="value" [ngModel]="statut()" (ngModelChange)="statut.set($event)" [style]="{ minWidth: '11rem' }" ariaLabel="Statut de la demande" />
       </div>
       <p-table [value]="demandes()" [loading]="chargement()" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '700px' }">
         <ng-template #header><tr><th>Date</th><th>Campagne</th><th>Sujet</th><th>Demande</th><th>Statut</th><th>Réponse</th></tr></ng-template>
@@ -42,15 +50,24 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
 export class MesDemandesComponent implements OnInit {
   private readonly api = inject(MetierApiService);
   private readonly toast = inject(MessageService);
-  readonly demandes = signal<Ligne[]>([]);
+  readonly f = new FiltreListe<Ligne>(inject(PeriodeFiltreService));
+  readonly toutes = signal<Ligne[]>([]);
+  readonly statut = signal<number | null>(null);
+  readonly optionsStatut = [{ value: null, label: 'Tous les statuts' }, ...STATUTS_DEMANDE.map((label, value) => ({ value, label }))];
+  /** Demandes des campagnes filtrées (période, état, titre), puis par statut. */
+  readonly demandes = computed(() => {
+    const ids = new Set(this.f.liste().map((c) => c['idCampagne']));
+    return this.toutes().filter((d) => ids.has(d['idCampagne']) && (this.statut() === null || d['statut'] === this.statut()));
+  });
   readonly chargement = signal(true);
   readonly statuts = STATUTS_DEMANDE;
   readonly types = TYPES_DEMANDE;
   readonly sev = severiteDemande;
 
   ngOnInit(): void {
+    this.api.campagnesTuteur().subscribe({ next: (l) => this.f.alimenter(l) });
     this.api.mesDemandes().subscribe({
-      next: (l) => { this.demandes.set(l); this.chargement.set(false); },
+      next: (l) => { this.toutes.set(l); this.chargement.set(false); },
       error: (e) => { this.chargement.set(false); this.toast.add({ severity: 'error', summary: 'Erreur', detail: messageErreur(e) }); },
     });
   }

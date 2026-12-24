@@ -1,4 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FiltreListe, PeriodeFiltreService, campagneParDefaut } from '../../core/periodes';
+import { FiltreCampagnesComponent } from '../../shared/filtre-campagnes.component';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TableModule } from 'primeng/table';
@@ -31,7 +33,7 @@ const cle = (v: { valeurRef: number | null; valeurTexte: string | null; niveauZo
 @Component({
   selector: 'app-mes-campagnes',
   standalone: true,
-  imports: [DatePipe, FormsModule, TableModule, TagModule, ButtonModule, DialogModule, InputNumberModule, DatePickerModule,
+  imports: [FiltreCampagnesComponent, DatePipe, FormsModule, TableModule, TagModule, ButtonModule, DialogModule, InputNumberModule, DatePickerModule,
     SelectButtonModule, SelectModule, CheckboxModule, ProgressBarModule, MessageModule, TooltipModule],
   template: `
     <div class="page">
@@ -41,6 +43,7 @@ const cle = (v: { valeurRef: number | null; valeurTexte: string | null; niveauZo
           <p class="lead">Positionnez-vous sur une campagne, indiquez votre capacité puis vos préférences pour chaque critère.</p>
         </div>
       </div>
+      <app-filtre-campagnes [campagnes]="f.toutes()" [(periode)]="f.periode" [(etat)]="f.etat" [(recherche)]="f.recherche" [avecRecherche]="true" />
       <p-table [value]="campagnes()" [loading]="chargement()" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '700px' }">
         <ng-template #header><tr><th>Campagne</th><th>Responsable</th><th>Phase</th><th>Mon positionnement</th><th></th></tr></ng-template>
         <ng-template #body let-c>
@@ -167,7 +170,8 @@ export class MesCampagnesComponent implements OnInit {
   private readonly api = inject(MetierApiService);
   private readonly toast = inject(MessageService);
 
-  readonly campagnes = signal<Ligne[]>([]);
+  readonly f = new FiltreListe<Ligne>(inject(PeriodeFiltreService));
+  readonly campagnes = computed(() => this.f.liste());
   readonly courante = signal<Positionnement | null>(null);
   readonly saisies = signal<Record<number, Saisie>>({});
   readonly chargement = signal(true);
@@ -197,7 +201,7 @@ export class MesCampagnesComponent implements OnInit {
 
   private listerCampagnes(): void {
     this.api.campagnesTuteur().subscribe({
-      next: (l) => { this.campagnes.set(l); this.chargement.set(false); },
+      next: (l) => { this.f.alimenter(l); this.chargement.set(false); },
       error: (e) => { this.chargement.set(false); this.erreur(e); },
     });
   }

@@ -1,4 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FiltreListe, PeriodeFiltreService, campagneParDefaut } from '../../core/periodes';
+import { FiltreCampagnesComponent } from '../../shared/filtre-campagnes.component';
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
 import { SelectModule } from 'primeng/select';
@@ -20,7 +22,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
 @Component({
   selector: 'app-ma-campagne',
   standalone: true,
-  imports: [DatePipe, RouterLink, FormsModule, DialogModule, SelectModule, TextareaModule, StepsModule, TagModule, ButtonModule, MessageModule],
+  imports: [FiltreCampagnesComponent, DatePipe, RouterLink, FormsModule, DialogModule, SelectModule, TextareaModule, StepsModule, TagModule, ButtonModule, MessageModule],
   template: `
     <div class="page">
       <div class="page-head">
@@ -81,6 +83,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
           <p-button label="Envoyer la demande" icon="pi pi-send" [disabled]="!idNiveau" [loading]="envoi()" (onClick)="envoyer()" />
         </ng-template>
       </p-dialog>
+      @if (f.toutes().length) { <app-filtre-campagnes [campagnes]="f.toutes()" [(periode)]="f.periode" [(etat)]="f.etat" /> }
       @for (c of campagnes(); track c['idCampagne']) {
         <div class="card">
           <div class="page-head">
@@ -122,7 +125,8 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
 export class MaCampagneComponent implements OnInit {
   private readonly api = inject(MetierApiService);
   private readonly toast = inject(MessageService);
-  readonly campagnes = signal<Ligne[]>([]);
+  readonly f = new FiltreListe<Ligne>(inject(PeriodeFiltreService));
+  readonly campagnes = computed(() => this.f.liste());
   readonly chargement = signal(true);
   readonly statuts = STATUTS_CAMPAGNE;
   readonly statutsSujet = STATUTS_SUJET;
@@ -180,7 +184,7 @@ export class MaCampagneComponent implements OnInit {
   ngOnInit(): void {
     this.chargerNiveau();
     this.api.campagnesEtudiant().subscribe({
-      next: (l) => { this.campagnes.set(l); this.chargement.set(false); },
+      next: (l) => { this.f.alimenter(l); this.chargement.set(false); },
       error: (e) => { this.chargement.set(false); this.toast.add({ severity: 'error', summary: 'Erreur', detail: messageErreur(e) }); },
     });
   }

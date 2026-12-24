@@ -1,4 +1,6 @@
-import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal, effect, untracked } from '@angular/core';
+import { FiltreListe, PeriodeFiltreService, campagneParDefaut } from '../../core/periodes';
+import { FiltreCampagnesComponent } from '../../shared/filtre-campagnes.component';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '../../core/supabase';
 import { DatePipe, DecimalPipe } from '@angular/common';
@@ -22,7 +24,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
 @Component({
   selector: 'app-mes-sujets',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, FormsModule, TableModule, TagModule, ButtonModule, SelectModule, DialogModule, RadioButtonModule, TextareaModule, MessageModule],
+  imports: [FiltreCampagnesComponent, DatePipe, DecimalPipe, FormsModule, TableModule, TagModule, ButtonModule, SelectModule, DialogModule, RadioButtonModule, TextareaModule, MessageModule],
   template: `
     <div class="page">
       <div class="page-head">
@@ -32,6 +34,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
         </div>
       </div>
       <div class="toolbar">
+        <app-filtre-campagnes [campagnes]="f.toutes()" [(periode)]="f.periode" [(etat)]="f.etat" />
         <p-select [options]="campagnes()" optionLabel="titre" optionValue="idCampagne" [(ngModel)]="idCampagne" (onChange)="charger()" placeholder="Choisir une campagne" [style]="{ 'min-width': '18rem' }" />
         @if (info(); as i) { <p-tag [value]="statutsCampagne[i['statut']]" severity="secondary" /> }
       </div>
@@ -177,7 +180,16 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
 export class MesSujetsComponent implements OnInit, OnDestroy {
   private readonly api = inject(MetierApiService);
   private readonly toast = inject(MessageService);
-  readonly campagnes = signal<Ligne[]>([]);
+  readonly f = new FiltreListe<Ligne>(inject(PeriodeFiltreService));
+  readonly campagnes = computed(() => this.f.liste());
+  private readonly suiviFiltre = effect(() => {
+    const l = this.f.liste();
+    untracked(() => {
+      if (!this.f.toutes().length || l.some((c) => c['idCampagne'] === this.idCampagne)) return;
+      this.idCampagne = campagneParDefaut(l, (c) => c['statut'] >= 3 && c['statut'] <= 6)?.['idCampagne'] ?? null;
+      this.charger();
+    });
+  });
   readonly info = signal<Ligne | null>(null);
   readonly mesSujets = signal<Ligne[]>([]);
   readonly toutes = signal<Ligne[]>([]);
@@ -241,8 +253,8 @@ export class MesSujetsComponent implements OnInit, OnDestroy {
     this.api.campagnesTuteur().subscribe({
       next: (l) => {
         const avec = l.filter((c) => c['etat'] !== 'NON_POSITIONNE');
-        this.campagnes.set(avec);
-        this.idCampagne = (avec.find((c) => c['statut'] >= 3) ?? avec[0])?.['idCampagne'] ?? null;
+        this.f.alimenter(avec);
+        this.idCampagne = campagneParDefaut(this.f.liste(), (c) => c['statut'] >= 3 && c['statut'] <= 6)?.['idCampagne'] ?? null;
         this.charger();
       },
       error: (e) => this.erreur(e),
