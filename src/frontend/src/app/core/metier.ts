@@ -175,7 +175,8 @@ export interface ChampEligible { champ: string; source: string; libelle: string;
 
 export interface Solution {
   id: string;
-  type: 'REAFFECTATION' | 'ECHANGE' | 'DEROGATION';
+  type: 'REAFFECTATION' | 'ECHANGE' | 'DEROGATION' | 'LIBERATION';
+  groupe?: 'RECOMMANDEE' | 'AUTRE' | 'LIBERATION';
   description: string;
   changements: { idSujet: number; idEnseignant: string; titre: string; tuteur: string; score: number; derogation: boolean }[];
   deltaScore: number;

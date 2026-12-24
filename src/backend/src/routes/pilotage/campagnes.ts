@@ -816,7 +816,11 @@ campagnesRouter.get('/campagnes/:id/demandes', asyncHandler(async (req, res) => 
 }));
 
 interface Changement { idSujet: number; idEnseignant: string; titre: string; tuteur: string; score: number; derogation: boolean }
-interface Solution { id: string; type: 'REAFFECTATION' | 'ECHANGE' | 'DEROGATION'; description: string; changements: Changement[]; deltaScore: number; depassements: number }
+interface Solution {
+  id: string; type: 'REAFFECTATION' | 'ECHANGE' | 'DEROGATION' | 'LIBERATION'; description: string; changements: Changement[]; deltaScore: number; depassements: number;
+  /** RECOMMANDEE : meilleures solutions ; AUTRE : reste des tuteurs positionnés ; LIBERATION : laisser le sujet sans tuteur */
+  groupe?: 'RECOMMANDEE' | 'AUTRE' | 'LIBERATION';
+}
 
 /** Solutions simulées pour une demande (échange direct, réaffectation, dérogation) et leur impact. */
 async function simulerSolutions(idCampagne: number, idDemande: number) {
@@ -927,7 +931,37 @@ async function simulerSolutions(idCampagne: number, idDemande: number) {
     }
   }
   solutions.sort((a, b) => a.depassements - b.depassements || b.deltaScore - a.deltaScore);
-  return { dm, ctx, solutions: solutions.slice(0, 8) };
+  const recommandees = solutions.slice(0, 8).map((x) => ({ ...x, groupe: 'RECOMMANDEE' as const }));
+  // Reste des tuteurs positionnés : l'un d'eux reprend le sujet contesté (hors préférences possible, dérogation si capacité dépassée)
+  const dejaProposes = new Set(recommandees.flatMap((x) => x.changements.filter((c) => c.idSujet === sujet.idSujet && x.changements.length === 1).map((c) => c.idEnseignant)));
+  const autres: Solution[] = ctx.tuteurs
+    .filter((t) => t.idEnseignant !== dm.idEnseignantDemandeur && t.idEnseignant !== aff.idEnseignant && !dejaProposes.has(t.idEnseignant))
+    .map((t) => {
+      const ev = evaluer(ctx, sujet, t);
+      const charge = ch.get(t.idEnseignant)?.charge ?? 0;
+      const depasse = charge + 1 > t.capacite;
+      const score = ev.eligible ? ev.score : 0;
+      return {
+        id: `R-${t.idEnseignant}`,
+        type: depasse ? 'DEROGATION' as const : 'REAFFECTATION' as const,
+        groupe: 'AUTRE' as const,
+        description: `${t.nom} reprend « ${sujet.titre} » (${charge}/${t.capacite}${depasse ? ', capacité dépassée' : ''})${ev.eligible ? '' : ' – hors de ses préférences'}`,
+        changements: [{ idSujet: sujet.idSujet, idEnseignant: t.idEnseignant, titre: sujet.titre, tuteur: t.nom, score, derogation: depasse }],
+        deltaScore: Math.round((score - scoreActuel) * 100) / 100,
+        depassements: depasse ? 1 : 0,
+      };
+    })
+    .sort((a, b) => b.changements[0].score - a.changements[0].score || a.depassements - b.depassements);
+  const liberation: Solution = {
+    id: 'LIBERER',
+    type: 'LIBERATION',
+    groupe: 'LIBERATION',
+    description: `Laisser « ${sujet.titre} » sans tuteur : il apparaît dans les sujets sans tuteur et les tuteurs peuvent se proposer pour l’encadrer`,
+    changements: [],
+    deltaScore: Math.round(-scoreActuel * 100) / 100,
+    depassements: 0,
+  };
+  return { dm, ctx, solutions: [...recommandees, ...autres, liberation] };
 }
 
 campagnesRouter.get('/campagnes/:id/demandes/:idDemande/solutions', asyncHandler(async (req, res) => {
@@ -947,6 +981,27 @@ campagnesRouter.post('/campagnes/:id/demandes/:idDemande/accepter', asyncHandler
   const aff = dm.idAffectation ? await prisma.affectation.findUniqueOrThrow({ where: { idAffectation: dm.idAffectation } }) : null;
   if (dm.typeDemande === 3 && await prisma.affectation.findFirst({ where: { idSujet: dm.idSujetDemande!, estCourante: true } })) {
     throw new HttpError(409, 'Ce sujet a déjà un tuteur : refusez la proposition.');
+  }
+
+  if (sol.type === 'LIBERATION') {
+    if (!aff) throw new HttpError(409, 'Solution non applicable.');
+    const sujetLibere = await prisma.sujetStage.findUniqueOrThrow({ where: { idSujet: aff.idSujet } });
+    await enTantQue(moi(req), async (tx) => {
+      await tx.affectation.updateMany({ where: { idSujet: aff.idSujet, estCourante: true }, data: { estCourante: false, statut: 3 } });
+      await tx.demandeModification.update({
+        where: { idDemandeModification: dm.idDemandeModification },
+        data: { statut: 1, idUtilisateurValideur: moi(req), dateTraitement: new Date(), commentaireTraitement: d.commentaire || sol.description },
+      });
+      await notifier(tx, [dm.idEnseignantDemandeur], 'DEMANDE_ACCEPTEE', 'Demande de modification acceptée',
+        `Vous n’encadrez plus « ${sujetLibere.titre} ».`, c.idCampagne);
+      const autresTuteurs = ctx.tuteurs.map((t) => t.idEnseignant).filter((x) => x !== dm.idEnseignantDemandeur);
+      if (autresTuteurs.length) {
+        await notifier(tx, autresTuteurs, 'SUJET_SANS_TUTEUR', 'Sujet sans tuteur',
+          `Le sujet « ${sujetLibere.titre} » n’a plus de tuteur : vous pouvez proposer de l’encadrer depuis « Mes sujets affectés ».`, c.idCampagne);
+      }
+    });
+    res.json({ message: 'Demande acceptée : le sujet est sans tuteur, les tuteurs peuvent se proposer.' });
+    return;
   }
 
   await enTantQue(moi(req), async (tx) => {

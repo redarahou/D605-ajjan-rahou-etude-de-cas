@@ -1,5 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
@@ -20,7 +20,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
 @Component({
   selector: 'app-demandes-modification',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, FormsModule, TableModule, TagModule, ButtonModule, DrawerModule, RadioButtonModule, TextareaModule, MessageModule, CampagneSelecteurComponent],
+  imports: [DatePipe, DecimalPipe, NgTemplateOutlet, FormsModule, TableModule, TagModule, ButtonModule, DrawerModule, RadioButtonModule, TextareaModule, MessageModule, CampagneSelecteurComponent],
   template: `
     <div class="page">
       <div class="page-head">
@@ -66,10 +66,33 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
             <p-message severity="info" text="Votre délégation ne comprend pas le traitement des demandes : consultation seule." />
           }
           @if (d['statut'] === 0 && peutTraiter()) {
-            <h2 style="font-size:1rem;margin:0">Solutions simulées</h2>
+            <h2 style="font-size:1rem;margin:0">Solutions recommandées</h2>
+            <p class="help" style="margin:0">Meilleur score et moins de dépassements de capacité.</p>
             @if (chargementSolutions()) { <p class="help">Simulation en cours…</p> }
-            @for (s of solutions(); track s.id) {
-              <label class="card" style="display:flex;gap:.6rem;cursor:pointer;padding:.7rem" [style.border-color]="choix === s.id ? 'var(--p-primary-color)' : null">
+            @for (s of recommandees(); track s.id) {
+              <ng-container *ngTemplateOutlet="carte; context: { $implicit: s }" />
+            } @empty {
+              @if (!chargementSolutions()) { <p-message severity="warn" text="Aucune solution recommandée : choisissez un autre tuteur ci-dessous, laissez le sujet sans tuteur ou refusez la demande." /> }
+            }
+            @if (autres().length) {
+              <h2 style="font-size:1rem;margin:.6rem 0 0">Autres tuteurs positionnés ({{ autres().length }})</h2>
+              <p class="help" style="margin:0">Le tuteur choisi reprend le sujet contesté ; hors préférences ou au-delà de sa capacité si besoin (dérogation tracée).</p>
+              @for (s of autres(); track s.id) {
+                <ng-container *ngTemplateOutlet="carte; context: { $implicit: s }" />
+              }
+            }
+            @if (liberation(); as s) {
+              <h2 style="font-size:1rem;margin:.6rem 0 0">Laisser le sujet sans tuteur</h2>
+              <label class="card option" [class.choisie]="choix === s.id">
+                <p-radiobutton name="solution" [value]="s.id" [(ngModel)]="choix" />
+                <div style="flex:1">
+                  <div><b>{{ s.description }}</b></div>
+                  <div class="small">Les tuteurs positionnés sont prévenus ; vous arbitrez ensuite leurs propositions dans cet écran.</div>
+                </div>
+              </label>
+            }
+            <ng-template #carte let-s>
+              <label class="card option" [class.choisie]="choix === s.id">
                 <p-radiobutton name="solution" [value]="s.id" [(ngModel)]="choix" />
                 <div style="flex:1">
                   <div><b>{{ s.description }}</b></div>
@@ -80,9 +103,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
                     @if (s.depassements) { · {{ s.depassements }} dépassement(s) de capacité }</div>
                 </div>
               </label>
-            } @empty {
-              @if (!chargementSolutions()) { <p-message severity="warn" text="Aucune solution trouvée : vous pouvez refuser la demande ou ajuster manuellement depuis l'écran Affectation." /> }
-            }
+            </ng-template>
             <div class="field">
               <label for="commentaire">Commentaire (envoyé au tuteur)</label>
               <textarea pTextarea id="commentaire" rows="3" [(ngModel)]="commentaire"></textarea>
@@ -100,8 +121,15 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
       }
     </p-drawer>
   `,
+  styles: [`
+    .option { display: flex; gap: .6rem; cursor: pointer; padding: .7rem; }
+    .option.choisie { border-color: var(--p-primary-color); }
+  `],
 })
 export class DemandesModificationComponent {
+  readonly recommandees = computed(() => this.solutions().filter((x) => (x.groupe ?? 'RECOMMANDEE') === 'RECOMMANDEE'));
+  readonly autres = computed(() => this.solutions().filter((x) => x.groupe === 'AUTRE'));
+  readonly liberation = computed(() => this.solutions().find((x) => x.groupe === 'LIBERATION') ?? null);
   private readonly api = inject(MetierApiService);
   private readonly toast = inject(MessageService);
   readonly campagne = signal<CampagneResume | null>(null);
@@ -148,7 +176,7 @@ export class DemandesModificationComponent {
     if (d['statut'] !== 0) return;
     this.chargementSolutions.set(true);
     this.api.solutions(c.idCampagne, d['idDemande']).subscribe({
-      next: (l) => { this.solutions.set(l); this.choix = l[0]?.id ?? null; this.chargementSolutions.set(false); },
+      next: (l) => { this.solutions.set(l); this.choix = (l.find((x) => (x.groupe ?? 'RECOMMANDEE') === 'RECOMMANDEE') ?? null)?.id ?? null; this.chargementSolutions.set(false); },
       error: (e) => { this.chargementSolutions.set(false); this.erreur(e); },
     });
   }
