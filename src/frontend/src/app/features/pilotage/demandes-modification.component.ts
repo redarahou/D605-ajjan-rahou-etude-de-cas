@@ -26,13 +26,13 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
       <div class="page-head">
         <div>
           <h1>Demandes de modification</h1>
-          <p class="lead">Contestations des tuteurs : comparez les solutions simulées puis acceptez ou refusez.</p>
+          <p class="lead">Contestations et propositions des tuteurs : cliquez sur « Traiter », comparez les solutions simulées puis acceptez ou refusez.</p>
         </div>
       </div>
       <app-campagne-selecteur (campagneChange)="choisir($event)" />
       <p-table [value]="demandes()" [loading]="chargement()" selectionMode="single" (onRowSelect)="ouvrir($any($event.data))"
                styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '760px' }">
-        <ng-template #header><tr><th>Date</th><th>Tuteur</th><th>Sujet</th><th>Demande</th><th>Motif</th><th>Statut</th></tr></ng-template>
+        <ng-template #header><tr><th>Date</th><th>Tuteur</th><th>Sujet</th><th>Demande</th><th>Motif</th><th>Statut</th><th style="width:8rem"></th></tr></ng-template>
         <ng-template #body let-d>
           <tr [pSelectableRow]="d" style="cursor:pointer">
             <td class="small">{{ d.dateDemande | date: 'dd/MM/yy HH:mm' }}</td>
@@ -41,9 +41,16 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
             <td>{{ types[d.typeDemande] }} @if (d.titreSujetDemande && d.typeDemande !== 3) { <div class="small">→ {{ d.titreSujetDemande }}</div> }</td>
             <td class="small" style="max-width:18rem">{{ d.motif }}</td>
             <td><p-tag [value]="statuts[d.statut]" [severity]="sev(d.statut)" /></td>
+            <td (click)="$event.stopPropagation()">
+              @if (d.statut === 0) {
+                <p-button label="Traiter" icon="pi pi-cog" size="small" (onClick)="ouvrir(d)" />
+              } @else {
+                <p-button label="Voir" icon="pi pi-eye" size="small" severity="secondary" [text]="true" (onClick)="ouvrir(d)" />
+              }
+            </td>
           </tr>
         </ng-template>
-        <ng-template #emptymessage><tr><td colspan="6" class="help">Aucune demande pour cette campagne.</td></tr></ng-template>
+        <ng-template #emptymessage><tr><td colspan="7" class="help">Aucune demande pour cette campagne.</td></tr></ng-template>
       </p-table>
     </div>
 
