@@ -1177,26 +1177,50 @@ campagnesRouter.put('/enseignants/:id', asyncHandler(async (req, res) => {
   res.json(await modifierEnseignant(req.utilisateur!.id, z.string().uuid().parse(req.params.id), req.body));
 }));
 
-campagnesRouter.get('/personnes', asyncHandler(async (_req, res) => {
+campagnesRouter.get('/personnes', asyncHandler(async (req, res) => {
   exigerResponsableStage(req);
-  const [enseignants, etudiants] = await Promise.all([
+  const [enseignants, etudiants, periodes, formations] = await Promise.all([
     prisma.$queryRaw`
       select u.id_utilisateur as id, u.prenom, u.nom, u.email, u.est_actif as "estActif", e.departement, e.bureau,
              (select string_agg(r.libelle, ', ' order by r.id_role) from public.utilisateur_role ur join public.role r using (id_role)
-                where ur.id_utilisateur = u.id_utilisateur) as roles
+                where ur.id_utilisateur = u.id_utilisateur) as roles,
+             coalesce((select array_agg(distinct r.code) from public.utilisateur_role ur join public.role r using (id_role)
+                where ur.id_utilisateur = u.id_utilisateur), '{}') as "codesRoles",
+             coalesce((select json_agg(json_build_object('id', f.id_formation, 'libelle', f.libelle) order by f.libelle)
+                from public.referent_formation rf join public.formation f on f.id_formation = rf.id_formation
+                where rf.id_enseignant = e.id_enseignant and rf.date_debut <= current_date
+                  and (rf.date_fin is null or rf.date_fin >= current_date)), '[]') as "formationsReferent",
+             coalesce((select array_agg(distinct c.id_periode_academique) from public.jeu_preferences_tuteur j
+                join public.campagne_stage c on c.id_campagne = j.id_campagne where j.id_enseignant = e.id_enseignant), '{}') as "periodesTuteur"
       from public.enseignant e join public.utilisateur u on u.id_utilisateur = e.id_enseignant
       order by u.nom, u.prenom`,
     prisma.$queryRaw`
       select u.id_utilisateur as id, u.prenom, u.nom, u.email, u.est_actif as "estActif", e.numero_etudiant as "numeroEtudiant",
-             f.libelle as formation, nf.libelle as "dernierNiveau",
-             (select st.titre from public.sujet_etudiant se join public.sujet_stage st using (id_sujet)
+             e.id_formation as "idFormation", f.libelle as formation, e.id_niveau_formation as "idNiveauFormation", nc.libelle as niveau,
+             nf.libelle as "dernierNiveau",
+             coalesce((select array_agg(rf.id_enseignant) from public.referent_formation rf where rf.id_formation = e.id_formation
+                and rf.date_debut <= current_date and (rf.date_fin is null or rf.date_fin >= current_date)), '{}') as "idsReferents",
+             coalesce((select json_agg(json_build_object('idPeriode', c.id_periode_academique, 'periode', p.libelle, 'campagne', c.titre,
+                       'titre', st.titre, 'idTuteur', a.id_enseignant, 'tuteur', ut.prenom || ' ' || ut.nom)
+                       order by c.date_ouverture_soumission desc)
+                from public.sujet_etudiant se join public.sujet_stage st on st.id_sujet = se.id_sujet
                 join public.campagne_stage c on c.id_campagne = st.id_campagne
-                where se.id_etudiant = e.id_etudiant order by c.date_ouverture_soumission desc limit 1) as sujet
+                join public.periode_academique p on p.id_periode_academique = c.id_periode_academique
+                left join public.affectation a on a.id_sujet = st.id_sujet and a.est_courante
+                left join public.utilisateur ut on ut.id_utilisateur = a.id_enseignant
+                where se.id_etudiant = e.id_etudiant), '[]') as sujets
       from public.etudiant e
       join public.utilisateur u on u.id_utilisateur = e.id_etudiant
       join public.formation f on f.id_formation = e.id_formation
       left join public.niveau_formation nf on nf.id_niveau_formation = e.id_dernier_niveau_formation
+      left join public.niveau_formation nc on nc.id_niveau_formation = e.id_niveau_formation
       order by u.nom, u.prenom`,
+    prisma.periodeAcademique.findMany({ orderBy: [{ dateDebut: 'desc' }, { libelle: 'asc' }] }),
+    prisma.formation.findMany({ include: { niveaux: { orderBy: { code: 'asc' } } }, orderBy: { libelle: 'asc' } }),
   ]);
-  res.json({ enseignants, etudiants });
+  res.json(jsonSafe({
+    enseignants, etudiants,
+    periodes: periodes.map((p) => ({ id: p.idPeriodeAcademique, libelle: p.libelle })),
+    formations: formations.map((f) => ({ id: f.idFormation, libelle: f.libelle, niveaux: f.niveaux.map((n) => ({ id: n.idNiveauFormation, libelle: n.libelle })) })),
+  }));
 }));

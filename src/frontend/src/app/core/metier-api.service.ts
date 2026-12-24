@@ -143,8 +143,8 @@ export class MetierApiService {
   modifierEnseignant(id: string, d: Ligne): Observable<Ligne> {
     return this.http.put<Ligne>(`${this.api}/pilotage/enseignants/${id}`, d);
   }
-  personnes(): Observable<{ enseignants: Ligne[]; etudiants: Ligne[] }> {
-    return this.http.get<{ enseignants: Ligne[]; etudiants: Ligne[] }>(`${this.api}/pilotage/personnes`);
+  personnes(): Observable<{ enseignants: Ligne[]; etudiants: Ligne[]; periodes: Ligne[]; formations: Ligne[] }> {
+    return this.http.get<{ enseignants: Ligne[]; etudiants: Ligne[]; periodes: Ligne[]; formations: Ligne[] }>(`${this.api}/pilotage/personnes`);
   }
 
   // ---------- Tuteur ----------
