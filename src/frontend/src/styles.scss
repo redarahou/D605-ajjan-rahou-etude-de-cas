@@ -72,3 +72,12 @@ pre.json { margin: 0; font-size: .75rem; white-space: pre-wrap; word-break: brea
   color: color-mix(in srgb, var(--grp) 85%, var(--p-text-color)) !important;
 }
 .menu .p-panelmenu-item-link-active .p-panelmenu-item-icon, .menu .p-menuitem-link-active .p-panelmenu-item-icon { color: var(--grp) !important; }
+
+/* ------------------------------------------------------------------ Grilles larges
+   Un écran qui contient une grille exploite toute la largeur disponible ; si les colonnes ne tiennent toujours pas,
+   la grille défile horizontalement au lieu de cacher les dernières colonnes. */
+.content { min-width: 0; }
+.page:has(.p-datatable) { max-width: none; }
+.page, .col-main, .card { min-width: 0; }
+.p-datatable { max-width: 100%; }
+.p-datatable .p-datatable-table-container { overflow-x: auto; }
