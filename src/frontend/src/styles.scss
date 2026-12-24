@@ -134,3 +134,20 @@ pre.json { margin: 0; font-size: .75rem; white-space: pre-wrap; word-break: brea
   .p-checkbox, .p-radiobutton { transform: scale(1.12); }
   .p-datatable tbody td .p-button-text { min-height: 2.4rem; }
 }
+
+/* Étapes (cycle de vie de la campagne et du sujet) : verticales sur petit écran */
+@media (max-width: 640px) {
+  .p-steps { overflow-x: visible; }
+  .p-steps .p-steps-list { flex-direction: column; align-items: stretch; gap: 0; }
+  .p-steps .p-steps-item { flex: none; justify-content: flex-start; position: relative; padding: .3rem 0; }
+  .p-steps .p-steps-item::before {
+    content: ''; position: absolute; display: block; left: 1rem; top: 0; bottom: 0; width: 0; height: auto; margin: 0;
+    border-top: 0 !important; border-left: 2px solid var(--p-content-border-color);
+  }
+  .p-steps .p-steps-item:first-child::before { top: 50%; }
+  .p-steps .p-steps-item:last-child::before { bottom: 50%; }
+  .p-steps .p-steps-item-link { flex-direction: row; justify-content: flex-start; gap: .75rem; width: 100%; background: transparent; position: relative; z-index: 1; }
+  .p-steps .p-steps-item-number { flex: none; background: var(--p-content-background); }
+  .p-steps .p-steps-item-label { margin: 0; white-space: normal; text-align: left; display: block !important; }
+  .p-steps .p-steps-item-active .p-steps-item-label { font-weight: 600; }
+}
