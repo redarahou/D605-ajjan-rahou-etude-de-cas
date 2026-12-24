@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { ChargementService } from './core/chargement';
+import { TableauxResponsifsService } from './core/tableaux-responsifs';
 import { RouterOutlet } from '@angular/router';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
@@ -39,4 +40,5 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 })
 export class AppComponent {
   readonly chargement = inject(ChargementService);
+  constructor() { inject(TableauxResponsifsService).demarrer(); }
 }

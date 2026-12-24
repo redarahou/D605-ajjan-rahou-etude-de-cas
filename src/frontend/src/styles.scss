@@ -81,3 +81,56 @@ pre.json { margin: 0; font-size: .75rem; white-space: pre-wrap; word-break: brea
 .page, .col-main, .card { min-width: 0; }
 .p-datatable { max-width: 100%; }
 .p-datatable .p-datatable-table-container { overflow-x: auto; }
+
+/* ------------------------------------------------------------------ Adaptation à l'appareil
+   Tablette et téléphone : marges réduites, panneaux et fenêtres limités à la largeur de l'écran,
+   formulaires sur une colonne, grilles en cartes (< 640 px), zones tactiles agrandies. */
+.p-drawer { max-width: 100vw; }
+.p-dialog { max-width: 96vw; }
+.p-select, .p-multiselect, .p-datepicker, .p-inputtext { max-width: 100%; }
+.p-steps { overflow-x: auto; }
+.p-tablist-tab-list { overflow-x: auto; }
+
+@media (max-width: 900px) {
+  .page { padding: 1rem .9rem 3rem; gap: .9rem; }
+  .page-head h1 { font-size: 1.35rem; }
+  .p-drawer { width: 100vw !important; }
+  .col-side { max-width: none; flex-basis: 100%; }
+}
+
+@media (max-width: 640px) {
+  .page { padding: .8rem .6rem 2.5rem; }
+  .card { padding: .85rem; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+  .toolbar, .filtres, .actions { flex-wrap: wrap; }
+  .toolbar > .p-select, .filtres > .p-select, .toolbar > .p-iconfield, .filtres > .p-iconfield,
+  .toolbar > p-select, .filtres > p-select, .toolbar > p-iconfield, .filtres > p-iconfield { flex: 1 1 100%; min-width: 0 !important; }
+  .toolbar .p-select, .filtres .p-select { width: 100%; min-width: 0 !important; }
+  .g2, .g3, .grid { grid-template-columns: 1fr !important; }
+  .p-dialog { width: 96vw !important; }
+  .p-dialog .p-dialog-footer { flex-wrap: wrap; gap: .5rem; }
+  .p-dialog .p-dialog-footer .p-button { flex: 1 1 auto; }
+
+  /* Grilles en cartes : une carte par ligne, « titre de colonne : valeur » */
+  .p-datatable .p-datatable-table-container { overflow-x: visible; }
+  .p-datatable table { min-width: 0 !important; width: 100%; }
+  .p-datatable thead { display: none; }
+  .p-datatable tbody, .p-datatable tbody tr, .p-datatable tbody td { display: block; width: 100%; }
+  .p-datatable tbody tr { border: 1px solid var(--p-content-border-color); border-radius: 10px; margin: 0 0 .6rem; padding: .35rem .6rem;
+    background: var(--p-content-background); }
+  .p-datatable tbody td { border: 0 !important; padding: .3rem 0 !important; text-align: left !important; white-space: normal !important;
+    display: flex; gap: .6rem; align-items: baseline; }
+  .p-datatable tbody td[data-label]:not([data-label=""])::before { content: attr(data-label); flex: 0 0 38%; font-size: .78rem; font-weight: 600;
+    color: var(--p-text-muted-color); }
+  .p-datatable tbody td[data-label=""] { justify-content: flex-end; }
+  .p-datatable tbody td[colspan] { display: block; }
+  .p-datatable tbody td[colspan]::before { content: none !important; }
+  .p-datatable .p-paginator { flex-wrap: wrap; justify-content: center; }
+}
+
+/* Écrans tactiles : boutons d'icône et cases plus faciles à toucher */
+@media (pointer: coarse) {
+  .p-button.p-button-icon-only { min-width: 2.6rem; min-height: 2.6rem; }
+  .p-checkbox, .p-radiobutton { transform: scale(1.12); }
+  .p-datatable tbody td .p-button-text { min-height: 2.4rem; }
+}
