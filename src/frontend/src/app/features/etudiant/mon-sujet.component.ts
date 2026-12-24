@@ -256,7 +256,7 @@ export class MonSujetComponent implements OnInit, OnDestroy {
     if (!this.idCampagne) return;
     if (manuel) this.rafraichissement.set(true);
     const avant = JSON.stringify(this.sujet());
-    this.api.monSujet(this.idCampagne).subscribe({
+    this.api.monSujet(this.idCampagne, !manuel).subscribe({
       next: (r) => {
         this.rafraichissement.set(false);
         this.campagne.set(r.campagne);

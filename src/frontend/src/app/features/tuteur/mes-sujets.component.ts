@@ -254,7 +254,7 @@ export class MesSujetsComponent implements OnInit, OnDestroy {
     if (!this.idCampagne) return;
     const id = this.idCampagne;
     this.ecouter(id);
-    this.api.sujetsAffectes(id).subscribe({
+    this.api.sujetsAffectes(id, auto).subscribe({
       next: (r) => {
         if (id !== this.idCampagne) return;
         const empreinte = JSON.stringify([r.campagne, r.mesSujets, r.toutes, r.libres ?? []]);

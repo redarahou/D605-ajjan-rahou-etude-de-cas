@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { silencieux } from './chargement';
 import { CampagneResume, ChampEligible, Critere, NotificationApp, Positionnement, PreferenceSaisie, Solution, SujetEtudiant, ValeurProposee, Delegation,
 } from './metier';
 
@@ -165,8 +166,8 @@ export class MetierApiService {
   proposerSujet(idSujet: number, motif: string): Observable<{ message: string }> {
     return this.http.post<{ message: string }>(`${this.api}/tuteur/sujets/${idSujet}/proposer`, { motif });
   }
-  sujetsAffectes(id: number): Observable<{ campagne: Ligne; mesSujets: Ligne[]; toutes: Ligne[]; libres?: Ligne[] }> {
-    return this.http.get<{ campagne: Ligne; mesSujets: Ligne[]; toutes: Ligne[]; libres?: Ligne[] }>(`${this.api}/tuteur/campagnes/${id}/sujets-affectes`);
+  sujetsAffectes(id: number, fond = false): Observable<{ campagne: Ligne; mesSujets: Ligne[]; toutes: Ligne[]; libres?: Ligne[] }> {
+    return this.http.get<{ campagne: Ligne; mesSujets: Ligne[]; toutes: Ligne[]; libres?: Ligne[] }>(`${this.api}/tuteur/campagnes/${id}/sujets-affectes`, { context: silencieux(fond) });
   }
   contester(idAffectation: number, d: { typeDemande: 1 | 2; idSujetDemande: number | null; motif: string }): Observable<{ message: string }> {
     return this.http.post<{ message: string }>(`${this.api}/tuteur/affectations/${idAffectation}/contester`, d);
@@ -191,8 +192,8 @@ export class MetierApiService {
   referentielsEtudiant(): Observable<{ types: Ligne[]; domaines: Ligne[]; secteurs: Ligne[] }> {
     return this.http.get<{ types: Ligne[]; domaines: Ligne[]; secteurs: Ligne[] }>(`${this.api}/etudiant/referentiels`);
   }
-  monSujet(idCampagne: number): Observable<{ campagne: Ligne; sujet: SujetEtudiant | null }> {
-    return this.http.get<{ campagne: Ligne; sujet: SujetEtudiant | null }>(`${this.api}/etudiant/campagnes/${idCampagne}/sujet`);
+  monSujet(idCampagne: number, fond = false): Observable<{ campagne: Ligne; sujet: SujetEtudiant | null }> {
+    return this.http.get<{ campagne: Ligne; sujet: SujetEtudiant | null }>(`${this.api}/etudiant/campagnes/${idCampagne}/sujet`, { context: silencieux(fond) });
   }
   deposerSujet(idCampagne: number, d: Ligne): Observable<SujetEtudiant> {
     return this.http.post<SujetEtudiant>(`${this.api}/etudiant/campagnes/${idCampagne}/sujet`, d);
@@ -218,7 +219,7 @@ export class MetierApiService {
 
   // ---------- Notifications ----------
   notifications(): Observable<{ nonLues: number; notifications: NotificationApp[] }> {
-    return this.http.get<{ nonLues: number; notifications: NotificationApp[] }>(`${this.api}/notifications`);
+    return this.http.get<{ nonLues: number; notifications: NotificationApp[] }>(`${this.api}/notifications`, { context: silencieux() });
   }
   marquerLues(): Observable<Ligne> {
     return this.http.post<Ligne>(`${this.api}/notifications/lues`, {});
