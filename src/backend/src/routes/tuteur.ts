@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma, enTantQue } from '../lib/prisma';
 import { HttpError, asyncHandler, jsonSafe } from '../lib/http';
 import { notifier } from '../lib/notifications';
+import { ficheEntreprise } from '../lib/entreprise';
 import { normaliser } from '../lib/affectation';
 import { niveauxDeCampagne, synchroniserRegles } from '../lib/campagnes';
 
@@ -342,6 +343,15 @@ tuteurRouter.post('/sujets/:id/proposer', asyncHandler(async (req, res) => {
       `Un tuteur propose d’encadrer le sujet sans tuteur « ${s.titre} ».`, c.idCampagne);
   });
   res.status(201).json({ message: 'Proposition envoyée au responsable de stage.' });
+}));
+
+/** GET /api/tuteur/sujets/:id/entreprise : coordonnées de l'entreprise, réservées au tuteur courant du sujet. */
+tuteurRouter.get('/sujets/:id/entreprise', asyncHandler(async (req, res) => {
+  const idSujet = idParam.parse(req.params.id);
+  if (!await prisma.affectation.findFirst({ where: { idSujet, estCourante: true, idEnseignant: moi(req) } })) {
+    throw new HttpError(403, 'Ces informations sont réservées au tuteur du sujet.');
+  }
+  res.json(jsonSafe(await ficheEntreprise(idSujet)));
 }));
 
 tuteurRouter.get('/demandes', asyncHandler(async (req, res) => {

@@ -9,6 +9,7 @@ import { cloturerSoumission, cloturerValidation, echeanceDepassee, frParis, jour
 import { donneesSujet, resoudreSecteur, sujetSchema } from '../../lib/sujets';
 import { STATUTS_CAMPAGNE, STATUT_ANNULEE, campagneDuResponsable, etudiantsDeLaCampagne, exigerResponsableStage, exigerNonAnnulee, exigerStatut, niveauDuSujet, niveauxDeCampagne, synchroniserRegles } from '../../lib/campagnes';
 import { Contexte, calculer, chargerContexte, evaluer } from '../../lib/affectation';
+import { ficheEntreprise } from '../../lib/entreprise';
 
 /**
  * Pilotage des campagnes par le responsable de stage (spécifications § 3.2.2.1 à 3.2.2.7 et § 3.2.2.11).
@@ -387,6 +388,15 @@ campagnesRouter.get('/campagnes/:id/sujets/:idSujet', asyncHandler(async (req, r
  *  - statuts 3 à 5 : le tuteur peut être choisi tout de suite (sinon via l'ajustement manuel) ;
  *  - statut 6 : le tuteur est obligatoire et l'affectation est validée immédiatement, sans rouvrir la campagne.
  */
+/** GET /campagnes/:id/sujets/:idSujet/entreprise : coordonnées de l'entreprise et du référent (consultation). */
+campagnesRouter.get('/campagnes/:id/sujets/:idSujet/entreprise', asyncHandler(async (req, res) => {
+  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req));
+  const f = await ficheEntreprise(idParam.parse(req.params.idSujet));
+  const s = await prisma.sujetStage.findUniqueOrThrow({ where: { idSujet: f.idSujet } });
+  if (s.idCampagne !== c.idCampagne) throw new HttpError(404, 'Sujet introuvable dans cette campagne.');
+  res.json(jsonSafe(f));
+}));
+
 campagnesRouter.post('/campagnes/:id/sujets', asyncHandler(async (req, res) => {
   const idCampagne = idParam.parse(req.params.id);
   const c = await campagneDuResponsable(idCampagne, moi(req), 'GERER_SUJETS');

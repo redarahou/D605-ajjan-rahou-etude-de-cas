@@ -166,6 +166,12 @@ export class MetierApiService {
   validerPositionnement(id: number): Observable<Ligne> {
     return this.http.post<Ligne>(`${this.api}/tuteur/campagnes/${id}/positionnement/valider`, {});
   }
+  entrepriseSujetPilotage(idCampagne: number, idSujet: number): Observable<Ligne> {
+    return this.http.get<Ligne>(`${this.api}/pilotage/campagnes/${idCampagne}/sujets/${idSujet}/entreprise`);
+  }
+  entrepriseSujetTuteur(idSujet: number): Observable<Ligne> {
+    return this.http.get<Ligne>(`${this.api}/tuteur/sujets/${idSujet}/entreprise`);
+  }
   proposerSujet(idSujet: number, motif: string): Observable<{ message: string }> {
     return this.http.post<{ message: string }>(`${this.api}/tuteur/sujets/${idSujet}/proposer`, { motif });
   }

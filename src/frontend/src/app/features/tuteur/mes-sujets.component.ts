@@ -3,6 +3,7 @@ import { FiltreListe, PeriodeFiltreService, campagneParDefaut } from '../../core
 import { FiltreCampagnesComponent } from '../../shared/filtre-campagnes.component';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '../../core/supabase';
+import { FicheEntrepriseComponent } from '../../shared/fiche-entreprise.component';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TableModule } from 'primeng/table';
@@ -24,7 +25,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
 @Component({
   selector: 'app-mes-sujets',
   standalone: true,
-  imports: [FiltreCampagnesComponent, DatePipe, DecimalPipe, FormsModule, TableModule, TagModule, ButtonModule, SelectModule, DialogModule, RadioButtonModule, TextareaModule, MessageModule],
+  imports: [FiltreCampagnesComponent, DatePipe, DecimalPipe, FormsModule, TableModule, TagModule, ButtonModule, SelectModule, DialogModule, RadioButtonModule, TextareaModule, MessageModule, FicheEntrepriseComponent],
   template: `
     <div class="page">
       <div class="page-head">
@@ -83,6 +84,9 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
             <div>Dates : <b>{{ s['dateDebutStage'] | date: 'dd/MM/yyyy' }} → {{ s['dateFinStage'] | date: 'dd/MM/yyyy' }}</b></div>
             <div>Stagiaire(s) : <b>{{ s['stagiaires'] }}</b></div>
             @if (s['referentEntreprise']) { <div>Référent entreprise : <b>{{ s['referentEntreprise'] }} {{ s['emailReferentEntreprise'] ?? '' }}</b></div> }
+          </div>
+          <div class="actions" style="justify-content:flex-start;margin:.3rem 0 0">
+            <p-button label="Coordonnées de l'entreprise" icon="pi pi-building" size="small" severity="secondary" [text]="true" (onClick)="voirEntreprise(s['idSujet'])" />
           </div>
           @if (s['statutDemande'] !== null && s['statutDemande'] !== undefined) {
             <p class="small">Demande de modification : <b>{{ statutsDemande[s['statutDemande']] }}</b></p>
@@ -171,6 +175,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
         <p-button label="Envoyer la demande" [loading]="enCours()" [disabled]="motif.trim().length < 5 || (typeDemande === 2 && !idSujetDemande)" (onClick)="envoyer()" />
       </ng-template>
     </p-dialog>
+    <app-fiche-entreprise [fiche]="ficheEntreprise()" (fermer)="ficheEntreprise.set(null)" />
   `,
   styles: [`
     .libres .libre { display: flex; gap: .8rem; align-items: center; padding: .6rem 0; border-top: 1px solid var(--p-content-border-color); flex-wrap: wrap; }
@@ -178,6 +183,11 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
   `],
 })
 export class MesSujetsComponent implements OnInit, OnDestroy {
+  readonly ficheEntreprise = signal<Ligne | null>(null);
+  voirEntreprise(idSujet: number): void {
+    this.api.entrepriseSujetTuteur(idSujet).subscribe({ next: (f) => this.ficheEntreprise.set(f), error: (e) => this.erreur(e) });
+  }
+
   private readonly api = inject(MetierApiService);
   private readonly toast = inject(MessageService);
   readonly f = new FiltreListe<Ligne>(inject(PeriodeFiltreService));

@@ -18,6 +18,7 @@ import { MetierApiService } from '../../core/metier-api.service';
 import { messageErreur } from '../../core/admin-api.service';
 import { CampagneResume, DroitDelegue, STATUTS_SUJET, exporterCsv, peut, severiteSujet } from '../../core/metier';
 import { CampagneSelecteurComponent } from '../../shared/campagne-selecteur.component';
+import { FicheEntrepriseComponent } from '../../shared/fiche-entreprise.component';
 
 type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -25,7 +26,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
 @Component({
   selector: 'app-sujets-campagne',
   standalone: true,
-  imports: [DatePipe, FormsModule, TableModule, TagModule, ButtonModule, DrawerModule, InputTextModule, IconFieldModule, InputIconModule, SelectModule, DatePickerModule, TextareaModule, MessageModule, MultiSelectModule, CampagneSelecteurComponent],
+  imports: [DatePipe, FormsModule, TableModule, TagModule, ButtonModule, DrawerModule, InputTextModule, IconFieldModule, InputIconModule, SelectModule, DatePickerModule, TextareaModule, MessageModule, MultiSelectModule, CampagneSelecteurComponent, FicheEntrepriseComponent],
   template: `
     <div class="page">
       <div class="page-head">
@@ -69,6 +70,8 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
             <td><p-tag [value]="statutsSujet[s.statut]" [severity]="sevSujet(s.statut)" /></td>
             <td class="small">{{ s.tuteur ?? '—' }}</td>
             <td style="text-align:right;white-space:nowrap">
+              <p-button icon="pi pi-building" size="small" [text]="true" severity="secondary" ariaLabel="Coordonnées de l'entreprise" title="Coordonnées de l'entreprise et du référent"
+                        (onClick)="$event.stopPropagation(); voirEntreprise(s.idSujet)" />
               @if (modifiable()) {
                 <p-button icon="pi pi-pencil" size="small" [text]="true" ariaLabel="Modifier le sujet" title="Modifier le sujet"
                           (onClick)="$event.stopPropagation(); modifierDepuisGrille(s)" />
@@ -180,6 +183,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
         }
       }
     </p-drawer>
+    <app-fiche-entreprise [fiche]="ficheEntreprise()" (fermer)="ficheEntreprise.set(null)" />
   `,
   styles: `
     .form-sujet { display: flex; flex-direction: column; gap: .7rem; }
@@ -189,6 +193,16 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
   `,
 })
 export class SujetsCampagneComponent {
+  readonly ficheEntreprise = signal<Record<string, any> | null>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
+  voirEntreprise(idSujet: number): void {
+    const c = this.campagne();
+    if (!c) return;
+    this.api.entrepriseSujetPilotage(c.idCampagne, idSujet).subscribe({
+      next: (f) => this.ficheEntreprise.set(f),
+      error: (e) => this.toast.add({ severity: 'error', summary: 'Erreur', detail: messageErreur(e), life: 6000 }),
+    });
+  }
+
   private readonly api = inject(MetierApiService);
   private readonly toast = inject(MessageService);
   private readonly confirmation = inject(ConfirmationService);
