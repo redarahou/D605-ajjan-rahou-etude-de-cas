@@ -62,6 +62,9 @@ export class MetierApiService {
   annulerCampagne(id: number, motif: string): Observable<{ message: string }> {
     return this.http.post<{ message: string }>(`${this.api}/pilotage/campagnes/${id}/annuler`, { motif });
   }
+  rouvrirValidation(id: number, dateClotureValidationTuteurs: Date): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.api}/pilotage/campagnes/${id}/rouvrir-validation`, { dateClotureValidationTuteurs });
+  }
   phaseSuivante(id: number): Observable<{ statut: number; libelle: string }> {
     return this.http.post<{ statut: number; libelle: string }>(`${this.api}/pilotage/campagnes/${id}/phase-suivante`, {});
   }

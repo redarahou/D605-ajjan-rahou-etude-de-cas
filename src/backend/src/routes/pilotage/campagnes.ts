@@ -275,6 +275,27 @@ async function tuteursAffectes(tx: Prisma.TransactionClient, idCampagne: number)
  * Passage à la phase suivante (cycle de vie § 4.4.3). Le lancement du calcul (2 → 3) et la validation
  * finale (5 → 6) ont leurs propres routes, car ils exigent des contrôles et des traitements dédiés.
  */
+/**
+ * POST /campagnes/:id/rouvrir-validation { dateClotureValidationTuteurs }
+ * Prolongation : tant que la validation finale n'est pas exécutée (statut 5), le responsable rouvre la validation
+ * des tuteurs jusqu'à une nouvelle date de clôture (aujourd'hui ou plus tard) ; les tuteurs affectés sont notifiés.
+ */
+campagnesRouter.post('/campagnes/:id/rouvrir-validation', asyncHandler(async (req, res) => {
+  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req), 'GERER_CAMPAGNE');
+  exigerNonAnnulee(c.statut);
+  if (c.statut === 4) throw new HttpError(409, 'La validation des tuteurs est déjà ouverte : modifiez sa date de clôture pour la prolonger.');
+  if (c.statut !== 5) throw new HttpError(409, c.statut === 6
+    ? 'La validation finale est exécutée : la validation des tuteurs ne peut plus être rouverte.'
+    : 'La validation des tuteurs n’a pas encore été ouverte.');
+  const { dateClotureValidationTuteurs: date } = z.object({ dateClotureValidationTuteurs: z.coerce.date() }).parse(req.body);
+  if (jourParis(date) < jourParis(new Date())) throw new HttpError(400, 'La nouvelle date de clôture doit être aujourd’hui ou plus tard.');
+  await enTantQue(moi(req), async (tx) => {
+    await tx.campagneStage.update({ where: { idCampagne: c.idCampagne }, data: { dateClotureValidationTuteurs: date } });
+    if (!await rouvrirValidation(tx, c, date)) throw new HttpError(409, 'La campagne a changé de phase : actualisez la page.');
+  });
+  res.json({ message: `Validation des tuteurs rouverte jusqu’au ${frParis(date)} inclus : les tuteurs affectés sont notifiés.` });
+}));
+
 campagnesRouter.post('/campagnes/:id/phase-suivante', asyncHandler(async (req, res) => {
   const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req), 'GERER_CAMPAGNE');
   const maintenant = new Date();

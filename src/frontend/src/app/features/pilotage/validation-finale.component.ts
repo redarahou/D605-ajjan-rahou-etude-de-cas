@@ -46,7 +46,9 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
           } @else {
             <div class="actions" style="justify-content:flex-start">
               <p-button label="Valider et publier les résultats" icon="pi pi-verified" [disabled]="!x['ok']" [loading]="enCours()" (onClick)="valider()" />
+              <p-button label="Rouvrir la validation des tuteurs" icon="pi pi-replay" severity="secondary" [outlined]="true" routerLink="/pilotage/campagnes" />
             </div>
+            <p class="help">Besoin de plus de temps pour les tuteurs ? Rouvrez la validation (prolongation) depuis « Campagnes de stage » tant que la validation finale n'est pas exécutée.</p>
           }
         </div>
       }

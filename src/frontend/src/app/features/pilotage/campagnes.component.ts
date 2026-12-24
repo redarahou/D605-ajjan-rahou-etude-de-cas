@@ -105,7 +105,7 @@ const ACTIONS: Record<number, { libelle: string; message: string; lien?: string 
           } @else if (c.statut === 4 && c.dateClotureValidationTuteurs) {
             <p class="help"><i class="pi pi-clock"></i> Clôture automatique de la validation à la fin du {{ c.dateClotureValidationTuteurs | date: 'dd/MM/yyyy' }} (date prévisionnelle, modifiable).</p>
           } @else if (c.statut === 2 || c.statut === 5) {
-            <p class="help"><i class="pi pi-replay"></i> Pour rouvrir la phase, prolongez sa date de clôture (bouton « Modifier »){{ c.statut === 2 ? ' tant que l’affectation n’est pas calculée' : '' }}.</p>
+            <p class="help"><i class="pi pi-replay"></i> @if (c.statut === 5) { Tant que la validation finale n’est pas exécutée, vous pouvez rouvrir la validation des tuteurs (bouton « Rouvrir la validation » ou nouvelle date de clôture via « Modifier »). } @else { Pour rouvrir la phase, prolongez sa date de clôture (bouton « Modifier ») tant que l’affectation n’est pas calculée. }</p>
           }
           @if (c.statut >= 3 && c.statut <= 5) {
             <p class="help"><i class="pi pi-lock"></i> Affectation calculée{{ c.statut >= 4 ? ' et validation des tuteurs ouverte' : '' }} : la phase de soumission ne peut plus être rouverte.</p>
@@ -114,6 +114,9 @@ const ACTIONS: Record<number, { libelle: string; message: string; lien?: string 
             <div class="actions" style="justify-content:flex-start">
               @if (a.lien) {
                 <p-button [label]="a.libelle" icon="pi pi-arrow-right" iconPos="right" [routerLink]="a.lien" />
+                @if (c.statut === 5 && peut(c, 'GERER_CAMPAGNE')) {
+                  <p-button label="Rouvrir la validation (prolongation)" icon="pi pi-replay" severity="secondary" [outlined]="true" (onClick)="ouvrirProlongation(c)" />
+                }
               } @else if (peut(c, 'GERER_CAMPAGNE')) {
                 <p-button [label]="a.libelle" icon="pi pi-forward" [loading]="enCours()" (onClick)="phaseSuivante(c, a.message)" />
               } @else {
@@ -129,6 +132,18 @@ const ACTIONS: Record<number, { libelle: string; message: string; lien?: string 
       }
     </div>
 
+    <p-dialog header="Rouvrir la validation des tuteurs" [visible]="!!aProlonger()" (visibleChange)="!$event && aProlonger.set(null)" [modal]="true" [style]="{ width: '30rem' }" [breakpoints]="{ '640px': '95vw' }">
+      <p class="help">Tant que la validation finale n'est pas exécutée, vous pouvez prolonger la validation : la campagne repasse en « Validation des tuteurs ouverte », les tuteurs affectés sont notifiés et peuvent de nouveau contester ou proposer d'encadrer un sujet sans tuteur.</p>
+      <div class="field">
+        <label for="dp">Nouvelle date de clôture *</label>
+        <p-datepicker inputId="dp" [(ngModel)]="dateProlongation" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" [minDate]="aujourdhui" />
+      </div>
+      <p class="help">Clôture automatique à la fin de ce jour, ou manuelle avant.</p>
+      <ng-template #footer>
+        <p-button label="Annuler" severity="secondary" [text]="true" (onClick)="aProlonger.set(null)" />
+        <p-button label="Rouvrir la validation" icon="pi pi-replay" [disabled]="!dateProlongation" [loading]="enCours()" (onClick)="prolonger()" />
+      </ng-template>
+    </p-dialog>
     <p-dialog [visible]="!!aAnnuler()" (visibleChange)="!$event && aAnnuler.set(null)" [modal]="true" [style]="{ width: '32rem' }" header="Annuler la campagne">
       <div style="display:flex;flex-direction:column;gap:.7rem">
         <p style="margin:0">L'annulation de « {{ aAnnuler()?.titre }} » est <b>définitive</b> :</p>
@@ -365,6 +380,28 @@ export class CampagnesComponent implements OnInit {
           error: (e) => { this.enCours.set(false); this.erreur(e); },
         });
       },
+    });
+  }
+
+  // ---------- Prolongation de la validation des tuteurs (statut 5, avant la validation finale)
+  readonly aProlonger = signal<CampagneResume | null>(null);
+  dateProlongation: Date | null = null;
+  readonly aujourdhui = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; })();
+
+  ouvrirProlongation(c: CampagneResume): void {
+    const d = new Date(this.aujourdhui);
+    d.setDate(d.getDate() + 7);
+    this.dateProlongation = d;
+    this.aProlonger.set(c);
+  }
+
+  prolonger(): void {
+    const c = this.aProlonger();
+    if (!c || !this.dateProlongation) return;
+    this.enCours.set(true);
+    this.api.rouvrirValidation(c.idCampagne, this.dateProlongation).subscribe({
+      next: (r) => { this.enCours.set(false); this.aProlonger.set(null); this.toast.add({ severity: 'success', summary: r.message, life: 7000 }); this.charger(); },
+      error: (e) => { this.enCours.set(false); this.erreur(e); },
     });
   }
 
