@@ -31,6 +31,10 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
       display: flex; align-items: center; gap: .55rem; padding: .45rem .9rem; border-radius: 999px; font-size: .85rem;
       background: var(--p-content-background); color: var(--p-text-color); border: 1px solid var(--p-content-border-color);
       box-shadow: 0 6px 18px rgba(15, 23, 42, .14); }
+    /* Ordinateur : au centre de l'écran */
+    @media (min-width: 768px) {
+      .chargement-badge { top: 50%; transform: translate(-50%, -50%); padding: .8rem 1.3rem; font-size: .95rem; gap: .7rem; }
+    }
   `],
 })
 export class AppComponent {
