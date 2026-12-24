@@ -227,10 +227,10 @@ tuteurRouter.get('/campagnes/:id/sujets-affectes', asyncHandler(async (req, res)
     dateOuvertureValidationTuteurs: c.dateOuvertureValidationTuteurs, dateClotureValidationTuteurs: c.dateClotureValidationTuteurs,
   };
   if (c.statut < 3) {
-    res.json({ campagne, mesSujets: [], toutes: [] });
+    res.json({ campagne, mesSujets: [], toutes: [], libres: [] });
     return;
   }
-  const [mesSujets, toutes] = await Promise.all([
+  const [mesSujets, toutes, libres] = await Promise.all([
     prisma.$queryRaw`
       select a.id_affectation as "idAffectation", a.statut, a.rang_preference_satisfaite as rang, a.score::float as score,
              s.id_sujet as "idSujet", s.code_sujet as "codeSujet", s.titre, s.description, s.nom_entreprise as "nomEntreprise",
@@ -258,8 +258,24 @@ tuteurRouter.get('/campagnes/:id/sujets-affectes', asyncHandler(async (req, res)
       join public.utilisateur u on u.id_utilisateur = a.id_enseignant
       where s.id_campagne = ${c.idCampagne} and a.est_courante
       order by s.titre`,
+    // Sujets restés sans tuteur après le calcul : le tuteur peut proposer de les encadrer pendant la validation
+    prisma.$queryRaw`
+      select s.id_sujet as "idSujet", s.code_sujet as "codeSujet", s.titre, s.description, s.nom_entreprise as "nomEntreprise",
+             t.libelle as "typeStage", d.libelle || coalesce(' › ' || sd.libelle, '') as domaine,
+             s.lieu_ville || ' (' || s.lieu_code_postal || ')' as lieu, s.date_debut_stage as "dateDebutStage", s.date_fin_stage as "dateFinStage",
+             (select dm.statut from public.demande_modification dm where dm.type_demande = 3 and dm.id_sujet_demande = s.id_sujet
+                and dm.id_enseignant_demandeur = ${moi(req)}::uuid order by dm.date_demande desc limit 1) as "statutProposition",
+             (select count(*)::int from public.demande_modification dm where dm.type_demande = 3 and dm.id_sujet_demande = s.id_sujet
+                and dm.statut = 0) as "propositions"
+      from public.sujet_stage s
+      join public.type_stage t on t.id_type_stage = s.id_type_stage
+      join public.domaine_sujet d on d.id_domaine_sujet = s.id_domaine
+      left join public.domaine_sujet sd on sd.id_domaine_sujet = s.id_sous_domaine
+      where s.id_campagne = ${c.idCampagne} and s.statut in (2, 3)
+        and not exists (select 1 from public.affectation a where a.id_sujet = s.id_sujet and a.est_courante)
+      order by s.titre`,
   ]);
-  res.json({ campagne, mesSujets, toutes });
+  res.json({ campagne, mesSujets, toutes, libres });
 }));
 
 /** « Contester » : retrait ou préférence pour un autre sujet, motif obligatoire (validation des tuteurs ouverte). */
@@ -300,14 +316,42 @@ tuteurRouter.post('/affectations/:id/contester', asyncHandler(async (req, res) =
   res.status(201).json({ message: 'Demande envoyée au responsable de stage.' });
 }));
 
+/**
+ * « Proposer d'encadrer » un sujet resté sans tuteur après le calcul (type 3, motif obligatoire), pendant la validation
+ * des tuteurs. Le responsable de stage arbitre si plusieurs tuteurs se proposent ; la capacité est contrôlée à l'acceptation.
+ */
+tuteurRouter.post('/sujets/:id/proposer', asyncHandler(async (req, res) => {
+  const idSujet = idParam.parse(req.params.id);
+  const { motif } = z.object({ motif: z.string().trim().min(5, 'Le motif est obligatoire.').max(1000) }).parse(req.body);
+  const s = await prisma.sujetStage.findUnique({ where: { idSujet } });
+  if (!s) throw new HttpError(404, 'Sujet introuvable.');
+  const c = await prisma.campagneStage.findUniqueOrThrow({ where: { idCampagne: s.idCampagne } });
+  if (c.statut !== 4) throw new HttpError(409, 'Les propositions ne sont possibles que pendant la validation des tuteurs.');
+  if (![2, 3].includes(s.statut) || await prisma.affectation.findFirst({ where: { idSujet, estCourante: true } })) {
+    throw new HttpError(409, 'Ce sujet a déjà un tuteur.');
+  }
+  if (!await prisma.enseignant.findUnique({ where: { idEnseignant: moi(req) } })) throw new HttpError(403, 'Réservé aux enseignants.');
+  if (await prisma.demandeModification.findFirst({ where: { typeDemande: 3, idSujetDemande: idSujet, idEnseignantDemandeur: moi(req), statut: 0 } })) {
+    throw new HttpError(409, 'Vous avez déjà proposé d’encadrer ce sujet.');
+  }
+  await enTantQue(moi(req), async (tx) => {
+    await tx.demandeModification.create({
+      data: { idAffectation: null, idEnseignantDemandeur: moi(req), typeDemande: 3, idSujetDemande: idSujet, motif },
+    });
+    await notifier(tx, [c.idResponsable], 'DEMANDE_MODIFICATION', 'Proposition d’encadrement',
+      `Un tuteur propose d’encadrer le sujet sans tuteur « ${s.titre} ».`, c.idCampagne);
+  });
+  res.status(201).json({ message: 'Proposition envoyée au responsable de stage.' });
+}));
+
 tuteurRouter.get('/demandes', asyncHandler(async (req, res) => {
   res.json(await prisma.$queryRaw`
     select dm.id_demande_modification as "idDemande", dm.type_demande as "typeDemande", dm.motif, dm.statut,
            dm.date_demande as "dateDemande", dm.date_traitement as "dateTraitement", dm.commentaire_traitement as commentaire,
            s.titre, s.code_sujet as "codeSujet", sd.titre as "titreSujetDemande", c.titre as campagne
     from public.demande_modification dm
-    join public.affectation a using (id_affectation)
-    join public.sujet_stage s on s.id_sujet = a.id_sujet
+    left join public.affectation a using (id_affectation)
+    join public.sujet_stage s on s.id_sujet = coalesce(a.id_sujet, dm.id_sujet_demande)
     join public.campagne_stage c on c.id_campagne = s.id_campagne
     left join public.sujet_stage sd on sd.id_sujet = dm.id_sujet_demande
     where dm.id_enseignant_demandeur = ${moi(req)}::uuid

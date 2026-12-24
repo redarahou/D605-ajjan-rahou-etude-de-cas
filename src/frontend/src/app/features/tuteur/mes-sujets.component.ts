@@ -46,7 +46,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
               } @else {
                 Sa date d'ouverture n'est pas encore fixée par le responsable de stage.
               }
-              Vous pourrez alors consulter les sujets qui vous sont proposés et, si besoin, contester une affectation.
+              Vous pourrez alors consulter les sujets qui vous sont proposés, contester une affectation si besoin et proposer d'encadrer un sujet resté sans tuteur.
             </span>
           </p-message>
         } @else if (i['statut'] === 4) {
@@ -90,6 +90,44 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
         @if (info() && info()!['statut'] >= 3) { <p class="help">Aucun sujet ne vous est affecté sur cette campagne.</p> }
       }
 
+      @if (libres().length) {
+        <div class="card libres">
+          <div class="page-head">
+            <div>
+              <h2 style="font-size:1.05rem"><i class="pi pi-inbox"></i> Sujets sans tuteur ({{ libres().length }})</h2>
+              <p class="small">
+                @if (info()?.['statut'] === 4) {
+                  Ces sujets n'ont pas trouvé de tuteur au calcul. Vous pouvez proposer d'en encadrer un (motif obligatoire) ; le responsable de stage arbitre si plusieurs tuteurs se proposent.
+                } @else if ((info()?.['statut'] ?? 0) < 4) {
+                  Ces sujets n'ont pas trouvé de tuteur au calcul. Vous pourrez proposer d'en encadrer un dès l'ouverture de la validation des tuteurs.
+                } @else {
+                  La validation des tuteurs est close : le responsable de stage affecte ces sujets.
+                }
+              </p>
+            </div>
+          </div>
+          @for (l of libres(); track l['idSujet']) {
+            <div class="libre">
+              <div style="flex:1;min-width:0">
+                <b>{{ l['titre'] }}</b> <span class="small">· {{ l['codeSujet'] }} · {{ l['nomEntreprise'] }}</span>
+                <div class="small">{{ l['typeStage'] }} · {{ l['domaine'] }} · {{ l['lieu'] }} · {{ l['dateDebutStage'] | date: 'dd/MM/yyyy' }} → {{ l['dateFinStage'] | date: 'dd/MM/yyyy' }}</div>
+                @if (l['description']) { <div class="small desc">{{ l['description'] }}</div> }
+              </div>
+              <div class="toolbar" style="flex:none">
+                @if (l['statutProposition'] === 0) {
+                  <p-tag value="Proposition envoyée" severity="info" />
+                } @else {
+                  @if (l['statutProposition'] === 2) { <p-tag value="Proposition non retenue" severity="secondary" /> }
+                  @if (info()?.['statut'] === 4) {
+                    <p-button label="Proposer d'encadrer" icon="pi pi-user-plus" size="small" [outlined]="true" (onClick)="ouvrirProposition(l)" />
+                  }
+                }
+                @if (l['propositions'] > 0 && l['statutProposition'] !== 0) { <span class="small">{{ l['propositions'] }} proposition(s) en cours</span> }
+              </div>
+            </div>
+          }
+        </div>
+      }
       @if (toutes().length) {
         <h2>Ensemble des affectations proposées</h2>
         <p-table [value]="toutes()" [paginator]="toutes().length > 15" [rows]="15" styleClass="p-datatable-sm">
@@ -100,6 +138,18 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
         </p-table>
       }
     </div>
+
+    <p-dialog [visible]="!!proposition()" (visibleChange)="!$event && proposition.set(null)" [modal]="true" [style]="{ width: '34rem' }" [breakpoints]="{ '640px': '95vw' }" header="Proposer d'encadrer ce sujet">
+      <div style="display:flex;flex-direction:column;gap:.8rem">
+        <p class="small">« {{ proposition()?.['titre'] }} » · {{ proposition()?.['nomEntreprise'] }}</p>
+        <p class="help">Le responsable de stage examine votre proposition. Si elle dépasse votre capacité déclarée, il peut l'accepter par dérogation.</p>
+        <div class="field"><label for="motifP">Motif *</label><textarea pTextarea id="motifP" rows="4" [(ngModel)]="motifProposition" placeholder="Ex. : sujet dans mon domaine, entreprise que je connais"></textarea></div>
+      </div>
+      <ng-template #footer>
+        <p-button label="Annuler" severity="secondary" [outlined]="true" (onClick)="proposition.set(null)" />
+        <p-button label="Envoyer la proposition" icon="pi pi-send" [loading]="enCours()" [disabled]="motifProposition.trim().length < 5" (onClick)="proposer()" />
+      </ng-template>
+    </p-dialog>
 
     <p-dialog [visible]="!!contestee()" (visibleChange)="!$event && contestee.set(null)" [modal]="true" [style]="{ width: '34rem' }" header="Contester l'affectation">
       <div style="display:flex;flex-direction:column;gap:.8rem">
@@ -117,6 +167,10 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
       </ng-template>
     </p-dialog>
   `,
+  styles: [`
+    .libres .libre { display: flex; gap: .8rem; align-items: center; padding: .6rem 0; border-top: 1px solid var(--p-content-border-color); flex-wrap: wrap; }
+    .libres .desc { margin-top: .2rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  `],
 })
 export class MesSujetsComponent implements OnInit {
   private readonly api = inject(MetierApiService);
@@ -126,6 +180,9 @@ export class MesSujetsComponent implements OnInit {
   readonly mesSujets = signal<Ligne[]>([]);
   readonly toutes = signal<Ligne[]>([]);
   readonly contestee = signal<Ligne | null>(null);
+  readonly libres = signal<Ligne[]>([]);
+  readonly proposition = signal<Ligne | null>(null);
+  motifProposition = '';
   readonly enCours = signal(false);
   readonly autresSujets = computed(() => this.toutes().filter((a) => !a['estMoi']).map((a) => ({ idSujet: a['idSujet'], libelle: `${a['titre']} (${a['tuteur']})` })));
   readonly statutsCampagne = STATUTS_CAMPAGNE;
@@ -151,8 +208,23 @@ export class MesSujetsComponent implements OnInit {
   charger(): void {
     if (!this.idCampagne) return;
     this.api.sujetsAffectes(this.idCampagne).subscribe({
-      next: (r) => { this.info.set(r.campagne); this.mesSujets.set(r.mesSujets); this.toutes.set(r.toutes); },
+      next: (r) => { this.info.set(r.campagne); this.mesSujets.set(r.mesSujets); this.toutes.set(r.toutes); this.libres.set(r.libres ?? []); },
       error: (e) => this.erreur(e),
+    });
+  }
+
+  ouvrirProposition(l: Ligne): void {
+    this.motifProposition = '';
+    this.proposition.set(l);
+  }
+
+  proposer(): void {
+    const l = this.proposition();
+    if (!l) return;
+    this.enCours.set(true);
+    this.api.proposerSujet(l['idSujet'], this.motifProposition.trim()).subscribe({
+      next: (r) => { this.enCours.set(false); this.proposition.set(null); this.toast.add({ severity: 'success', summary: r.message }); this.charger(); },
+      error: (e) => { this.enCours.set(false); this.erreur(e); },
     });
   }
 

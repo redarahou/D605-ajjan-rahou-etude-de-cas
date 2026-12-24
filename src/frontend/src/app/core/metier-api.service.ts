@@ -162,8 +162,11 @@ export class MetierApiService {
   validerPositionnement(id: number): Observable<Ligne> {
     return this.http.post<Ligne>(`${this.api}/tuteur/campagnes/${id}/positionnement/valider`, {});
   }
-  sujetsAffectes(id: number): Observable<{ campagne: Ligne; mesSujets: Ligne[]; toutes: Ligne[] }> {
-    return this.http.get<{ campagne: Ligne; mesSujets: Ligne[]; toutes: Ligne[] }>(`${this.api}/tuteur/campagnes/${id}/sujets-affectes`);
+  proposerSujet(idSujet: number, motif: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.api}/tuteur/sujets/${idSujet}/proposer`, { motif });
+  }
+  sujetsAffectes(id: number): Observable<{ campagne: Ligne; mesSujets: Ligne[]; toutes: Ligne[]; libres?: Ligne[] }> {
+    return this.http.get<{ campagne: Ligne; mesSujets: Ligne[]; toutes: Ligne[]; libres?: Ligne[] }>(`${this.api}/tuteur/campagnes/${id}/sujets-affectes`);
   }
   contester(idAffectation: number, d: { typeDemande: 1 | 2; idSujetDemande: number | null; motif: string }): Observable<{ message: string }> {
     return this.http.post<{ message: string }>(`${this.api}/tuteur/affectations/${idAffectation}/contester`, d);

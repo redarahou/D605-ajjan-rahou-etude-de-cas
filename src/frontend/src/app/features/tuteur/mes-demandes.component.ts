@@ -29,7 +29,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
             <td class="small">{{ d.dateDemande | date: 'dd/MM/yy HH:mm' }}</td>
             <td class="small">{{ d.campagne }}</td>
             <td><b>{{ d.titre }}</b><div class="small">{{ d.codeSujet }}</div></td>
-            <td>{{ types[d.typeDemande] }} @if (d.titreSujetDemande) { <div class="small">→ {{ d.titreSujetDemande }}</div> }<div class="small">{{ d.motif }}</div></td>
+            <td>{{ types[d.typeDemande] }} @if (d.titreSujetDemande && d.typeDemande !== 3) { <div class="small">→ {{ d.titreSujetDemande }}</div> }<div class="small">{{ d.motif }}</div></td>
             <td><p-tag [value]="statuts[d.statut]" [severity]="sev(d.statut)" /></td>
             <td class="small">{{ d.commentaire ?? '—' }}</td>
           </tr>

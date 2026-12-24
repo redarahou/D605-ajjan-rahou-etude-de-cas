@@ -389,7 +389,8 @@ model Affectation {
 /// type : 1 retrait, 2 autre sujet ; statut : 0 en attente, 1 acceptée, 2 refusée
 model DemandeModification {
   idDemandeModification  Int       @id @default(autoincrement()) @map("id_demande_modification")
-  idAffectation          Int       @map("id_affectation")
+  /// null pour une proposition d'encadrer un sujet sans tuteur (type 3)
+  idAffectation          Int?      @map("id_affectation")
   idEnseignantDemandeur  String    @map("id_enseignant_demandeur") @db.Uuid
   typeDemande            Int       @map("type_demande") @db.SmallInt
   idSujetDemande         Int?      @map("id_sujet_demande")

@@ -15,7 +15,7 @@ export const STATUTS_SUJET = ['Brouillon', 'Soumis', 'Figé', 'Affecté', 'Valid
 export const STATUTS_AFFECTATION = ['Proposée', 'Contestée', 'Validée', 'Remplacée'];
 export const ORIGINES_AFFECTATION = ['', 'Automatique', 'Manuelle', 'Suite à une demande', 'Exceptionnelle (force majeure)'];
 export const STATUTS_DEMANDE = ['En attente', 'Acceptée', 'Refusée'];
-export const TYPES_DEMANDE = ['', 'Retrait', 'Autre sujet'];
+export const TYPES_DEMANDE = ['', 'Retrait', 'Autre sujet', 'Encadrer un sujet sans tuteur'];
 export const ETATS_POSITIONNEMENT: Record<string, string> = {
   NON_POSITIONNE: 'Non positionné',
   BROUILLON: 'Brouillon',

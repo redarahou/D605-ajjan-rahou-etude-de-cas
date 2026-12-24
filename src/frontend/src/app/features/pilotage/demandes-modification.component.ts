@@ -38,7 +38,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
             <td class="small">{{ d.dateDemande | date: 'dd/MM/yy HH:mm' }}</td>
             <td>{{ d.tuteur }}</td>
             <td><b>{{ d.titre }}</b><div class="small">{{ d.codeSujet }}</div></td>
-            <td>{{ types[d.typeDemande] }} @if (d.titreSujetDemande) { <div class="small">→ {{ d.titreSujetDemande }}</div> }</td>
+            <td>{{ types[d.typeDemande] }} @if (d.titreSujetDemande && d.typeDemande !== 3) { <div class="small">→ {{ d.titreSujetDemande }}</div> }</td>
             <td class="small" style="max-width:18rem">{{ d.motif }}</td>
             <td><p-tag [value]="statuts[d.statut]" [severity]="sev(d.statut)" /></td>
           </tr>
@@ -52,7 +52,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
         <div style="display:flex;flex-direction:column;gap:.8rem">
           <div>
             <b>{{ d['tuteur'] }}</b> — {{ types[d['typeDemande']] }} sur « {{ d['titre'] }} »
-            @if (d['titreSujetDemande']) { <div class="small">Sujet demandé : {{ d['titreSujetDemande'] }}</div> }
+            @if (d['titreSujetDemande'] && d['typeDemande'] !== 3) { <div class="small">Sujet demandé : {{ d['titreSujetDemande'] }}</div> }
             <p class="help" style="white-space:pre-wrap">{{ d['motif'] }}</p>
           </div>
           @if (d['statut'] === 0 && !peutTraiter()) {

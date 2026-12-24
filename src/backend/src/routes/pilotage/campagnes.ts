@@ -769,8 +769,9 @@ campagnesRouter.post('/campagnes/:id/affectations', asyncHandler(async (req, res
   const ancienne = await prisma.affectation.findFirst({ where: { idSujet: d.idSujet, estCourante: true } });
   if (ancienne?.idEnseignant === d.idEnseignant) throw new HttpError(409, 'Ce tuteur est déjà celui du sujet.');
   const enAttente = await prisma.$queryRaw<{ n: number }[]>`
-    select count(*)::int as n from public.demande_modification dm join public.affectation a using (id_affectation)
-    where a.id_sujet = ${d.idSujet} and dm.statut = 0`;
+    select count(*)::int as n from public.demande_modification dm left join public.affectation a using (id_affectation)
+    where coalesce(a.id_sujet, dm.id_sujet_demande) = ${d.idSujet} and dm.statut = 0
+      and (dm.type_demande = 3 or a.id_sujet = ${d.idSujet})`;
   if (enAttente[0].n) throw new HttpError(409, 'Une demande de modification est en attente sur ce sujet : traitez-la d’abord.');
   const ctx = await chargerContexte(c.idCampagne, [2, 3, 4]);
   const exceptionnelle = apresValidation || sujet.estAjoutExceptionnel;
@@ -806,8 +807,8 @@ campagnesRouter.get('/campagnes/:id/demandes', asyncHandler(async (req, res) => 
            s.id_sujet as "idSujet", s.code_sujet as "codeSujet", s.titre,
            sd.id_sujet as "idSujetDemande", sd.titre as "titreSujetDemande"
     from public.demande_modification dm
-    join public.affectation a using (id_affectation)
-    join public.sujet_stage s on s.id_sujet = a.id_sujet
+    left join public.affectation a using (id_affectation)
+    join public.sujet_stage s on s.id_sujet = coalesce(a.id_sujet, dm.id_sujet_demande)
     join public.utilisateur u on u.id_utilisateur = dm.id_enseignant_demandeur
     left join public.sujet_stage sd on sd.id_sujet = dm.id_sujet_demande
     where s.id_campagne = ${c.idCampagne}
@@ -821,9 +822,31 @@ interface Solution { id: string; type: 'REAFFECTATION' | 'ECHANGE' | 'DEROGATION
 async function simulerSolutions(idCampagne: number, idDemande: number) {
   const dm = await prisma.demandeModification.findUnique({ where: { idDemandeModification: idDemande } });
   if (!dm) throw new HttpError(404, 'Demande introuvable.');
-  const aff = await prisma.affectation.findUniqueOrThrow({ where: { idAffectation: dm.idAffectation } });
   const ctx = await chargerContexte(idCampagne);
   const ch = await charges(idCampagne);
+  const nomDe = async (id: string) => ctx.tuteurs.find((t) => t.idEnseignant === id)?.nom
+    ?? (await prisma.utilisateur.findUnique({ where: { idUtilisateur: id } }).then((u) => (u ? `${u.prenom} ${u.nom}` : '—')));
+  if (dm.typeDemande === 3) {
+    // Proposition d'encadrer un sujet sans tuteur : une seule solution, le demandeur prend le sujet
+    const sujet = ctx.sujets.find((s) => s.idSujet === dm.idSujetDemande);
+    if (!sujet) throw new HttpError(409, 'Sujet non valide pour cette campagne.');
+    const t = ctx.tuteurs.find((x) => x.idEnseignant === dm.idEnseignantDemandeur);
+    const ev = t ? evaluer(ctx, sujet, t) : { eligible: false, score: 0 };
+    const charge = ch.get(dm.idEnseignantDemandeur)?.charge ?? 0;
+    const depasse = t ? charge + 1 > t.capacite : false;
+    const nom = await nomDe(dm.idEnseignantDemandeur);
+    const solutions: Solution[] = [{
+      id: `P-${dm.idEnseignantDemandeur}`,
+      type: depasse ? 'DEROGATION' : 'REAFFECTATION',
+      description: `${nom} encadre « ${sujet.titre} »` + (t ? (depasse ? ` (capacité ${charge}/${t.capacite} dépassée)` : ` (${charge}/${t.capacite})`) : ' (non positionné sur la campagne)')
+        + (ev.eligible ? '' : ' – hors de ses préférences'),
+      changements: [{ idSujet: sujet.idSujet, idEnseignant: dm.idEnseignantDemandeur, titre: sujet.titre, tuteur: nom, score: ev.eligible ? ev.score : 0, derogation: depasse }],
+      deltaScore: ev.eligible ? Math.round(ev.score * 100) / 100 : 0,
+      depassements: depasse ? 1 : 0,
+    }];
+    return { dm, ctx, solutions };
+  }
+  const aff = await prisma.affectation.findUniqueOrThrow({ where: { idAffectation: dm.idAffectation! } });
   const courantes = await prisma.$queryRaw<{ id_sujet: number; id_enseignant: string; score: number }[]>`
     select a.id_sujet, a.id_enseignant, coalesce(a.score, 0)::float as score
     from public.affectation a join public.sujet_stage s using (id_sujet) where s.id_campagne = ${idCampagne} and a.est_courante`;
@@ -921,7 +944,10 @@ campagnesRouter.post('/campagnes/:id/demandes/:idDemande/accepter', asyncHandler
   if (dm.statut !== 0) throw new HttpError(409, 'Cette demande a déjà été traitée.');
   const sol = solutions.find((s) => s.id === d.idSolution);
   if (!sol) throw new HttpError(409, 'Cette solution n’est plus applicable : actualisez la liste.');
-  const aff = await prisma.affectation.findUniqueOrThrow({ where: { idAffectation: dm.idAffectation } });
+  const aff = dm.idAffectation ? await prisma.affectation.findUniqueOrThrow({ where: { idAffectation: dm.idAffectation } }) : null;
+  if (dm.typeDemande === 3 && await prisma.affectation.findFirst({ where: { idSujet: dm.idSujetDemande!, estCourante: true } })) {
+    throw new HttpError(409, 'Ce sujet a déjà un tuteur : refusez la proposition.');
+  }
 
   await enTantQue(moi(req), async (tx) => {
     let resultante: number | null = null;
@@ -929,7 +955,7 @@ campagnesRouter.post('/campagnes/:id/demandes/:idDemande/accepter', asyncHandler
       const id = await reaffecter(tx, ctx, c.idCampagne, ch.idSujet, ch.idEnseignant, 3, moi(req),
         ch.derogation ? `Demande de modification n° ${dm.idDemandeModification}${d.commentaire ? ` : ${d.commentaire}` : ''}` : null,
         ch.derogation);
-      if (ch.idSujet === (dm.idSujetDemande ?? aff.idSujet)) resultante = id;
+      if (ch.idSujet === (dm.idSujetDemande ?? aff?.idSujet)) resultante = id;
       resultante ??= id;
     }
     await tx.demandeModification.update({
@@ -938,6 +964,20 @@ campagnesRouter.post('/campagnes/:id/demandes/:idDemande/accepter', asyncHandler
     });
     const concernes = [dm.idEnseignantDemandeur, ...sol.changements.map((x) => x.idEnseignant)];
     await notifier(tx, concernes, 'DEMANDE_ACCEPTEE', 'Demande de modification acceptée', sol.description, c.idCampagne);
+    if (dm.typeDemande === 3) {
+      // Arbitrage : les autres propositions pour ce sujet sont refusées
+      const autres = await tx.demandeModification.findMany({
+        where: { typeDemande: 3, idSujetDemande: dm.idSujetDemande, statut: 0, NOT: { idDemandeModification: dm.idDemandeModification } },
+      });
+      if (autres.length) {
+        await tx.demandeModification.updateMany({
+          where: { idDemandeModification: { in: autres.map((x) => x.idDemandeModification) } },
+          data: { statut: 2, idUtilisateurValideur: moi(req), dateTraitement: new Date(), commentaireTraitement: 'Sujet attribué à un autre tuteur.' },
+        });
+        await notifier(tx, autres.map((x) => x.idEnseignantDemandeur), 'DEMANDE_REFUSEE', 'Proposition d’encadrement non retenue',
+          'Le sujet a été attribué à un autre tuteur.', c.idCampagne);
+      }
+    }
   });
   res.json({ message: 'Demande acceptée.' });
 }));
@@ -953,7 +993,7 @@ campagnesRouter.post('/campagnes/:id/demandes/:idDemande/refuser', asyncHandler(
       where: { idDemandeModification: dm.idDemandeModification },
       data: { statut: 2, idUtilisateurValideur: moi(req), dateTraitement: new Date(), commentaireTraitement: d.commentaire },
     });
-    await tx.affectation.updateMany({ where: { idAffectation: dm.idAffectation, statut: 1 }, data: { statut: 0 } });
+    if (dm.idAffectation) await tx.affectation.updateMany({ where: { idAffectation: dm.idAffectation, statut: 1 }, data: { statut: 0 } });
     await notifier(tx, [dm.idEnseignantDemandeur], 'DEMANDE_REFUSEE', 'Demande de modification refusée', d.commentaire, c.idCampagne);
   });
   res.json({ message: 'Demande refusée.' });
@@ -965,8 +1005,8 @@ async function controles(idCampagne: number) {
     select
       (select count(*)::int from public.sujet_stage s where s.id_campagne = ${idCampagne} and s.statut in (2, 3)
          and not exists (select 1 from public.affectation a where a.id_sujet = s.id_sujet and a.est_courante)) as sans_tuteur,
-      (select count(*)::int from public.demande_modification dm join public.affectation a using (id_affectation)
-         join public.sujet_stage s on s.id_sujet = a.id_sujet where s.id_campagne = ${idCampagne} and dm.statut = 0) as demandes,
+      (select count(*)::int from public.demande_modification dm left join public.affectation a using (id_affectation)
+         join public.sujet_stage s on s.id_sujet = coalesce(a.id_sujet, dm.id_sujet_demande) where s.id_campagne = ${idCampagne} and dm.statut = 0) as demandes,
       (select count(*)::int from public.affectation a join public.sujet_stage s using (id_sujet)
          where s.id_campagne = ${idCampagne} and a.est_courante and a.est_derogation_capacite) as derogations,
       (select count(*)::int from public.affectation a join public.sujet_stage s using (id_sujet)
@@ -1026,7 +1066,7 @@ campagnesRouter.get('/campagnes/:id/bilan', asyncHandler(async (req, res) => {
         (select count(*)::int from public.affectation a join public.sujet_stage s using (id_sujet) where s.id_campagne = ${c.idCampagne} and a.est_courante and a.est_derogation_capacite) as "derogations",
         (select count(*)::int from public.jeu_preferences_tuteur j where j.id_campagne = ${c.idCampagne}) as "tuteursPositionnes",
         (select count(*)::int from public.jeu_preferences_tuteur j where j.id_campagne = ${c.idCampagne} and j.date_validation is not null) as "tuteursValides",
-        (select count(*)::int from public.demande_modification dm join public.affectation a using (id_affectation) join public.sujet_stage s on s.id_sujet = a.id_sujet where s.id_campagne = ${c.idCampagne}) as "demandes",
+        (select count(*)::int from public.demande_modification dm left join public.affectation a using (id_affectation) join public.sujet_stage s on s.id_sujet = coalesce(a.id_sujet, dm.id_sujet_demande) where s.id_campagne = ${c.idCampagne}) as "demandes",
         (select coalesce(avg(a.score), 0)::float from public.affectation a join public.sujet_stage s using (id_sujet) where s.id_campagne = ${c.idCampagne} and a.est_courante) as "scoreMoyen"`,
     prisma.$queryRaw`
       select u.prenom || ' ' || u.nom as tuteur, u.email, j.nombre_max_sujets as capacite,
