@@ -497,6 +497,7 @@ async function enseignantsDisponibles(idCampagne: number) {
     join public.utilisateur u on u.id_utilisateur = e.id_enseignant
     left join public.jeu_preferences_tuteur j on j.id_enseignant = e.id_enseignant and j.id_campagne = ${idCampagne} and j.date_validation is not null
     where u.est_actif
+      and not exists (select 1 from public.jeu_preferences_tuteur jr where jr.id_enseignant = e.id_enseignant and jr.id_campagne = ${idCampagne} and jr.date_retrait is not null)
     order by (j.id_jeu_preferences is null), u.nom, u.prenom`;
 }
 
@@ -537,7 +538,8 @@ campagnesRouter.get('/campagnes/:id/tuteurs', asyncHandler(async (req, res) => {
     select j.id_jeu_preferences as "idJeu", j.id_enseignant as "idEnseignant", u.prenom || ' ' || u.nom as nom, u.email,
            e.departement, j.nombre_max_sujets as capacite, j.date_debut_disponibilite as "debutDispo", j.date_fin_disponibilite as "finDispo",
            j.date_validation as "dateValidation", j.date_figeage as "dateFigeage",
-           case when j.date_figeage is not null then 'FIGE' when j.date_validation is not null then 'VALIDE' else 'BROUILLON' end as etat,
+           case when j.date_retrait is not null then 'RETIRE' when j.date_figeage is not null then 'FIGE' when j.date_validation is not null then 'VALIDE' else 'BROUILLON' end as etat,
+           j.date_retrait as "dateRetrait", j.motif_retrait as "motifRetrait",
            (select count(distinct x.id_critere)::int from (
                select p.id_critere from public.preference_tuteur p where p.id_jeu_preferences = j.id_jeu_preferences
                union select unnest(j.criteres_indifferents)) x
@@ -552,6 +554,90 @@ campagnesRouter.get('/campagnes/:id/tuteurs', asyncHandler(async (req, res) => {
     left join public.enseignant e on e.id_enseignant = j.id_enseignant
     where j.id_campagne = ${c.idCampagne}
     order by u.nom, u.prenom`);
+}));
+
+/**
+ * POST /campagnes/:id/tuteurs/:idJeu/retirer { motif, idRemplacant?, motifDerogation? }
+ * Absence d'un tuteur : le responsable le retire de la campagne (jusqu'à la clôture de la validation, statuts 0 à 5).
+ * Il est exclu du calcul ; ses sujets courants sont confiés en une fois au remplaçant choisi (dérogation motivée si
+ * la capacité est dépassée) ou laissés sans tuteur ; ses demandes en attente sont refusées. Tracé et notifié.
+ */
+campagnesRouter.post('/campagnes/:id/tuteurs/:idJeu/retirer', asyncHandler(async (req, res) => {
+  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req), 'AFFECTATION');
+  exigerNonAnnulee(c.statut);
+  if (c.statut >= 6) throw new HttpError(409, 'La validation finale est exécutée : changez le tuteur sujet par sujet (force majeure) dans « Affectation et calcul ».');
+  const d = z.object({
+    motif: z.string().trim().min(5, 'Le motif est obligatoire (5 caractères minimum).').max(500),
+    idRemplacant: z.string().uuid().nullable().optional(),
+    motifDerogation: z.string().trim().max(500).nullable().optional(),
+  }).parse(req.body);
+  const j = await prisma.jeuPreferencesTuteur.findUnique({ where: { idJeuPreferences: idParam.parse(req.params.idJeu) } });
+  if (!j || j.idCampagne !== c.idCampagne) throw new HttpError(404, 'Tuteur introuvable sur cette campagne.');
+  if (j.dateRetrait) throw new HttpError(409, 'Ce tuteur est déjà retiré de la campagne.');
+  if (d.idRemplacant === j.idEnseignant) throw new HttpError(400, 'Le remplaçant doit être un autre enseignant.');
+  const ctx = await chargerContexte(c.idCampagne, [2, 3, 4]);
+  const sujets = await prisma.$queryRaw<{ id_sujet: number; titre: string }[]>`
+    select s.id_sujet, s.titre from public.affectation a join public.sujet_stage s using (id_sujet)
+    where s.id_campagne = ${c.idCampagne} and a.est_courante and a.id_enseignant = ${j.idEnseignant}::uuid order by s.titre`;
+  const nomRetire = await prisma.utilisateur.findUniqueOrThrow({ where: { idUtilisateur: j.idEnseignant } }).then((u) => `${u.prenom} ${u.nom}`);
+  const r = await enTantQue(moi(req), async (tx) => {
+    await tx.jeuPreferencesTuteur.update({
+      where: { idJeuPreferences: j.idJeuPreferences },
+      data: { dateRetrait: new Date(), motifRetrait: d.motif, idUtilisateurRetrait: moi(req) },
+    });
+    // Demandes en attente du tuteur retiré : refusées
+    const enAttente = await tx.$queryRaw<{ id: number }[]>`
+      select dm.id_demande_modification as id from public.demande_modification dm
+      left join public.affectation a on a.id_affectation = dm.id_affectation
+      join public.sujet_stage s on s.id_sujet = coalesce(a.id_sujet, dm.id_sujet_demande)
+      where s.id_campagne = ${c.idCampagne} and dm.id_enseignant_demandeur = ${j.idEnseignant}::uuid and dm.statut = 0`;
+    if (enAttente.length) {
+      await tx.demandeModification.updateMany({
+        where: { idDemandeModification: { in: enAttente.map((x) => x.id) } },
+        data: { statut: 2, idUtilisateurValideur: moi(req), dateTraitement: new Date(), commentaireTraitement: 'Tuteur retiré de la campagne.' },
+      });
+      await tx.$executeRaw`update public.affectation set statut = 0 where id_enseignant = ${j.idEnseignant}::uuid and est_courante and statut = 1`;
+    }
+    for (const s of sujets) {
+      if (d.idRemplacant) {
+        await reaffecter(tx, ctx, c.idCampagne, s.id_sujet, d.idRemplacant, 2, moi(req),
+          d.motifDerogation?.trim() || null);
+      } else {
+        await tx.affectation.updateMany({ where: { idSujet: s.id_sujet, estCourante: true }, data: { estCourante: false, statut: 3 } });
+      }
+    }
+    await notifier(tx, [j.idEnseignant], 'RETRAIT_CAMPAGNE', 'Retrait de la campagne',
+      `Le responsable de stage vous a retiré de « ${c.titre} » : ${d.motif}`, c.idCampagne);
+    if (sujets.length && d.idRemplacant) {
+      await notifier(tx, [d.idRemplacant], 'AFFECTATION_MANUELLE', 'Nouveaux sujets affectés',
+        `${sujets.length} sujet(s) de ${nomRetire} vous sont confiés sur « ${c.titre} ».`, c.idCampagne);
+    } else if (sujets.length) {
+      const autres = ctx.tuteurs.map((t) => t.idEnseignant).filter((x) => x !== j.idEnseignant);
+      await notifier(tx, autres, 'SUJET_SANS_TUTEUR', 'Sujets sans tuteur',
+        `${sujets.length} sujet(s) de « ${c.titre} » n’ont plus de tuteur : vous pouvez proposer de les encadrer depuis « Mes sujets affectés ».`, c.idCampagne);
+    }
+    return { refusees: enAttente.length };
+  });
+  res.json({
+    message: `${nomRetire} est retiré(e) de la campagne. `
+      + (sujets.length ? (d.idRemplacant ? `${sujets.length} sujet(s) confié(s) au remplaçant.` : `${sujets.length} sujet(s) laissé(s) sans tuteur.`) : 'Aucun sujet à réaffecter.')
+      + (r.refusees ? ` ${r.refusees} demande(s) en attente refusée(s).` : ''),
+  });
+}));
+
+/** POST /campagnes/:id/tuteurs/:idJeu/reintegrer : annule le retrait (les sujets réaffectés ne reviennent pas). */
+campagnesRouter.post('/campagnes/:id/tuteurs/:idJeu/reintegrer', asyncHandler(async (req, res) => {
+  const c = await campagneDuResponsable(idParam.parse(req.params.id), moi(req), 'AFFECTATION');
+  exigerNonAnnulee(c.statut);
+  if (c.statut >= 6) throw new HttpError(409, 'La validation finale est exécutée.');
+  const j = await prisma.jeuPreferencesTuteur.findUnique({ where: { idJeuPreferences: idParam.parse(req.params.idJeu) } });
+  if (!j || j.idCampagne !== c.idCampagne || !j.dateRetrait) throw new HttpError(404, 'Aucun retrait à annuler pour ce tuteur.');
+  await enTantQue(moi(req), async (tx) => {
+    await tx.jeuPreferencesTuteur.update({ where: { idJeuPreferences: j.idJeuPreferences }, data: { dateRetrait: null, motifRetrait: null, idUtilisateurRetrait: null } });
+    await notifier(tx, [j.idEnseignant], 'RETRAIT_CAMPAGNE', 'Réintégration dans la campagne',
+      `Vous êtes de nouveau positionné(e) sur « ${c.titre} ».`, c.idCampagne);
+  });
+  res.json({ message: 'Tuteur réintégré : il sera pris en compte au prochain calcul ou dans les ajustements.' });
 }));
 
 /** Préférences d'un tuteur positionné, en consultation (responsable de stage ou délégataire). */

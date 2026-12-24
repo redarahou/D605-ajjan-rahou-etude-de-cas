@@ -128,7 +128,7 @@ export async function chargerContexte(idCampagne: number, statutsSujets: number[
            j.date_debut_disponibilite, j.date_fin_disponibilite
     from public.jeu_preferences_tuteur j
     join public.utilisateur u on u.id_utilisateur = j.id_enseignant
-    where j.id_campagne = ${idCampagne} and j.date_validation is not null and u.est_actif
+    where j.id_campagne = ${idCampagne} and j.date_validation is not null and j.date_retrait is null and u.est_actif
     order by u.nom, u.prenom`;
   const prefsDb = jeux.length
     ? await prisma.preferenceTuteur.findMany({ where: { idJeuPreferences: { in: jeux.map((j) => j.id_jeu_preferences) } } })

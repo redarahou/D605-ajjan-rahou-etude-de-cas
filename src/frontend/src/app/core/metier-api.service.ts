@@ -104,6 +104,12 @@ export class MetierApiService {
   etudiantsSansSujet(id: number): Observable<Ligne[]> {
     return this.http.get<Ligne[]>(`${this.api}/pilotage/campagnes/${id}/etudiants-sans-sujet`);
   }
+  retirerTuteur(id: number, idJeu: number, d: { motif: string; idRemplacant: string | null; motifDerogation: string | null }): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.api}/pilotage/campagnes/${id}/tuteurs/${idJeu}/retirer`, d);
+  }
+  reintegrerTuteur(id: number, idJeu: number): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.api}/pilotage/campagnes/${id}/tuteurs/${idJeu}/reintegrer`, {});
+  }
   tuteursDisponibles(id: number): Observable<Ligne[]> {
     return this.http.get<Ligne[]>(`${this.api}/pilotage/campagnes/${id}/tuteurs-disponibles`);
   }

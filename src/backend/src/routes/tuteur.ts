@@ -23,7 +23,7 @@ tuteurRouter.get('/campagnes', asyncHandler(async (req, res) => {
            c.date_ouverture_soumission as "dateOuvertureSoumission", c.date_cloture_soumission as "dateClotureSoumission",
            u.prenom || ' ' || u.nom as responsable,
            j.id_jeu_preferences as "idJeu", j.nombre_max_sujets as capacite,
-           case when j.id_jeu_preferences is null then 'NON_POSITIONNE' when j.date_figeage is not null then 'FIGE'
+           case when j.id_jeu_preferences is null then 'NON_POSITIONNE' when j.date_retrait is not null then 'RETIRE' when j.date_figeage is not null then 'FIGE'
                 when j.date_validation is not null then 'VALIDE' else 'BROUILLON' end as etat,
            (select count(*)::int from public.affectation a join public.sujet_stage s using (id_sujet)
               where s.id_campagne = c.id_campagne and a.est_courante and a.id_enseignant = ${moi(req)}::uuid) as "nbSujetsAffectes"
@@ -70,6 +70,7 @@ async function jeuModifiable(idCampagne: number, idEnseignant: string) {
   if (c.statut >= 3) throw new HttpError(409, 'L’affectation est lancée : le positionnement est figé.');
   const j = await monJeu(idCampagne, idEnseignant);
   if (!j) throw new HttpError(404, 'Vous n’êtes pas encore positionné sur cette campagne.');
+  if (j.dateRetrait) throw new HttpError(409, `Le responsable de stage vous a retiré de cette campagne (${j.motifRetrait ?? 'absence'}).`);
   if (j.dateFigeage) throw new HttpError(409, 'Votre positionnement est figé.');
   return { c, j };
 }
@@ -332,6 +333,7 @@ tuteurRouter.post('/sujets/:id/proposer', asyncHandler(async (req, res) => {
     throw new HttpError(409, 'Ce sujet a déjà un tuteur.');
   }
   if (!await prisma.enseignant.findUnique({ where: { idEnseignant: moi(req) } })) throw new HttpError(403, 'Réservé aux enseignants.');
+  if ((await monJeu(c.idCampagne, moi(req)))?.dateRetrait) throw new HttpError(409, 'Le responsable de stage vous a retiré de cette campagne.');
   if (await prisma.demandeModification.findFirst({ where: { typeDemande: 3, idSujetDemande: idSujet, idEnseignantDemandeur: moi(req), statut: 0 } })) {
     throw new HttpError(409, 'Vous avez déjà proposé d’encadrer ce sujet.');
   }

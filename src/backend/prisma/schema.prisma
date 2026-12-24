@@ -312,6 +312,10 @@ model JeuPreferencesTuteur {
   dateFinDisponibilite  DateTime? @map("date_fin_disponibilite") @db.Date
   dateValidation        DateTime? @map("date_validation") @db.Timestamptz(6)
   dateFigeage           DateTime? @map("date_figeage") @db.Timestamptz(6)
+  /// Retrait par le responsable de stage (absence) : exclu du calcul et des réaffectations
+  dateRetrait           DateTime? @map("date_retrait") @db.Timestamptz(6)
+  motifRetrait          String?   @map("motif_retrait") @db.VarChar(500)
+  idUtilisateurRetrait  String?   @map("id_utilisateur_retrait") @db.Uuid
   dateCreation          DateTime  @default(now()) @map("date_creation") @db.Timestamptz(6)
   dateModification      DateTime? @map("date_modification") @db.Timestamptz(6)
   criteresIndifferents  Int[]     @default([]) @map("criteres_indifferents")
