@@ -10,7 +10,8 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { InscriptionApiService } from '../../core/inscription-api.service';
 import { messageErreur } from '../../core/admin-api.service';
 import { DemandeInscription } from '../../core/models';
-import { FiltreReferent, FiltreReferentComponent, PeriodeReferent, dansPeriode, lireFiltreReferent } from '../../shared/filtre-referent.component';
+import { FiltreReferent, FiltreReferentComponent, PeriodeReferent, dansPeriode } from '../../shared/filtre-referent.component';
+import { SelectButtonModule } from 'primeng/selectbutton';
 
 /**
  * « Demandes d'inscription » (spécifications § 3.2.3.4) : demandes des étudiants des formations
@@ -20,7 +21,7 @@ import { FiltreReferent, FiltreReferentComponent, PeriodeReferent, dansPeriode, 
 @Component({
   selector: 'app-demandes-inscription',
   standalone: true,
-  imports: [DatePipe, FormsModule, TableModule, ButtonModule, TextareaModule, MessageModule, TagModule, FiltreReferentComponent],
+  imports: [DatePipe, FormsModule, TableModule, ButtonModule, TextareaModule, MessageModule, TagModule, SelectButtonModule, FiltreReferentComponent],
   template: `
     <div class="page">
       <div class="page-head">
@@ -38,7 +39,14 @@ import { FiltreReferent, FiltreReferentComponent, PeriodeReferent, dansPeriode, 
         <p-message severity="warn" text="Vous n'êtes référent actif d'aucune formation : contactez l'administrateur." />
       }
 
-      <app-filtre-referent [(valeur)]="filtre" [aide]="filtre().periode ? 'Période : demandes reçues entre ses dates de début et de fin.' : ''" (periodesChargees)="periodes.set($event)" />
+      <div class="toolbar" style="flex-wrap:wrap;align-items:flex-start;gap:.5rem">
+        <p-selectbutton [options]="typesDemande" optionLabel="label" optionValue="value" [ngModel]="type()" (ngModelChange)="type.set($event ?? 0)" [allowEmpty]="false" ariaLabel="Type de demande" />
+        <app-filtre-referent [(valeur)]="filtre" [memoriser]="false" [aide]="filtre().periode ? 'Période : demandes reçues entre ses dates de début et de fin.' : ''" (periodesChargees)="periodes.set($event)" />
+      </div>
+      @if (masquees() > 0) {
+        <p class="help" style="margin:0">{{ masquees() }} demande(s) en attente masquée(s) par les filtres.
+          <a href="javascript:void(0)" (click)="toutAfficher()">Tout afficher</a></p>
+      }
       <div class="row">
         <div class="col-main">
           @if (visibles().length) {
@@ -120,13 +128,23 @@ export class DemandesInscriptionComponent implements OnInit {
   motif = '';
 
   readonly nombre = computed(() => this.visibles().length);
-  readonly filtre = signal<FiltreReferent>(lireFiltreReferent());
+  /** Par défaut : toutes les demandes en cours (inscriptions et changements de niveau), sans filtre. */
+  readonly filtre = signal<FiltreReferent>({ formation: null, niveau: null, periode: null });
+  readonly type = signal<0 | 1 | 2>(0);
+  readonly typesDemande = [{ value: 0, label: 'Toutes' }, { value: 1, label: 'Inscriptions' }, { value: 2, label: 'Changements de niveau' }];
+  readonly masquees = computed(() => this.demandes().length - this.visibles().length);
+  toutAfficher(): void {
+    this.type.set(0);
+    this.filtre.set({ formation: null, niveau: null, periode: null });
+  }
   readonly periodes = signal<PeriodeReferent[]>([]);
   /** Demandes après les filtres formation, niveau et période (date de réception). */
   readonly visibles = computed(() => {
     const f = this.filtre();
     const p = this.periodes().find((x) => x.id === f.periode);
-    return this.demandes().filter((d) => (!f.formation || d.idFormation === f.formation)
+    const t = this.type();
+    return this.demandes().filter((d) => (!t || d.typeDemande === t)
+      && (!f.formation || d.idFormation === f.formation)
       && (!f.niveau || d.idNiveauFormation === f.niveau)
       && (!f.periode || !p || dansPeriode(d.dateSoumission, p)));
   });

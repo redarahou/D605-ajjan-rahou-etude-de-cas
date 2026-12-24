@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, model, output, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SelectModule } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
@@ -48,6 +48,8 @@ export class FiltreReferentComponent implements OnInit {
   private readonly api = inject(InscriptionApiService);
   readonly valeur = model<FiltreReferent>(lireFiltreReferent());
   readonly aide = model<string>('');
+  /** false : filtres propres à l'écran, non mémorisés (par défaut toutes les valeurs). */
+  readonly memoriser = input(true);
   readonly periodesChargees = output<PeriodeReferent[]>();
   readonly formations = signal<{ id: number; libelle: string; niveaux: { id: number; libelle: string }[] }[]>([]);
   readonly periodes = signal<PeriodeReferent[]>([]);
@@ -69,6 +71,7 @@ export class FiltreReferentComponent implements OnInit {
   changer(p: Partial<FiltreReferent>): void {
     const v = { ...this.valeur(), ...p };
     this.valeur.set(v);
+    if (!this.memoriser()) return;
     try { localStorage.setItem(CLE, JSON.stringify(v)); } catch { /* stockage indisponible */ }
   }
 }
