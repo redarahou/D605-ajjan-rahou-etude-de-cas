@@ -221,8 +221,13 @@ tuteurRouter.post('/campagnes/:id/positionnement/valider', asyncHandler(async (r
 // ---------------------------------------------------------------- Sujets affectés et contestations
 tuteurRouter.get('/campagnes/:id/sujets-affectes', asyncHandler(async (req, res) => {
   const c = await campagneVisible(idParam.parse(req.params.id));
+  // Dates de la phase de validation des tuteurs (prévues tant que la phase n'est pas ouverte), pour le rappel à l'écran
+  const campagne = {
+    titre: c.titre, statut: c.statut,
+    dateOuvertureValidationTuteurs: c.dateOuvertureValidationTuteurs, dateClotureValidationTuteurs: c.dateClotureValidationTuteurs,
+  };
   if (c.statut < 3) {
-    res.json({ campagne: { titre: c.titre, statut: c.statut }, mesSujets: [], toutes: [] });
+    res.json({ campagne, mesSujets: [], toutes: [] });
     return;
   }
   const [mesSujets, toutes] = await Promise.all([
@@ -254,7 +259,7 @@ tuteurRouter.get('/campagnes/:id/sujets-affectes', asyncHandler(async (req, res)
       where s.id_campagne = ${c.idCampagne} and a.est_courante
       order by s.titre`,
   ]);
-  res.json({ campagne: { titre: c.titre, statut: c.statut }, mesSujets, toutes });
+  res.json({ campagne, mesSujets, toutes });
 }));
 
 /** « Contester » : retrait ou préférence pour un autre sujet, motif obligatoire (validation des tuteurs ouverte). */

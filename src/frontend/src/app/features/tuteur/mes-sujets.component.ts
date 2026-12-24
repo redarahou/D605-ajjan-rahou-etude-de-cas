@@ -33,8 +33,31 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
         <p-select [options]="campagnes()" optionLabel="titre" optionValue="idCampagne" [(ngModel)]="idCampagne" (onChange)="charger()" placeholder="Choisir une campagne" [style]="{ 'min-width': '18rem' }" />
         @if (info(); as i) { <p-tag [value]="statutsCampagne[i['statut']]" severity="secondary" /> }
       </div>
-      @if (info() && info()!['statut'] < 3) {
-        <p-message severity="info" text="L'affectation n'a pas encore été calculée pour cette campagne." />
+      @if (info(); as i) {
+        @if (i['statut'] < 3) {
+          <p-message severity="info" text="L'affectation n'a pas encore été calculée pour cette campagne." />
+        }
+        @if (i['statut'] < 4) {
+          <p-message severity="warn" styleClass="rappel-validation">
+            <span>
+              <b>La validation des tuteurs n'est pas encore ouverte.</b>
+              @if (i['dateOuvertureValidationTuteurs']) {
+                Ouverture prévue le <b>{{ i['dateOuvertureValidationTuteurs'] | date: 'EEEE d MMMM y' }}</b>@if (i['dateClotureValidationTuteurs']) {, clôture prévue le <b>{{ i['dateClotureValidationTuteurs'] | date: 'EEEE d MMMM y' }}</b>}.
+              } @else {
+                Sa date d'ouverture n'est pas encore fixée par le responsable de stage.
+              }
+              Vous pourrez alors consulter les sujets qui vous sont proposés et, si besoin, contester une affectation.
+            </span>
+          </p-message>
+        } @else if (i['statut'] === 4) {
+          <p-message severity="info">
+            <span>
+              <b>Validation des tuteurs ouverte</b>
+              @if (i['dateClotureValidationTuteurs']) { jusqu'au <b>{{ i['dateClotureValidationTuteurs'] | date: 'EEEE d MMMM y' }}</b> }.
+              Contestez une affectation avant cette date si besoin ; sans retour de votre part, la proposition fait foi.
+            </span>
+          </p-message>
+        }
       }
       @for (s of mesSujets(); track s['idAffectation']) {
         <div class="card">
