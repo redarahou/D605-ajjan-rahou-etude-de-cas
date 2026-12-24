@@ -22,6 +22,9 @@ export class InscriptionApiService {
   }
 
   // Référent de formation
+  filtresReferent(): Observable<{ formations: { id: number; libelle: string; niveaux: { id: number; libelle: string }[] }[]; periodes: { id: number; libelle: string; debut: string | null; fin: string | null }[] }> {
+    return this.http.get<{ formations: { id: number; libelle: string; niveaux: { id: number; libelle: string }[] }[]; periodes: { id: number; libelle: string; debut: string | null; fin: string | null }[] }>(`${this.url}/referent/filtres`);
+  }
   formationsDuReferent(): Observable<{ idFormation: number; code: string; libelle: string }[]> {
     return this.http.get<{ idFormation: number; code: string; libelle: string }[]>(`${this.url}/referent/formations`);
   }

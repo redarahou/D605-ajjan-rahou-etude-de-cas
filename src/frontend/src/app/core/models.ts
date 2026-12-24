@@ -52,6 +52,8 @@ export interface DemandeInscription {
   valideur: string | null;
   /** 1 inscription, 2 changement de niveau */
   typeDemande: 1 | 2;
+  idFormation?: number;
+  idNiveauFormation?: number;
   /** Changement de niveau : formation – niveau d'origine */
   origine: string | null;
   commentaire: string | null;
@@ -67,6 +69,11 @@ export interface EtudiantFormation {
   dernierNiveau: string | null;
   /** Niveau d'études courant */
   niveau: string | null;
+  idFormation?: number;
+  idNiveauFormation?: number | null;
+  dateInscription?: string;
+  /** Périodes académiques des campagnes où l'étudiant a un sujet */
+  periodes?: number[];
   sujet: string | null;
   statutSujet: number | null;
 }

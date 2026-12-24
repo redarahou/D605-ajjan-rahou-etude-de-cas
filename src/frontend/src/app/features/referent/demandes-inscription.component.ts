@@ -10,6 +10,7 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { InscriptionApiService } from '../../core/inscription-api.service';
 import { messageErreur } from '../../core/admin-api.service';
 import { DemandeInscription } from '../../core/models';
+import { FiltreReferent, FiltreReferentComponent, PeriodeReferent, dansPeriode, lireFiltreReferent } from '../../shared/filtre-referent.component';
 
 /**
  * « Demandes d'inscription » (spécifications § 3.2.3.4) : demandes des étudiants des formations
@@ -19,7 +20,7 @@ import { DemandeInscription } from '../../core/models';
 @Component({
   selector: 'app-demandes-inscription',
   standalone: true,
-  imports: [DatePipe, FormsModule, TableModule, ButtonModule, TextareaModule, MessageModule, TagModule],
+  imports: [DatePipe, FormsModule, TableModule, ButtonModule, TextareaModule, MessageModule, TagModule, FiltreReferentComponent],
   template: `
     <div class="page">
       <div class="page-head">
@@ -37,16 +38,17 @@ import { DemandeInscription } from '../../core/models';
         <p-message severity="warn" text="Vous n'êtes référent actif d'aucune formation : contactez l'administrateur." />
       }
 
+      <app-filtre-referent [(valeur)]="filtre" [aide]="filtre().periode ? 'Période : demandes reçues entre ses dates de début et de fin.' : ''" (periodesChargees)="periodes.set($event)" />
       <div class="row">
         <div class="col-main">
-          @if (demandes().length) {
+          @if (visibles().length) {
             <div class="toolbar" style="margin-bottom:.5rem">
               <p-button [label]="'Accepter la sélection (' + cochees().length + ')'" icon="pi pi-check-square" size="small"
                         [disabled]="!cochees().length || !!action()" [loading]="action() === 'lot'" (onClick)="accepterLot()" />
               <span class="small">Cochez les demandes à valider en une fois ; chaque demande est contrôlée individuellement.</span>
             </div>
           }
-          <p-table [value]="demandes()" [loading]="chargement()" dataKey="idDemande"
+          <p-table [value]="visibles()" [loading]="chargement()" dataKey="idDemande"
                    [selection]="cochees()" (selectionChange)="cochees.set($any($event))" styleClass="p-datatable-sm"
                    [tableStyle]="{ 'min-width': '640px' }">
             <ng-template #header>
@@ -94,7 +96,7 @@ import { DemandeInscription } from '../../core/models';
                 <p-button label="Accepter" icon="pi pi-check" [loading]="action() === 'acceptation'" [disabled]="!!action()" (onClick)="accepter(d)" />
               </div>
             </div>
-          } @else if (demandes().length) {
+          } @else if (visibles().length) {
             <div class="card"><p class="help">Sélectionnez une demande pour la traiter.</p></div>
           }
         </div>
@@ -117,7 +119,17 @@ export class DemandesInscriptionComponent implements OnInit {
   readonly motifManquant = signal(false);
   motif = '';
 
-  readonly nombre = computed(() => this.demandes().length);
+  readonly nombre = computed(() => this.visibles().length);
+  readonly filtre = signal<FiltreReferent>(lireFiltreReferent());
+  readonly periodes = signal<PeriodeReferent[]>([]);
+  /** Demandes après les filtres formation, niveau et période (date de réception). */
+  readonly visibles = computed(() => {
+    const f = this.filtre();
+    const p = this.periodes().find((x) => x.id === f.periode);
+    return this.demandes().filter((d) => (!f.formation || d.idFormation === f.formation)
+      && (!f.niveau || d.idNiveauFormation === f.niveau)
+      && (!f.periode || !p || dansPeriode(d.dateSoumission, p)));
+  });
 
   ngOnInit(): void {
     this.api.formationsDuReferent().subscribe({ next: (l) => this.formations.set(l.map((f) => f.libelle)) });

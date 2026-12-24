@@ -12,6 +12,7 @@ import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { MessageModule } from 'primeng/message';
 import { ConfirmationService, MessageService } from 'primeng/api';
+import { FiltreReferent, FiltreReferentComponent, PeriodeReferent, dansPeriode, lireFiltreReferent } from '../../shared/filtre-referent.component';
 import { InscriptionApiService } from '../../core/inscription-api.service';
 import { messageErreur } from '../../core/admin-api.service';
 import { EtudiantFormation, FormationPublique, STATUTS_SUJET } from '../../core/models';
@@ -23,7 +24,7 @@ import { EtudiantFormation, FormationPublique, STATUTS_SUJET } from '../../core/
 @Component({
   selector: 'app-etudiants-formation',
   standalone: true,
-  imports: [FormsModule, DialogModule, SelectModule, TextareaModule, MessageModule, TableModule, TagModule, ButtonModule, InputTextModule, IconFieldModule, InputIconModule, FichePersonneComponent],
+  imports: [FormsModule, DialogModule, SelectModule, TextareaModule, MessageModule, TableModule, TagModule, ButtonModule, InputTextModule, IconFieldModule, InputIconModule, FichePersonneComponent, FiltreReferentComponent],
   template: `
     <div class="page">
       <div class="page-head">
@@ -32,8 +33,9 @@ import { EtudiantFormation, FormationPublique, STATUTS_SUJET } from '../../core/
           <p class="lead">Les comptes sont conservés d'une année sur l'autre : un étudiant ne refait pas de demande d'inscription.</p>
         </div>
       </div>
+      <app-filtre-referent [(valeur)]="filtre" [aide]="filtre().periode ? 'Période : étudiants inscrits pendant la période ou ayant un sujet dans une campagne de la période.' : ''" (periodesChargees)="periodes.set($event)" />
       <div class="kpis">
-        <div class="kpi"><span>Étudiants</span><b>{{ etudiants().length }}</b></div>
+        <div class="kpi"><span>Étudiants</span><b>{{ filtres().length }}@if (filtres().length !== etudiants().length) { <small> / {{ etudiants().length }}</small> }</b></div>
         <div class="kpi"><span>Actifs</span><b>{{ actifs() }}</b></div>
         <div class="kpi"><span>Avec un sujet</span><b>{{ avecSujet() }}</b></div>
       </div>
@@ -129,14 +131,20 @@ export class EtudiantsFormationComponent implements OnInit {
   get recherche(): string { return this.rechercheSignal(); }
   set recherche(v: string) { this.rechercheSignal.set(v); }
 
+  readonly filtre = signal<FiltreReferent>(lireFiltreReferent());
+  readonly periodes = signal<PeriodeReferent[]>([]);
+  /** Étudiants après les filtres formation, niveau actuel, période (inscription ou sujet) et recherche. */
   readonly filtres = computed(() => {
     const q = this.rechercheSignal().trim().toLowerCase();
-    return q
-      ? this.etudiants().filter((e) => `${e.prenom} ${e.nom} ${e.email} ${e.numeroEtudiant}`.toLowerCase().includes(q))
-      : this.etudiants();
+    const f = this.filtre();
+    const p = this.periodes().find((x) => x.id === f.periode);
+    return this.etudiants().filter((e) => (!f.formation || e.idFormation === f.formation)
+      && (!f.niveau || e.idNiveauFormation === f.niveau)
+      && (!f.periode || !p || (e.periodes ?? []).includes(f.periode) || dansPeriode(e.dateInscription, p))
+      && (!q || `${e.prenom} ${e.nom} ${e.email} ${e.numeroEtudiant}`.toLowerCase().includes(q)));
   });
-  readonly actifs = computed(() => this.etudiants().filter((e) => e.estActif).length);
-  readonly avecSujet = computed(() => this.etudiants().filter((e) => e.sujet).length);
+  readonly actifs = computed(() => this.filtres().filter((e) => e.estActif).length);
+  readonly avecSujet = computed(() => this.filtres().filter((e) => e.sujet).length);
 
   readonly cochees = signal<EtudiantFormation[]>([]);
   readonly formations = signal<FormationPublique[]>([]);

@@ -46,6 +46,8 @@ function versDto(d: DemandeDetail, origines: Map<number, string> = new Map()) {
     numeroEtudiant: d.numeroEtudiant,
     formation: d.niveau.formation.libelle,
     niveau: d.niveau.libelle,
+    idFormation: d.niveau.idFormation,
+    idNiveauFormation: d.idNiveauFormation,
     statut: d.statut,
     dateSoumission: d.dateSoumission,
     dateTraitement: d.dateTraitement,
@@ -58,6 +60,19 @@ function versDto(d: DemandeDetail, origines: Map<number, string> = new Map()) {
 }
 
 /** GET /api/referent/formations : formations dont l'utilisateur est référent */
+/** GET /api/referent/filtres : formations du référent (avec niveaux) et périodes académiques, pour les filtres des écrans. */
+referentRouter.get('/filtres', asyncHandler(async (req, res) => {
+  const ids = await formationsDuReferent(req.utilisateur!.id);
+  const [formations, periodes] = await Promise.all([
+    prisma.formation.findMany({ where: { idFormation: { in: ids } }, include: { niveaux: { orderBy: { code: 'asc' } } }, orderBy: { libelle: 'asc' } }),
+    prisma.periodeAcademique.findMany({ orderBy: [{ dateDebut: 'desc' }, { libelle: 'asc' }] }),
+  ]);
+  res.json({
+    formations: formations.map((f) => ({ id: f.idFormation, libelle: f.libelle, niveaux: f.niveaux.map((n) => ({ id: n.idNiveauFormation, libelle: n.libelle })) })),
+    periodes: periodes.map((p) => ({ id: p.idPeriodeAcademique, libelle: p.libelle, debut: p.dateDebut, fin: p.dateFin })),
+  });
+}));
+
 referentRouter.get('/formations', asyncHandler(async (req, res) => {
   const ids = await formationsDuReferent(req.utilisateur!.id);
   res.json(await prisma.formation.findMany({ where: { idFormation: { in: ids } }, orderBy: { libelle: 'asc' } }));
@@ -220,6 +235,10 @@ interface LigneEtudiant {
   niveau: string | null;
   sujet: string | null;
   statut_sujet: number | null;
+  id_formation: number;
+  id_niveau_formation: number | null;
+  date_creation: Date;
+  periodes: number[];
 }
 
 /**
@@ -234,7 +253,10 @@ referentRouter.get('/etudiants', asyncHandler(async (req, res) => {
   }
   const lignes = await prisma.$queryRaw<LigneEtudiant[]>`
     select e.id_etudiant, u.prenom, u.nom, u.email, u.est_actif, e.numero_etudiant,
-           f.libelle as formation, nf.libelle as dernier_niveau, nc.libelle as niveau, s.titre as sujet, s.statut::int as statut_sujet
+           f.libelle as formation, nf.libelle as dernier_niveau, nc.libelle as niveau, s.titre as sujet, s.statut::int as statut_sujet,
+           e.id_formation, e.id_niveau_formation, u.date_creation,
+           coalesce((select array_agg(distinct c2.id_periode_academique) from public.sujet_etudiant se2
+              join public.campagne_stage c2 on c2.id_campagne = se2.id_campagne where se2.id_etudiant = e.id_etudiant), '{}') as periodes
     from public.etudiant e
     join public.utilisateur u on u.id_utilisateur = e.id_etudiant
     join public.formation f on f.id_formation = e.id_formation
@@ -263,6 +285,10 @@ referentRouter.get('/etudiants', asyncHandler(async (req, res) => {
     niveau: l.niveau,
     sujet: l.sujet,
     statutSujet: l.statut_sujet,
+    idFormation: l.id_formation,
+    idNiveauFormation: l.id_niveau_formation,
+    dateInscription: l.date_creation,
+    periodes: l.periodes,
   })));
 }));
 
