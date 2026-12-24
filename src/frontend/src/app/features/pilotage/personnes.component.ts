@@ -62,8 +62,8 @@ function lireFiltres(): Ligne {
               <ng-template #body let-p>
                 <tr><td>{{ p.nom }} {{ p.prenom }}<div class="small">{{ p.email }}</div></td><td>{{ p.numeroEtudiant }}</td>
                     <td class="small">{{ p.formation }} · {{ p.niveau ?? '—' }}</td>
-                    <td class="small">@if (sujetAffiche(p); as s) { {{ s.titre }}<div class="help" style="margin:0">{{ s.campagne }}</div> } @else { — }</td>
-                    <td class="small">{{ sujetAffiche(p)?.tuteur ?? '—' }}</td>
+                    <td class="small">@if (sujetAffiche(p); as s) { {{ s['titre'] }}<div class="help" style="margin:0">{{ s['campagne'] }}</div> } @else { — }</td>
+                    <td class="small">{{ sujetAffiche(p)?.['tuteur'] ?? '—' }}</td>
                     <td><p-tag [value]="p.estActif ? 'Actif' : 'Inactif'" [severity]="p.estActif ? 'success' : 'secondary'" /></td>
                     <td style="text-align:right"><p-button icon="pi pi-pencil" size="small" [text]="true" ariaLabel="Modifier l'étudiant" (onClick)="ouvrir('etudiant', p.id)" /></td></tr>
               </ng-template>
