@@ -1,12 +1,11 @@
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { OverlayBadgeModule } from 'primeng/overlaybadge';
 import { PopoverModule } from 'primeng/popover';
-import { MetierApiService } from '../core/metier-api.service';
-import { NotificationApp } from '../core/metier';
+import { NotificationsService } from '../core/notifications.service';
 
-/** Cloche des notifications applicatives (spécifications § 3.1) : rafraîchie toutes les 60 s. */
+/** Cloche des notifications applicatives (spécifications § 3.1) : rafraîchie toutes les 60 s (état partagé NotificationsService). */
 @Component({
   selector: 'app-cloche-notifications',
   standalone: true,
@@ -43,26 +42,15 @@ import { NotificationApp } from '../core/metier';
   `],
 })
 export class ClocheNotificationsComponent implements OnInit {
-  private readonly api = inject(MetierApiService);
-  private readonly destroy = inject(DestroyRef);
-  readonly notifications = signal<NotificationApp[]>([]);
-  readonly nonLues = signal(0);
+  private readonly etat = inject(NotificationsService);
+  readonly notifications = this.etat.notifications;
+  readonly nonLues = this.etat.nonLues;
 
   ngOnInit(): void {
-    this.charger();
-    const t = setInterval(() => this.charger(), 60000);
-    this.destroy.onDestroy(() => clearInterval(t));
-  }
-
-  charger(): void {
-    this.api.notifications().subscribe({
-      next: (r) => { this.notifications.set(r.notifications); this.nonLues.set(r.nonLues); },
-      error: () => undefined,
-    });
+    this.etat.demarrer();
   }
 
   toutLire(): void {
-    if (!this.nonLues()) return;
-    this.api.marquerLues().subscribe({ next: () => this.charger() });
+    this.etat.toutLire();
   }
 }

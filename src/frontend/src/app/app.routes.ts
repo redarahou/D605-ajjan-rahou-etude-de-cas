@@ -24,6 +24,7 @@ export const routes: Routes = [
         path: 'admin',
         loadChildren: () => import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
       },
+      { path: 'notifications', title: 'Notifications', loadComponent: () => import('./pages/notifications.component').then((m) => m.NotificationsComponent) },
       { path: 'mon-compte', title: 'Mon compte', loadComponent: () => import('./pages/mon-compte.component').then((m) => m.MonCompteComponent) },
       {
         path: 'referent',

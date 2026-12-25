@@ -23,7 +23,17 @@
     <ng-container [ngTemplateOutlet]="navigation" />
   </p-drawer>
 
-  <div class="main">
+  <div class="main" [class.sur-accueil]="surAccueil()">
+    <!-- Téléphone : en-tête aux couleurs de l'espace, avec retour -->
+    @if (!surAccueil()) {
+      <header class="entete-mobile" [style.background]="espace()?.couleur ?? '#4338ca'">
+        <button type="button" class="em-retour" (click)="retour()" aria-label="Retour"><i class="pi pi-chevron-left"></i></button>
+        <div class="em-titre">
+          @if (espace(); as e) { <small>{{ e.libelle }}</small> }
+          <b>{{ titrePage() }}</b>
+        </div>
+      </header>
+    }
     <header class="topbar">
       <p-button class="burger" icon="pi pi-bars" [text]="true" severity="secondary"
                 ariaLabel="Ouvrir le menu" (onClick)="tiroirOuvert.set(true)" />
@@ -39,5 +49,14 @@
     <main class="content">
       <router-outlet />
     </main>
+    <!-- Téléphone : barre de navigation du bas -->
+    <nav class="barre-bas" aria-label="Navigation principale">
+      <a routerLink="/accueil" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: false }"><i class="pi pi-home"></i><span>Accueil</span></a>
+      <a routerLink="/notifications" routerLinkActive="actif">
+        <span class="bb-icone"><i class="pi pi-bell"></i>@if (notifs.nonLues()) { <span class="bb-pastille">{{ notifs.nonLues() > 9 ? '9+' : notifs.nonLues() }}</span> }</span>
+        <span>Notifications</span>
+      </a>
+      <a routerLink="/mon-compte" routerLinkActive="actif"><i class="pi pi-user"></i><span>Mon compte</span></a>
+    </nav>
   </div>
 </div>

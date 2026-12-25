@@ -56,6 +56,11 @@ import { libelleRole } from '../core/models';
         </div>
 
         <div class="col-side">
+          <!-- Téléphone : le menu du compte de la barre du haut est remplacé par ces actions -->
+          <div class="card seul-mobile actions-compte">
+            <p-button label="Thème clair / sombre" icon="pi pi-moon" [outlined]="true" severity="secondary" styleClass="w-full" (onClick)="basculerTheme()" />
+            <p-button label="Se déconnecter" icon="pi pi-sign-out" severity="danger" [outlined]="true" styleClass="w-full" (onClick)="auth.deconnexion()" />
+          </div>
           <div class="card">
             <h2>Rôles</h2>
             <div class="toolbar">@for (r of roles(); track r) { <p-tag [value]="r" severity="info" /> }</div>
@@ -82,8 +87,12 @@ import { libelleRole } from '../core/models';
   `,
 })
 export class MonCompteComponent implements OnInit {
-  private readonly auth = inject(AuthService);
+  readonly auth = inject(AuthService);
   private readonly api = inject(InscriptionApiService);
+
+  basculerTheme(): void {
+    document.documentElement.classList.toggle('app-dark');
+  }
   private readonly toast = inject(MessageService);
 
   readonly moi = this.auth.moi;

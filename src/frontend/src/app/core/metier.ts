@@ -220,6 +220,12 @@ export interface SujetEtudiant {
   stagiaires: { numero: number; nom: string; email: string; confirme: boolean }[];
 }
 
+/** Accueil : compteurs d'actions en attente (clé = compteur de la tuile) et campagne mise en avant. */
+export interface TableauDeBord {
+  compteurs: Record<string, number>;
+  campagne: { idCampagne: number; titre: string; statut: number; echeance: string | null; lien: string; statutSujet: number | null; tuteur: string | null } | null;
+}
+
 export interface NotificationApp {
   idNotification: string;
   typeNotification: string;

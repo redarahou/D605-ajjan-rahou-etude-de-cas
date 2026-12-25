@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { silencieux } from './chargement';
-import { CampagneResume, ChampEligible, Critere, NotificationApp, Positionnement, PreferenceSaisie, Solution, SujetEtudiant, ValeurProposee, Delegation,
+import { TableauDeBord, CampagneResume, ChampEligible, Critere, NotificationApp, Positionnement, PreferenceSaisie, Solution, SujetEtudiant, ValeurProposee, Delegation,
 } from './metier';
 
 type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -230,6 +230,11 @@ export class MetierApiService {
   }
   aide(): Observable<{ responsables: Ligne[]; referents: Ligne[] }> {
     return this.http.get<{ responsables: Ligne[]; referents: Ligne[] }>(`${this.api}/etudiant/aide`);
+  }
+
+  // ---------- Accueil ----------
+  tableauDeBord(): Observable<TableauDeBord> {
+    return this.http.get<TableauDeBord>(`${this.api}/me/tableau-de-bord`, { context: silencieux() });
   }
 
   // ---------- Notifications ----------
