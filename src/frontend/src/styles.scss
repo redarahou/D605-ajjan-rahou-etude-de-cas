@@ -219,7 +219,7 @@ pre.json { margin: 0; font-size: .75rem; white-space: pre-wrap; word-break: brea
   .actions-compte { display: flex !important; flex-direction: column; gap: .6rem; }
 }
 
-/* ---------- Téléphone : détail de l’élément sélectionné en plein écran (Campagnes de stage, Formations et référents) ---------- */
+/* ---------- Téléphone : détail de l’élément sélectionné en plein écran (Campagnes de stage, Formations et référents, Demandes d’inscription) ---------- */
 @media (max-width: 640px) {
   .detail-campagne-ordi, .detail-ordi { display: none !important; }
 }
@@ -237,7 +237,7 @@ pre.json { margin: 0; font-size: .75rem; white-space: pre-wrap; word-break: brea
 :is(.detail-campagne-mobile, .detail-mobile) .dcm-corps .toolbar { display: flex; flex-wrap: wrap; gap: .25rem; }
 :is(.detail-campagne-mobile, .detail-mobile) .dcm-corps .actions { flex-direction: column; align-items: stretch !important; }
 :is(.detail-campagne-mobile, .detail-mobile) .dcm-corps .actions .p-button { width: 100%; justify-content: center; }
-.detail-mobile .titre-formation { display: none; } /* titre et bouton Modifier déjà dans l'en-tête */
+.detail-mobile :is(.titre-formation, .titre-detail) { display: none; } /* titre et bouton Modifier déjà dans l'en-tête */
 :is(.detail-campagne-mobile, .detail-mobile) .dcm-action.p-button { color: #fff; }
 :is(.detail-campagne-mobile, .detail-mobile) .dcm-corps .card { margin-bottom: .75rem; }
 .liste-formations { max-width: 360px; }

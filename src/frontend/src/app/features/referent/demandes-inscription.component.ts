@@ -1,5 +1,6 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { DrawerModule } from 'primeng/drawer';
 import { FormsModule } from '@angular/forms';
 import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
@@ -21,7 +22,7 @@ import { SelectButtonModule } from 'primeng/selectbutton';
 @Component({
   selector: 'app-demandes-inscription',
   standalone: true,
-  imports: [DatePipe, FormsModule, TableModule, ButtonModule, TextareaModule, MessageModule, TagModule, SelectButtonModule, FiltreReferentComponent],
+  imports: [NgTemplateOutlet, DrawerModule, DatePipe, FormsModule, TableModule, ButtonModule, TextareaModule, MessageModule, TagModule, SelectButtonModule, FiltreReferentComponent],
   template: `
     <div class="page">
       <div class="page-head">
@@ -31,6 +32,7 @@ import { SelectButtonModule } from 'primeng/selectbutton';
             Demandes d'inscription et de changement de niveau des étudiants pour les formations dont vous êtes référent
             @if (formations().length) { ({{ formations().join(', ') }}) }.
           </p>
+          <p class="help seul-mobile" style="margin:.3rem 0 0"><i class="pi pi-hand-pointer"></i> Touchez une demande pour l'ouvrir et l'accepter ou la refuser.</p>
         </div>
         <p-button icon="pi pi-refresh" [text]="true" severity="secondary" ariaLabel="Actualiser" (onClick)="charger()" />
       </div>
@@ -78,10 +80,35 @@ import { SelectButtonModule } from 'primeng/selectbutton';
           </p-table>
         </div>
 
-        <div class="col-side">
+        <div class="col-side detail-ordi">
           @if (selection(); as d) {
             <div class="card">
-              <h2>{{ d.prenom }} {{ d.nom }}</h2>
+              <ng-container [ngTemplateOutlet]="traitement" [ngTemplateOutletContext]="{ $implicit: d }" />
+            </div>
+          } @else if (visibles().length) {
+            <div class="card"><p class="help">Sélectionnez une demande pour la traiter.</p></div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Téléphone : la liste seule ; la demande touchée s'ouvre en plein écran pour être traitée -->
+    <p-drawer [(visible)]="detailMobile" position="full" [modal]="true" styleClass="detail-mobile" [showCloseIcon]="false" [blockScroll]="true">
+      <ng-template #headless>
+        @if (selection(); as d) {
+          <div class="dcm-tete" style="background:#7c3aed">
+            <button type="button" class="dcm-retour" (click)="detailMobile.set(false)" aria-label="Retour à la liste"><i class="pi pi-chevron-left"></i></button>
+            <div class="dcm-titre"><small>{{ d.typeDemande === 2 ? 'Changement de niveau' : 'Demande d’inscription' }}</small><b>{{ d.prenom }} {{ d.nom }}</b></div>
+          </div>
+          <div class="dcm-corps">
+            <ng-container [ngTemplateOutlet]="traitement" [ngTemplateOutletContext]="{ $implicit: d }" />
+          </div>
+        }
+      </ng-template>
+    </p-drawer>
+
+    <ng-template #traitement let-d>
+              <h2 class="titre-detail">{{ d.prenom }} {{ d.nom }}</h2>
               <p class="help">{{ d.email }} · {{ d.numeroEtudiant }}</p>
               <div class="toolbar"><p-tag [value]="d.formation" /><p-tag [value]="d.niveau" severity="secondary" /></div>
               @if (d.typeDemande === 2) {
@@ -103,13 +130,7 @@ import { SelectButtonModule } from 'primeng/selectbutton';
                 <p-button label="Refuser" severity="danger" [outlined]="true" [loading]="action() === 'refus'" [disabled]="!!action()" (onClick)="refuser(d)" />
                 <p-button label="Accepter" icon="pi pi-check" [loading]="action() === 'acceptation'" [disabled]="!!action()" (onClick)="accepter(d)" />
               </div>
-            </div>
-          } @else if (visibles().length) {
-            <div class="card"><p class="help">Sélectionnez une demande pour la traiter.</p></div>
-          }
-        </div>
-      </div>
-    </div>
+    </ng-template>
   `,
   styles: [`.ligne-active > td { background: color-mix(in srgb, var(--p-primary-color) 8%, transparent); }`],
 })
@@ -122,6 +143,9 @@ export class DemandesInscriptionComponent implements OnInit {
   readonly formations = signal<string[]>([]);
   readonly chargement = signal(true);
   readonly selection = signal<DemandeInscription | null>(null);
+  /** Traitement en plein écran sur téléphone (≤ 640 px). */
+  readonly detailMobile = signal(false);
+  private readonly fermerSansSelection = effect(() => { if (!this.selection()) this.detailMobile.set(false); });
   readonly action = signal<'acceptation' | 'refus' | 'lot' | null>(null);
   readonly cochees = signal<DemandeInscription[]>([]);
   readonly motifManquant = signal(false);
@@ -170,6 +194,7 @@ export class DemandesInscriptionComponent implements OnInit {
 
   choisir(d: DemandeInscription): void {
     this.selection.set(d);
+    if (window.matchMedia('(max-width: 640px)').matches) this.detailMobile.set(true);
     this.motif = '';
     this.motifManquant.set(false);
   }
