@@ -426,6 +426,52 @@ SHOTS['echange_sujet']=(page(f"""<div class="page" style="display:flex;gap:18px;
 <div style="display:flex;justify-content:flex-end;gap:8px"><span class="btn o" style="color:#dc2626;border-color:#fca5a5">Refuser</span><span class="btn">{ic("check",15,"#fff")}Accepter la solution</span></div></div>
 <p class="help" style="margin-top:8px">{ic("info",14)} À l’acceptation, les deux affectations passent à « Remplacée » et deux nouvelles affectations (origine « demande ») sont créées ; les deux tuteurs sont notifiés.</p></div></div>""",1120),'.page')
 
+I.update({
+ 'bell':'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+ 'brief':'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+ 'compass':'<circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/>',
+ 'idcard':'<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="12" r="2"/><path d="M14 10h4M14 14h4"/>',
+ 'verified':'<path d="M9 12l2 2 4-4"/><path d="M12 2l2.4 2.1 3.1-.4.9 3 2.7 1.6-1.1 2.9 1.1 2.9-2.7 1.6-.9 3-3.1-.4L12 22l-2.4-2.1-3.1.4-.9-3L2.9 15.7 4 12.8 2.9 9.9l2.7-1.6.9-3 3.1.4z"/>',
+ 'db':'<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/>',
+ 'book':'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M8 7h8M8 11h6"/>',
+ 'back':'<path d="m15 18-6-6 6-6"/>',
+ 'search':'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+ 'cap2':'<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',
+})
+def tuile(icn,lib,col,badge=''):
+    b=f'<span style="position:absolute;top:6px;right:8px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#dc2626;color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center">{badge}</span>' if badge else ''
+    return f'<div style="position:relative;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:7px;box-shadow:0 2px 6px rgba(15,23,42,.06);min-height:96px">{b}<span style="width:44px;height:44px;border-radius:50%;background:{col}1a;display:inline-flex;align-items:center;justify-content:center">{ic(icn,23,col)}</span><span style="font-size:11.8px;font-weight:600;text-align:center;line-height:1.2;color:#1e293b">{lib}</span></div>'
+def section(titre,icn,col,tuiles):
+    return f'<div style="display:flex;align-items:center;gap:7px;margin:12px 2px 7px;font-size:13px;font-weight:700;color:{col}">{ic(icn,16,col)}{titre}<span style="flex:1;height:2px;background:{col}33;border-radius:2px;margin-left:4px"></span></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">{"".join(tuile(*t,col) if len(t)==2 else tuile(t[0],t[1],col,t[2]) for t in tuiles)}</div>'
+def barre(actif=0,notif='4'):
+    it=[('home','Accueil'),('bell','Notifications'),('user','Mon compte')]
+    out=''
+    for k,(icn,lib) in enumerate(it):
+        c='#fbbf24' if k==actif else '#e2e8f0'
+        bd=f'<span style="position:absolute;top:-4px;right:-10px;background:#dc2626;color:#fff;border-radius:9px;font-size:10px;padding:0 5px;font-weight:700">{notif}</span>' if icn=='bell' else ''
+        out+=f'<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;color:{c};font-size:11.5px;font-weight:{700 if k==actif else 500}"><span style="position:relative">{ic(icn,22,c)}{bd}</span>{lib}</div>'
+    return f'<div style="position:absolute;left:0;right:0;bottom:0;height:68px;background:#1e1b4b;display:flex;align-items:center;padding:0 6px 6px;border-radius:0 0 30px 30px">{out}</div>'
+def telm(entete,corps,actif=0):
+    return f"""<div style="width:390px;height:844px;border:10px solid #0f172a;border-radius:44px;background:#f1f5f9;overflow:hidden;position:relative;box-shadow:0 14px 34px rgba(15,23,42,.25)">
+<div style="height:30px;display:flex;justify-content:space-between;align-items:center;padding:0 24px;font-size:12px;font-weight:600;background:#1e1b4b;color:#fff"><span>13:30</span><span>● ● ●</span></div>
+{entete}<div style="padding:4px 12px 80px;height:700px;overflow:hidden">{corps}</div>{barre(actif)}</div>"""
+hero=f"""<div style="background:linear-gradient(135deg,#1e1b4b,#4338ca 60%,#6366f1);color:#fff;padding:14px 16px 18px;border-radius:0 0 22px 22px">
+<div style="display:flex;align-items:center;gap:10px"><span style="width:38px;height:38px;border-radius:11px;background:#fff2;display:inline-flex;align-items:center;justify-content:center">{ic('cap2',22,'#fbbf24')}</span><div style="flex:1"><b style="font-size:16px">Tuteurs de stage</b><div style="font-size:11.5px;opacity:.8">Espace tuteur · Espace référent · Pilotage</div></div><span style="width:34px;height:34px;border-radius:50%;background:#fbbf24;color:#1e1b4b;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">MR</span></div>
+<div style="margin-top:14px;font-size:18px;font-weight:700">Bonjour Mohamed Reda</div>
+<div style="margin-top:8px;background:#fff;color:#0f172a;border-radius:12px;padding:9px 12px;display:flex;gap:10px;align-items:center;font-size:12.5px">{ic('cal',18,'#4338ca')}<span style="flex:1"><b>Stage PFE License 2026/2027</b><br><span style="color:#64748b">Validation des tuteurs · jusqu’au 27/12</span></span><span style="transform:rotate(-90deg);display:inline-flex">{ic('chev',16,'#94a3b8')}</span></div></div>"""
+acc=section('Espace tuteur','users','#2563eb',[('flag','Campagnes et préférences'),('check','Sujets affectés','2'),('swap','Mes demandes')])+section('Espace référent','idcard','#7c3aed',[('link','Lien d’inscription'),('inbox','Demandes','3'),('users','Étudiants'),('history','Historique')])+section('Pilotage','compass','#16a34a',[('cal','Campagnes'),('file','Sujets'),('users','Tuteurs positionnés'),('sliders','Affectation et calcul'),('swap','Demandes de modif.','1'),('verified','Validation finale'),('contact','Étudiants et enseignants'),('chart','Bilans'),('share','Délégations')])
+e1=telm(hero,acc)
+hero2=f"""<div style="background:linear-gradient(135deg,#134e4a,#0d9488);color:#fff;padding:14px 16px 18px;border-radius:0 0 22px 22px"><div style="display:flex;align-items:center;gap:10px"><span style="width:38px;height:38px;border-radius:11px;background:#fff2;display:inline-flex;align-items:center;justify-content:center">{ic('cap2',22,'#fbbf24')}</span><div style="flex:1"><b style="font-size:16px">Tuteurs de stage</b><div style="font-size:11.5px;opacity:.8">Mon stage</div></div><span style="width:34px;height:34px;border-radius:50%;background:#fbbf24;color:#134e4a;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">LF</span></div><div style="margin-top:14px;font-size:18px;font-weight:700">Bonjour Léa</div><div style="font-size:12.5px;opacity:.85">Master MIAGE · M2 IDD</div>
+<div style="margin-top:8px;background:#fff;color:#0f172a;border-radius:12px;padding:9px 12px;display:flex;gap:10px;align-items:center;font-size:12.5px">{ic('cal',18,'#4338ca')}<span style="flex:1"><b>Stage M2 MIAGE 2026/2027</b><br><span style="color:#64748b">Validation des tuteurs · jusqu’au 27/12</span>
+<span style="display:flex;gap:3px;margin:6px 0 3px">{''.join(f'<span style="flex:1;height:5px;border-radius:3px;background:{"#0d9488" if k<5 else "#e2e8f0"}"></span>' for k in range(7))}</span><span style="color:#64748b">Mon sujet : Affecté</span></span><span style="transform:rotate(-90deg);display:inline-flex">{ic('chev',16,'#94a3b8')}</span></div></div>"""
+etu=section('Mon stage','brief','#0d9488',[('cal','Ma campagne'),('pen','Mon sujet'),('list','Suivi du dossier'),('user','Mon tuteur'),('info','Aide et contacts')])+f"""<div class="card" style="padding:10px 12px;margin-top:14px;display:flex;gap:10px;align-items:center;font-size:12.5px">{ic('bell',18,'#4338ca')}<span style="flex:1"><b>Votre sujet a été affecté à un tuteur</b><br><span style="color:#64748b">24/12 18:40</span></span></div>"""
+e2=telm(hero2,etu)
+hd3=f"""<div style="background:#16a34a;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px"><span style="width:36px;height:36px;border-radius:50%;background:#ffffff29;display:inline-flex;align-items:center;justify-content:center">{ic('back',20,'#fff')}</span><div style="flex:1"><div style="font-size:11px;opacity:.85">Pilotage</div><b style="font-size:16px">Tuteurs positionnés</b></div></div>"""
+lig=''.join(f'<div class="card" style="padding:10px 12px;margin-bottom:8px;display:flex;gap:10px;align-items:center"><span style="width:36px;height:36px;border-radius:50%;background:#16a34a1a;color:#15803d;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12.5px">{n[0]}{n.split()[1][0]}</span><div style="flex:1;font-size:13px"><b>{n}</b><div class="help" style="margin:1px 0 0">{c} sujet(s) · {e}</div></div><span style="transform:rotate(-90deg);display:inline-flex">{ic("chev",16,"#94a3b8")}</span></div>' for n,c,e in [('Nadia BENSALEM','2 / 3','Validé'),('Thomas GIRAUD','3 / 3','Validé'),('Claire MARTIN','1 / 2','Validé'),('Julien LEROY','2 / 2','Validé'),('Karim HADDAD','0 / 2','Retiré'),('Mohamed Reda RAHOU','2 / 3','Validé')])
+c3=f"""<div style="margin:10px 0 8px">{sel("Stage PFE License 2026/2027")}</div><div style="display:flex;gap:6px;margin-bottom:10px;overflow:hidden">{''.join(f'<span style="padding:5px 11px;border-radius:14px;font-size:12px;white-space:nowrap;{"background:#16a34a;color:#fff" if k==0 else "background:#fff;border:1px solid #cbd5e1"}">{t}</span>' for k,t in enumerate(['Tous (6)','Validés (5)','Retirés (1)']))}</div>{lig}"""
+e3=telm(hd3,c3)
+SHOTS['menu_mobile']=(page(f"""<div class="tel3" style="display:flex;gap:34px;align-items:flex-start;justify-content:center;width:1340px;padding:24px">{e1}{e2}{e3}</div>""",1340),'.tel3')
+
 if os.environ.get('ONLY'):
     keep=os.environ['ONLY'].split(','); SHOTS={k:v for k,v in SHOTS.items() if k in keep}
 
