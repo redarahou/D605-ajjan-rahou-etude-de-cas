@@ -1,4 +1,6 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { DrawerModule } from 'primeng/drawer';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TableModule } from 'primeng/table';
@@ -20,7 +22,7 @@ import { EnseignantResume, Formation, Niveau, Referent } from '../../../core/mod
 @Component({
   selector: 'app-formations',
   standalone: true,
-  imports: [DatePipe, FormsModule, TableModule, ButtonModule, InputTextModule, SelectModule, DatePickerModule, DialogModule, TagModule, LiensInscriptionComponent],
+  imports: [NgTemplateOutlet, DrawerModule, DatePipe, FormsModule, TableModule, ButtonModule, InputTextModule, SelectModule, DatePickerModule, DialogModule, TagModule, LiensInscriptionComponent],
   templateUrl: './formations.component.html',
 })
 export class FormationsComponent implements OnInit {
@@ -33,6 +35,9 @@ export class FormationsComponent implements OnInit {
   readonly idSelection = signal<number | null>(null);
   readonly selection = computed(() => this.formations().find((f) => f.idFormation === this.idSelection()) ?? null);
   readonly chargement = signal(false);
+  /** Détail en plein écran sur téléphone (≤ 640 px). */
+  readonly detailMobile = signal(false);
+  private readonly fermerSansSelection = effect(() => { if (!this.selection()) this.detailMobile.set(false); });
   readonly aujourdhui = new Date();
 
   // Dialogues
@@ -43,6 +48,11 @@ export class FormationsComponent implements OnInit {
 
   readonly optionsEnseignants = computed(() =>
     this.enseignants().map((e) => ({ label: `${e.nom} (${e.email})`, value: e.idEnseignant })));
+
+  selectionner(id: number): void {
+    this.idSelection.set(id);
+    if (window.matchMedia('(max-width: 640px)').matches) this.detailMobile.set(true);
+  }
 
   ngOnInit(): void {
     this.charger();

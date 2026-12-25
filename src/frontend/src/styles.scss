@@ -219,21 +219,26 @@ pre.json { margin: 0; font-size: .75rem; white-space: pre-wrap; word-break: brea
   .actions-compte { display: flex !important; flex-direction: column; gap: .6rem; }
 }
 
-/* ---------- Campagnes de stage sur téléphone : détail de la campagne en plein écran ---------- */
+/* ---------- Téléphone : détail de l’élément sélectionné en plein écran (Campagnes de stage, Formations et référents) ---------- */
 @media (max-width: 640px) {
-  .detail-campagne-ordi { display: none !important; }
+  .detail-campagne-ordi, .detail-ordi { display: none !important; }
 }
-.detail-campagne-mobile.p-drawer { background: var(--p-content-background); display: flex; flex-direction: column; }
-.detail-campagne-mobile .dcm-tete {
+.p-drawer:is(.detail-campagne-mobile, .detail-mobile) { background: var(--p-content-background); display: flex; flex-direction: column; }
+:is(.detail-campagne-mobile, .detail-mobile) .dcm-tete {
   position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: .6rem; color: #fff; background: #16a34a;
   padding: calc(.6rem + env(safe-area-inset-top)) .75rem .65rem;
 }
-.detail-campagne-mobile .dcm-retour { border: 0; background: rgba(255,255,255,.16); color: #fff; width: 2.4rem; height: 2.4rem; border-radius: 50%; display: grid; place-items: center; flex: none; cursor: pointer; }
-.detail-campagne-mobile .dcm-titre { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.detail-campagne-mobile .dcm-titre small { font-size: .72rem; opacity: .85; }
-.detail-campagne-mobile .dcm-titre b { font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.detail-campagne-mobile .dcm-corps { padding: .9rem .9rem calc(1.5rem + env(safe-area-inset-bottom)); overflow-y: auto; flex: 1; min-height: 0; }
-.detail-campagne-mobile .dcm-corps .page-head h2 { display: none; } /* titre déjà dans l'en-tête */
-.detail-campagne-mobile .dcm-corps .toolbar { display: flex; flex-wrap: wrap; gap: .25rem; }
-.detail-campagne-mobile .dcm-corps .actions { flex-direction: column; align-items: stretch !important; }
-.detail-campagne-mobile .dcm-corps .actions .p-button { width: 100%; justify-content: center; }
+:is(.detail-campagne-mobile, .detail-mobile) .dcm-retour { border: 0; background: rgba(255,255,255,.16); color: #fff; width: 2.4rem; height: 2.4rem; border-radius: 50%; display: grid; place-items: center; flex: none; cursor: pointer; }
+:is(.detail-campagne-mobile, .detail-mobile) .dcm-titre { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+:is(.detail-campagne-mobile, .detail-mobile) .dcm-titre small { font-size: .72rem; opacity: .85; }
+:is(.detail-campagne-mobile, .detail-mobile) .dcm-titre b { font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.detail-campagne-mobile, .detail-mobile) .dcm-corps { padding: .9rem .9rem calc(1.5rem + env(safe-area-inset-bottom)); overflow-y: auto; flex: 1; min-height: 0; }
+.detail-campagne-mobile .dcm-corps > .page-head h2, .detail-campagne-mobile .dcm-corps .page-head:first-child h2 { display: none; } /* titre déjà dans l'en-tête */
+:is(.detail-campagne-mobile, .detail-mobile) .dcm-corps .toolbar { display: flex; flex-wrap: wrap; gap: .25rem; }
+:is(.detail-campagne-mobile, .detail-mobile) .dcm-corps .actions { flex-direction: column; align-items: stretch !important; }
+:is(.detail-campagne-mobile, .detail-mobile) .dcm-corps .actions .p-button { width: 100%; justify-content: center; }
+.detail-mobile .titre-formation { display: none; } /* titre et bouton Modifier déjà dans l'en-tête */
+:is(.detail-campagne-mobile, .detail-mobile) .dcm-action.p-button { color: #fff; }
+:is(.detail-campagne-mobile, .detail-mobile) .dcm-corps .card { margin-bottom: .75rem; }
+.liste-formations { max-width: 360px; }
+@media (max-width: 640px) { .liste-formations { max-width: none; } }
