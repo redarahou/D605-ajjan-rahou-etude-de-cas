@@ -1,0 +1,142 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>Utilisateurs et rôles</h1>
+      <p class="lead">Comptes et habilitations de la plate-forme. Un utilisateur peut cumuler plusieurs rôles.</p>
+    </div>
+    <div class="toolbar">
+      <p-button label="Importer des enseignants" icon="pi pi-upload" [outlined]="true" routerLink="/admin/import-enseignants" />
+      <p-button label="Nouvel utilisateur" icon="pi pi-plus" (onClick)="nouveau()" />
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><span>Comptes</span><b>{{ utilisateurs().length }}</b></div>
+    <div class="kpi"><span>Actifs</span><b>{{ nbActifs() }}</b></div>
+    <div class="kpi"><span>Inactifs</span><b>{{ utilisateurs().length - nbActifs() }}</b></div>
+  </div>
+
+  <div class="toolbar">
+    <p-iconfield>
+      <p-inputicon styleClass="pi pi-search" />
+      <input pInputText type="search" placeholder="Nom, prénom ou e-mail" [(ngModel)]="recherche" (ngModelChange)="rechercher()" />
+    </p-iconfield>
+    <p-select [options]="optionsRoles" [(ngModel)]="filtreRole" (onChange)="charger()" placeholder="Rôle" />
+    <p-select [options]="optionsStatut" [(ngModel)]="filtreStatut" (onChange)="charger()" placeholder="Statut" />
+  </div>
+
+  <p-table [value]="utilisateurs()" [loading]="chargement()"
+           selectionMode="single" [selection]="selection()" (onRowSelect)="ouvrir($any($event.data))" dataKey="id"
+           [tableStyle]="{ 'min-width': '720px' }" styleClass="p-datatable-sm" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
+    <ng-template #header>
+      <tr>
+        <th pSortableColumn="nom">Nom <p-sortIcon field="nom" /></th>
+        <th pSortableColumn="email">E-mail <p-sortIcon field="email" /></th>
+        <th>Rôles</th>
+        <th pSortableColumn="dateDerniereConnexion">Dernière connexion <p-sortIcon field="dateDerniereConnexion" /></th>
+        <th>Statut</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-u>
+      <tr [pSelectableRow]="u" style="cursor:pointer">
+        <td><b>{{ u.prenom }} {{ u.nom }}</b></td>
+        <td class="small">{{ u.email }}</td>
+        <td>
+          <div class="toolbar">
+            @for (r of u.roles; track r) { <p-tag [value]="libelleRole(r)" severity="info" /> }
+          </div>
+        </td>
+        <td class="small">{{ u.dateDerniereConnexion ? (u.dateDerniereConnexion | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+        <td><p-tag [value]="u.estActif ? 'Actif' : 'Inactif'" [severity]="u.estActif ? 'success' : 'secondary'" /></td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr><td colspan="5" class="help">Aucun utilisateur ne correspond aux filtres.</td></tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-drawer [(visible)]="panneauOuvert" position="right" [style]="{ width: '30rem' }"
+          [header]="estCreation() ? 'Nouvel utilisateur' : form.prenom + ' ' + form.nom">
+  <div style="display:flex;flex-direction:column;gap:1rem">
+    @if (estCreation()) {
+      <p-message severity="info" text="Un e-mail d'invitation est envoyé pour définir le mot de passe." />
+    }
+    <div class="grid">
+      <div class="field">
+        <label for="prenom">Prénom *</label>
+        <input pInputText id="prenom" [(ngModel)]="form.prenom" />
+      </div>
+      <div class="field">
+        <label for="nom">Nom *</label>
+        <input pInputText id="nom" [(ngModel)]="form.nom" />
+      </div>
+    </div>
+    <div class="field">
+      <label for="email">E-mail *</label>
+      <input pInputText id="email" type="email" [(ngModel)]="form.email" [disabled]="!estCreation()" />
+      @if (!estCreation()) { <span class="small">L'e-mail sert d'identifiant de connexion : il n'est pas modifiable ici.</span> }
+    </div>
+    <div class="field">
+      <label for="tel">Téléphone</label>
+      <input pInputText id="tel" [(ngModel)]="form.telephone" />
+    </div>
+
+    <fieldset class="card" style="margin:0">
+      <legend class="small">Rôles *</legend>
+      @for (r of roles; track r.code) {
+        <div style="display:flex;gap:.6rem;align-items:center">
+          <p-checkbox [inputId]="'role-' + r.code" [binary]="true" [ngModel]="form.roles.includes(r.code)"
+                      (ngModelChange)="basculerRole(r.code, $event)" [disabled]="r.code === 'ADMIN' && estSoi()" />
+          <label [for]="'role-' + r.code">{{ r.libelle }}</label>
+        </div>
+      }
+    </fieldset>
+
+    @if (form.roles.includes('TUTEUR') || form.roles.includes('REFERENT_FORMATION') || form.roles.includes('RESPONSABLE_STAGE')) {
+      <div class="grid">
+        <div class="field">
+          <label for="dep">Département</label>
+          <input pInputText id="dep" [(ngModel)]="form.departement" />
+        </div>
+        <div class="field">
+          <label for="bureau">Bureau</label>
+          <input pInputText id="bureau" [(ngModel)]="form.bureau" />
+        </div>
+      </div>
+    }
+
+    @if (selection(); as u) {
+      @if (u.referentDe.length) {
+        <div class="field">
+          <label>Référent de</label>
+          @for (f of u.referentDe; track f.idFormation) {
+            <div class="toolbar">
+              <p-tag [value]="f.formation" />
+              <span class="small">depuis le {{ f.dateDebut | date: 'dd/MM/yyyy' }}{{ f.dateFin ? ' jusqu’au ' + (f.dateFin | date: 'dd/MM/yyyy') : '' }}</span>
+            </div>
+          }
+          <a class="small" routerLink="/admin/formations">Gérer dans Formations et référents</a>
+        </div>
+      }
+      <div style="display:flex;gap:.6rem;align-items:center">
+        <p-toggleswitch inputId="actif" [(ngModel)]="form.estActif" [disabled]="estSoi()" />
+        <label for="actif">Compte actif</label>
+      </div>
+      <span class="small">Créé le {{ u.dateCreation | date: 'dd/MM/yyyy' }}</span>
+      <div class="card" style="margin:0;gap:.5rem">
+        <span class="small">L'utilisateur n'a pas reçu son e-mail ou a oublié son mot de passe ?</span>
+        <div>
+          <p-button label="Envoyer un lien pour définir le mot de passe" icon="pi pi-envelope" size="small" [outlined]="true"
+                    [loading]="envoiLien()" [disabled]="!u.estActif || estSoi()" (onClick)="envoyerLien()" />
+        </div>
+      </div>
+    }
+
+    <div class="actions">
+      <p-button label="Annuler" severity="secondary" [outlined]="true" (onClick)="panneauOuvert.set(false)" />
+      <p-button [label]="estCreation() ? 'Créer et inviter' : 'Enregistrer'" icon="pi pi-check"
+                [loading]="enregistrement()" (onClick)="enregistrer()" />
+    </div>
+  </div>
+</p-drawer>

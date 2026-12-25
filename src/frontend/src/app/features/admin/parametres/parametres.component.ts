@@ -1,0 +1,75 @@
+import { Component } from '@angular/core';
+import { ButtonModule } from 'primeng/button';
+import { TagModule } from 'primeng/tag';
+import { MessageModule } from 'primeng/message';
+import { environment } from '../../../../environments/environment';
+import { SmtpComponent } from './smtp.component';
+import { ModelesEmailComponent } from './modeles-email.component';
+
+/**
+ * Écran « Paramètres » (spécifications § 3.2.1.5).
+ * Serveur SMTP de l'application (envoi des e-mails), sécurité et environnement.
+ * Sans SMTP actif, les e-mails d'authentification passent par le service de test de Supabase Auth.
+ */
+@Component({
+  selector: 'app-parametres',
+  standalone: true,
+  imports: [ButtonModule, TagModule, MessageModule, SmtpComponent, ModelesEmailComponent],
+  template: `
+    <div class="page">
+      <div class="page-head">
+        <div>
+          <h1>Paramètres</h1>
+          <p class="lead">Modèles d'e-mails et paramètres de sécurité de la plate-forme.</p>
+        </div>
+      </div>
+
+      <app-smtp />
+      <app-modeles-email />
+
+      <div class="grid">
+        <div class="card">
+          <h2>Sécurité</h2>
+          <ul class="help">
+            <li>Connexion par e-mail et mot de passe ; le mot de passe est défini par l'utilisateur via le lien d'invitation.</li>
+            <li>Aucun mot de passe n'est stocké dans la base applicative.</li>
+            <li>Durée de session et rafraîchissement des jetons : paramètres Supabase Auth.</li>
+            <li>Accès aux données contrôlé par l'API et par les règles RLS de chaque table.</li>
+            <li>Un compte désactivé ne peut plus se connecter ; son historique est conservé.</li>
+          </ul>
+          <div class="toolbar">
+            <p-button label="Politique de mot de passe" icon="pi pi-external-link" [outlined]="true" size="small"
+                      (onClick)="ouvrir('/auth/providers')" />
+            <p-button label="URL de redirection" icon="pi pi-external-link" [outlined]="true" size="small"
+                      (onClick)="ouvrir('/auth/url-configuration')" />
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Environnement</h2>
+          <table class="liste">
+            <tr><td>Projet Supabase</td><td class="small">{{ refProjet }}</td></tr>
+            <tr><td>API</td><td class="small">{{ apiUrl }}</td></tr>
+            <tr><td>Mode</td><td><p-tag [value]="production ? 'Production' : 'Développement'" /></td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  `,
+  styles: `
+    .liste { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    .liste td { padding: .4rem 0; border-bottom: 1px solid var(--p-content-border-color); }
+    .liste td:last-child { text-align: right; }
+    ul.help { padding-left: 1.1rem; display: flex; flex-direction: column; gap: .3rem; }
+  `,
+})
+export class ParametresComponent {
+  readonly refProjet = new URL(environment.supabaseUrl).hostname.split('.')[0];
+  readonly apiUrl = environment.apiUrl;
+  readonly production = environment.production;
+
+
+  ouvrir(chemin: string): void {
+    window.open(`https://supabase.com/dashboard/project/${this.refProjet}${chemin}`, '_blank', 'noopener');
+  }
+}

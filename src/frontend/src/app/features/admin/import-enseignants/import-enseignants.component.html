@@ -1,0 +1,176 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>Import des enseignants</h1>
+      <p class="lead">
+        Création des comptes enseignants à partir d'un fichier CSV. Un compte existant n'est jamais dupliqué ;
+        les préférences ne sont pas importées : chaque tuteur se positionne lui-même sur les campagnes.
+      </p>
+    </div>
+  </div>
+
+  <p-stepper [value]="etape()" [linear]="true">
+    <p-step-list>
+      <p-step [value]="1">Fichier</p-step>
+      <p-step [value]="2">Correspondance</p-step>
+      <p-step [value]="3">Vérification</p-step>
+      <p-step [value]="4">Résultat</p-step>
+    </p-step-list>
+
+    <p-step-panels>
+      <!-- Étape 1 : fichier -->
+      <p-step-panel [value]="1">
+        <ng-template #content>
+          <div class="row">
+            <div class="col-main card">
+              <h2>Fichier CSV</h2>
+              <label class="depot">
+                <i class="pi pi-upload" style="font-size:1.4rem"></i>
+                <span>{{ nomFichier() ?? 'Déposer un fichier ou parcourir' }}</span>
+                <input type="file" accept=".csv,text/csv" (change)="choisirFichier($event)" hidden />
+              </label>
+              <div class="grid">
+                <div class="field">
+                  <label for="sep">Séparateur</label>
+                  <p-select inputId="sep" [options]="separateurs" [(ngModel)]="separateur" (onChange)="lire()" />
+                </div>
+                <div class="field">
+                  <label for="enc">Encodage</label>
+                  <p-select inputId="enc" [options]="encodages" [(ngModel)]="encodage" (onChange)="lire()" />
+                </div>
+              </div>
+              <div style="display:flex;gap:.6rem;align-items:center">
+                <p-checkbox inputId="entete" [binary]="true" [(ngModel)]="avecEntete" (onChange)="associerAutomatiquement()" />
+                <label for="entete">La première ligne contient les noms des colonnes</label>
+              </div>
+              @if (donnees().length) {
+                <p-message severity="success" [text]="(donnees().length - (avecEntete ? 1 : 0)) + ' ligne(s) lue(s).'" />
+              }
+            </div>
+            <div class="col-side card">
+              <h2>Format attendu</h2>
+              <p class="help">Colonnes obligatoires : nom, prénom, e-mail. Facultatives : département, bureau.</p>
+              <p-button label="Télécharger le modèle" icon="pi pi-download" [outlined]="true" size="small" (onClick)="telechargerModele()" />
+            </div>
+          </div>
+          <div class="actions" style="margin-top:1rem">
+            <p-button label="Suivant" icon="pi pi-arrow-right" iconPos="right" [disabled]="!donnees().length" (onClick)="etape.set(2)" />
+          </div>
+        </ng-template>
+      </p-step-panel>
+
+      <!-- Étape 2 : correspondance des colonnes -->
+      <p-step-panel [value]="2">
+        <ng-template #content>
+          <div class="card">
+            <h2>Correspondance des colonnes</h2>
+            <p class="help">Chaque champ de l'application est associé automatiquement à une colonne du fichier ; corrigez si nécessaire.</p>
+            <p-table [value]="champs" styleClass="p-datatable-sm" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
+              <ng-template #header>
+                <tr><th>Champ</th><th>Colonne du fichier</th><th>Exemple</th></tr>
+              </ng-template>
+              <ng-template #body let-c>
+                <tr>
+                  <td><b>{{ c.libelle }}</b>{{ c.obligatoire ? ' *' : '' }}</td>
+                  <td>
+                    <p-select [options]="colonnes()" [(ngModel)]="correspondance[c.cle]" [showClear]="!c.obligatoire"
+                              placeholder="Non importé" [style]="{ minWidth: '14rem' }" />
+                  </td>
+                  <td class="small">{{ exemple(c.cle) }}</td>
+                </tr>
+              </ng-template>
+            </p-table>
+          </div>
+          <div class="actions" style="margin-top:1rem">
+            <p-button label="Précédent" severity="secondary" [outlined]="true" (onClick)="etape.set(1)" />
+            <p-button label="Vérifier" icon="pi pi-arrow-right" iconPos="right" [loading]="chargement()"
+                      [disabled]="!correspondanceValide()" (onClick)="verifier()" />
+          </div>
+        </ng-template>
+      </p-step-panel>
+
+      <!-- Étape 3 : vérification et options -->
+      <p-step-panel [value]="3">
+        <ng-template #content>
+          @if (verification(); as v) {
+            <div class="kpis">
+              <div class="kpi"><span>À créer</span><b>{{ v.synthese.aCreer }}</b></div>
+              <div class="kpi"><span>Déjà existants (même e-mail)</span><b>{{ v.synthese.existants }}</b></div>
+              <div class="kpi"><span>Lignes rejetées</span><b>{{ v.synthese.rejetees }}</b></div>
+            </div>
+            <div class="row" style="margin-top:1rem">
+              <div class="col-main">
+                <p-table [value]="v.lignes" styleClass="p-datatable-sm" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
+                  <ng-template #header>
+                    <tr><th>Ligne</th><th>Nom</th><th>E-mail</th><th>Département</th><th>Statut</th></tr>
+                  </ng-template>
+                  <ng-template #body let-l>
+                    <tr>
+                      <td>{{ l.numeroLigne }}</td>
+                      <td>{{ l.prenom }} {{ l.nom }}</td>
+                      <td class="small">{{ l.email }}</td>
+                      <td>{{ l.departement ?? '—' }}</td>
+                      <td>
+                        <p-tag [value]="libelleStatut(l)" [severity]="severite(l)" />
+                        @if (l.motif) { <div class="small">{{ l.motif }}</div> }
+                      </td>
+                    </tr>
+                  </ng-template>
+                </p-table>
+              </div>
+              <div class="col-side card">
+                <h2>Options</h2>
+                <div style="display:flex;gap:.6rem;align-items:center">
+                  <p-checkbox inputId="opt1" [binary]="true" [(ngModel)]="options.attribuerRoleTuteur" />
+                  <label for="opt1">Attribuer le rôle Enseignant tuteur</label>
+                </div>
+                <div style="display:flex;gap:.6rem;align-items:center">
+                  <p-checkbox inputId="opt2" [binary]="true" [(ngModel)]="options.envoyerInvitation" />
+                  <label for="opt2">Envoyer l'e-mail d'invitation (définir le mot de passe)</label>
+                </div>
+                <div style="display:flex;gap:.6rem;align-items:center">
+                  <p-checkbox inputId="opt3" [binary]="true" [(ngModel)]="options.mettreAJourExistants" />
+                  <label for="opt3">Mettre à jour les enseignants existants</label>
+                </div>
+              </div>
+            </div>
+            <div class="actions" style="margin-top:1rem">
+              <p-button label="Précédent" severity="secondary" [outlined]="true" (onClick)="etape.set(2)" />
+              <p-button [label]="'Importer ' + (v.synthese.aCreer + (options.mettreAJourExistants ? v.synthese.existants : 0)) + ' enseignant(s)'"
+                        icon="pi pi-check" [loading]="chargement()"
+                        [disabled]="!v.synthese.aCreer && !(options.mettreAJourExistants && v.synthese.existants)"
+                        (onClick)="importer()" />
+            </div>
+          }
+        </ng-template>
+      </p-step-panel>
+
+      <!-- Étape 4 : résultat -->
+      <p-step-panel [value]="4">
+        <ng-template #content>
+          @if (resultat(); as r) {
+            <div class="kpis">
+              <div class="kpi"><span>Créés</span><b>{{ r.crees }}</b></div>
+              <div class="kpi"><span>Mis à jour</span><b>{{ r.misAJour }}</b></div>
+              <div class="kpi"><span>Ignorés</span><b>{{ r.ignores }}</b></div>
+              <div class="kpi"><span>Rejetés</span><b>{{ r.rejetees.length }}</b></div>
+            </div>
+            @if (r.rejetees.length) {
+              <div class="card" style="margin-top:1rem">
+                <h2>Lignes rejetées</h2>
+                <p-table [value]="r.rejetees" styleClass="p-datatable-sm" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [alwaysShowPaginator]="false" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}">
+                  <ng-template #header><tr><th>Ligne</th><th>E-mail</th><th>Motif</th></tr></ng-template>
+                  <ng-template #body let-x><tr><td>{{ x.numeroLigne }}</td><td>{{ x.email }}</td><td>{{ x.motif }}</td></tr></ng-template>
+                </p-table>
+                <div><p-button label="Télécharger les lignes rejetées" icon="pi pi-download" [outlined]="true" size="small" (onClick)="telechargerRejets()" /></div>
+              </div>
+            }
+            <div class="actions" style="margin-top:1rem">
+              <p-button label="Nouvel import" icon="pi pi-refresh" (onClick)="recommencer()" />
+            </div>
+          }
+        </ng-template>
+      </p-step-panel>
+    </p-step-panels>
+  </p-stepper>
+</div>
