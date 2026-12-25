@@ -112,7 +112,11 @@ import { SelectButtonModule } from 'primeng/selectbutton';
               <p class="help">{{ d.email }} · {{ d.numeroEtudiant }}</p>
               <div class="toolbar"><p-tag [value]="d.formation" /><p-tag [value]="d.niveau" severity="secondary" /></div>
               @if (d.typeDemande === 2) {
-                <p class="small">Niveau actuel : <b>{{ d.origine ?? 'non renseigné' }}</b> → demandé : <b>{{ d.formation }} – {{ d.niveau }}</b></p>
+                <div class="changement-niveau">
+                  <div><span class="cn-libelle cn-actuel">Niveau actuel :</span> {{ d.origine ?? 'non renseigné' }}</div>
+                  <i class="pi pi-arrow-down cn-fleche"></i>
+                  <div><span class="cn-libelle cn-demande">Niveau demandé :</span> {{ d.formation }} – {{ d.niveau }}</div>
+                </div>
                 @if (d.commentaire) { <p class="small">Commentaire de l'étudiant : « {{ d.commentaire }} »</p> }
                 <p-message severity="info"
                   text="Vérifiez les résultats de l'étudiant avant d'accepter. À l'acceptation, son niveau courant change : il voit les campagnes de ce niveau ; ses sujets passés restent inchangés." />
