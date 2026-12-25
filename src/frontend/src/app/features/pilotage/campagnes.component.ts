@@ -1,7 +1,7 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FiltreListe, PeriodeFiltreService, campagneParDefaut } from '../../core/periodes';
 import { FiltreCampagnesComponent } from '../../shared/filtre-campagnes.component';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TableModule } from 'primeng/table';
@@ -49,7 +49,7 @@ const ACTIONS: Record<number, { libelle: string; message: string; lien?: string 
 @Component({
   selector: 'app-campagnes',
   standalone: true,
-  imports: [FiltreCampagnesComponent, DatePipe, DecimalPipe, FormsModule, RouterLink, TableModule, ButtonModule, TagModule, StepsModule, DrawerModule,
+  imports: [FiltreCampagnesComponent, NgTemplateOutlet, DatePipe, DecimalPipe, FormsModule, RouterLink, TableModule, ButtonModule, TagModule, StepsModule, DrawerModule,
     InputTextModule, SelectModule, DatePickerModule, MessageModule, DialogModule, TextareaModule, MultiSelectModule],
   template: `
     <div class="page">
@@ -61,6 +61,7 @@ const ACTIONS: Record<number, { libelle: string; message: string; lien?: string 
         @if (estResponsable) { <p-button label="Nouvelle campagne" icon="pi pi-plus" (onClick)="nouvelle()" /> }
       </div>
 
+      <p class="help seul-mobile" style="margin:0 0 .5rem"><i class="pi pi-hand-pointer"></i> Touchez une campagne pour ouvrir son détail et ses actions.</p>
       <app-filtre-campagnes [campagnes]="filtre.toutes()" [(periode)]="filtre.periode" [(etat)]="filtre.etat" [(recherche)]="filtre.recherche" [avecRecherche]="true" />
       <p-table [value]="campagnes()" [loading]="chargement()" selectionMode="single" dataKey="idCampagne"
                [selection]="selection()" (onRowSelect)="selectionner($any($event.data))" styleClass="p-datatable-sm"
@@ -83,7 +84,30 @@ const ACTIONS: Record<number, { libelle: string; message: string; lien?: string 
       </p-table>
 
       @if (selection(); as c) {
-        <div class="card">
+        <div class="card detail-campagne-ordi">
+          <ng-container [ngTemplateOutlet]="detailCampagne" [ngTemplateOutletContext]="{ $implicit: c }" />
+        </div>
+      }
+    </div>
+
+    <!-- Téléphone : le détail de la campagne sélectionnée s'ouvre en plein écran (sinon il reste caché sous la liste) -->
+    <p-drawer [(visible)]="detailMobile" position="full" [modal]="true" styleClass="detail-campagne-mobile" [showCloseIcon]="false" [blockScroll]="true">
+      <ng-template #headless>
+        @if (selection(); as c) {
+          <div class="dcm-tete">
+            <button type="button" class="dcm-retour" (click)="detailMobile.set(false)" aria-label="Retour à la liste"><i class="pi pi-chevron-left"></i></button>
+            <div class="dcm-titre"><small>Campagnes de stage</small><b>{{ c.titre }}</b></div>
+            <p-tag [value]="statuts[c.statut]" [severity]="severite(c.statut)" />
+          </div>
+          <div class="dcm-corps">
+            <div class="small help" style="margin-bottom:.5rem">{{ c.niveau }} · {{ c.periode }} · {{ c.nbSujets }} sujet(s) · {{ c.nbTuteursValides }} tuteur(s) validé(s)</div>
+            <ng-container [ngTemplateOutlet]="detailCampagne" [ngTemplateOutletContext]="{ $implicit: c }" />
+          </div>
+        }
+      </ng-template>
+    </p-drawer>
+
+    <ng-template #detailCampagne let-c>
           <div class="page-head">
             <h2>{{ c.titre }}</h2>
             <div class="toolbar">
@@ -131,9 +155,7 @@ const ACTIONS: Record<number, { libelle: string; message: string; lien?: string 
           } @else {
             <p-message severity="success" text="Campagne validée : les résultats sont publiés." />
           }
-        </div>
-      }
-    </div>
+    </ng-template>
 
     <p-dialog header="Rouvrir la validation des tuteurs" [visible]="!!aProlonger()" (visibleChange)="!$event && aProlonger.set(null)" [modal]="true" [style]="{ width: '30rem' }" [breakpoints]="{ '640px': '95vw' }">
       <p class="help">Tant que la validation finale n'est pas exécutée, vous pouvez prolonger la validation : la campagne repasse en « Validation des tuteurs ouverte », les tuteurs affectés sont notifiés et peuvent de nouveau contester ou proposer d'encadrer un sujet sans tuteur.</p>
@@ -260,8 +282,13 @@ export class CampagnesComponent implements OnInit {
     });
   }
 
+  /** Détail en plein écran sur téléphone (≤ 640 px). */
+  readonly detailMobile = signal(false);
+  private readonly fermerSansSelection = effect(() => { if (!this.selection()) this.detailMobile.set(false); });
+
   selectionner(c: CampagneResume): void {
     this.actif.choisir(c.idCampagne);
+    if (window.matchMedia('(max-width: 640px)').matches) this.detailMobile.set(true);
   }
 
   private vide(): Formulaire {
