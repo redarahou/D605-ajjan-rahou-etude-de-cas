@@ -472,6 +472,30 @@ c3=f"""<div style="margin:10px 0 8px">{sel("Stage PFE License 2026/2027")}</div>
 e3=telm(hd3,c3)
 SHOTS['menu_mobile']=(page(f"""<div class="tel3" style="display:flex;gap:34px;align-items:flex-start;justify-content:center;width:1340px;padding:24px">{e1}{e2}{e3}</div>""",1340),'.tel3')
 
+def ent(col,esp,titre,droite=''):
+    return f"""<div style="background:{col};color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px"><span style="width:36px;height:36px;border-radius:50%;background:#ffffff29;display:inline-flex;align-items:center;justify-content:center">{ic('back',20,'#fff')}</span><div style="flex:1;min-width:0"><div style="font-size:11px;opacity:.85">{esp}</div><b style="font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block">{titre}</b></div>{droite}</div>"""
+def ligc(t,s1,tag,cls,sel=False):
+    return f'<div class="card" style="padding:10px 12px;margin-bottom:8px;{"border:2px solid #16a34a;" if sel else ""}font-size:12.5px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:13px">{t}</b><span class="tag {cls}">{tag}</span></div><div class="help" style="margin:3px 0 0">{s1}</div></div>'
+l1=f"""<p class="help" style="margin:10px 0 8px">{ic('info',14)} Touchez une campagne pour ouvrir son détail et ses actions.</p><div style="margin-bottom:8px">{sel("2026-2027")}</div>"""+ligc('Stage PFE License 2026/2027','Licence pro CDAWM · 11 sujets · 6 tuteurs validés','Validation tuteurs','b',True)+ligc('Stage M2 MIAGE 2026/2027','MIAGE M2 IDD · 14 sujets · 8 tuteurs validés','Affectation calculée','b')+ligc('Stage M1 MIAGE 2026/2027','MIAGE M1 · 9 sujets','Soumission ouverte','g')+ligc('Stage BUT 2026/2027','BUT Informatique · 0 sujet','Initialisée','')
+p1=telm(ent('#16a34a','Pilotage','Campagnes de stage'),l1)
+etp=''.join(f'<div style="display:flex;gap:10px;align-items:center;margin:0 0 7px"><span style="width:22px;height:22px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;{"background:#16a34a;color:#fff" if k<4 else ("background:#fff;border:2px solid #16a34a;color:#15803d" if k==4 else "background:#e2e8f0;color:#64748b")}">{k+1}</span><span style="font-size:12.5px;{"font-weight:700" if k==4 else ""}">{t}</span></div>' for k,t in enumerate(['Initialisée','Soumission ouverte','Soumission clôturée','Affectation calculée','Validation des tuteurs ouverte','Validation des tuteurs clôturée','Validée']))
+d1=f"""<div style="margin-top:10px" class="help">Licence pro CDAWM · 2026-2027 · 11 sujet(s) · 6 tuteur(s) validé(s)</div>
+<div style="display:flex;gap:4px;margin:6px 0 10px"><span class="btn o" style="padding:5px 9px;font-size:12px">{ic('pen',13)}Modifier</span><span class="btn o" style="padding:5px 9px;font-size:12px;color:#dc2626;border-color:#fca5a5">{ic('x',13,'#dc2626')}Annuler la campagne</span></div>
+<div class="card" style="padding:12px">{etp}</div>
+<div class="card" style="padding:10px 12px;font-size:12.5px;line-height:1.6;margin-top:8px">Soumission : <b>01/12 → 15/12/2026</b><br>Lancement de l’affectation : <b>16/12/2026 10:12</b><br>Validation des tuteurs : <b>18/12 → 27/12/2026</b></div>
+<p class="help">{ic('info',14)} Clôture automatique de la validation à la fin du 27/12/2026.</p>
+<span class="btn" style="display:flex;justify-content:center;margin-top:6px">Clôturer la validation des tuteurs <span style="transform:rotate(-90deg);display:inline-flex">{ic('chev',14,'#fff')}</span></span>"""
+p2=telm(ent('#16a34a','Campagnes de stage','Stage PFE License 2026/2027','<span class="tag b" style="background:#fff;color:#1d4ed8">Validation</span>'),d1)
+d3=f"""<div style="margin-top:10px" class="help">Code MIAGE · 2 niveau(x) · 1 référent(s) actif(s)</div>
+<div class="card" style="padding:10px 12px;margin-top:8px"><b style="font-size:13.5px">Lien d’inscription des étudiants</b><div class="inp" style="margin-top:6px;font-size:11.5px">…/inscription?formation=MIAGE</div><div style="display:flex;gap:6px;margin-top:6px"><span class="btn o" style="padding:4px 9px;font-size:12px">{ic('link',13)}Copier</span></div></div>
+<div class="card" style="padding:10px 12px;margin-top:8px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:13.5px">Niveaux</b><span class="btn o" style="padding:4px 9px;font-size:12px">+ Ajouter</span></div>
+{''.join(f'<div style="display:flex;align-items:center;gap:8px;border-top:1px solid #e2e8f0;padding:7px 0;font-size:12.5px;margin-top:6px"><span class="help" style="margin:0;width:46px">{c}</span><span style="flex:1">{l}</span>{ic("pen",15,"#64748b")}{ic("trash",15,"#dc2626")}</div>' for c,l in [('M1','MIAGE M1'),('M2','MIAGE M2 IDD')])}</div>
+<div class="card" style="padding:10px 12px;margin-top:8px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:13.5px">Enseignants référents</b><span class="btn o" style="padding:4px 9px;font-size:12px">+ Nommer</span></div>
+<div style="border-top:1px solid #e2e8f0;padding:8px 0 0;margin-top:6px;font-size:12.5px"><div style="display:flex;justify-content:space-between"><b>Issam AJJAN</b><span class="tag g">Actif</span></div><div class="help" style="margin:2px 0">Depuis le 01/09/2026</div><span style="color:#dc2626;font-weight:600">Mettre fin</span></div></div>"""
+p3=telm(ent('#475569','Formations et référents','MIAGE',ic('pen',19,'#fff')),d3).replace(barre(0),'')
+p2=p2.replace(barre(0),'')
+SHOTS['detail_mobile']=(page(f"""<div class="tel3" style="display:flex;gap:34px;align-items:flex-start;justify-content:center;width:1340px;padding:24px">{p1}{p2}{p3}</div>""",1340),'.tel3')
+
 if os.environ.get('ONLY'):
     keep=os.environ['ONLY'].split(','); SHOTS={k:v for k,v in SHOTS.items() if k in keep}
 
