@@ -72,7 +72,12 @@ import { SelectButtonModule } from 'primeng/selectbutton';
                   @if (d.typeDemande === 2) { <p-tag value="Changement de niveau" severity="info" /> }
                   @else { <p-tag value="Inscription" severity="secondary" /> }
                 </td>
-                <td>@if (d.typeDemande === 2) { <span class="small">{{ d.origine ?? '—' }} →</span><br> }{{ d.formation }} – {{ d.niveau }}</td>
+                <td>
+                  @if (d.typeDemande === 2) {
+                    <div class="cn-grille"><span class="cn-libelle cn-actuel">Actuel :</span> {{ d.origine ?? '—' }}</div>
+                    <div class="cn-grille"><span class="cn-libelle cn-demande">Demandé :</span> {{ d.formation }} – {{ d.niveau }}</div>
+                  } @else { {{ d.formation }} – {{ d.niveau }} }
+                </td>
                 <td>{{ d.dateSoumission | date: 'dd/MM/yyyy HH:mm' }}</td>
               </tr>
             </ng-template>

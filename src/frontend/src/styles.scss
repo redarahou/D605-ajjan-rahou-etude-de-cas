@@ -245,7 +245,8 @@ pre.json { margin: 0; font-size: .75rem; white-space: pre-wrap; word-break: brea
 
 /* Demandes d'inscription : détail d'un changement de niveau */
 .changement-niveau { margin: .6rem 0; padding: .6rem .75rem; border-radius: .6rem; background: var(--p-content-hover-background, #f8fafc); font-size: .9rem; line-height: 1.5; }
-.changement-niveau .cn-libelle { font-weight: 700; }
-.changement-niveau .cn-actuel { color: #2563eb; }
-.changement-niveau .cn-demande { color: #16a34a; }
+.cn-libelle { font-weight: 700; }
+.cn-actuel { color: #2563eb; }
+.cn-demande { color: #16a34a; }
+.cn-grille { line-height: 1.45; }
 .changement-niveau .cn-fleche { display: block; margin: .15rem 0 .15rem .4rem; color: var(--p-text-muted-color); font-size: .8rem; }
