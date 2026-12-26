@@ -1,4 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { DrawerModule } from 'primeng/drawer';
 import { FiltreListe, PeriodeFiltreService, campagneParDefaut } from '../../core/periodes';
 import { FiltreCampagnesComponent } from '../../shared/filtre-campagnes.component';
 import { DatePipe } from '@angular/common';
@@ -33,7 +35,7 @@ const cle = (v: { valeurRef: number | null; valeurTexte: string | null; niveauZo
 @Component({
   selector: 'app-mes-campagnes',
   standalone: true,
-  imports: [FiltreCampagnesComponent, DatePipe, FormsModule, TableModule, TagModule, ButtonModule, DialogModule, InputNumberModule, DatePickerModule,
+  imports: [FiltreCampagnesComponent, NgTemplateOutlet, DrawerModule, DatePipe, FormsModule, TableModule, TagModule, ButtonModule, DialogModule, InputNumberModule, DatePickerModule,
     SelectButtonModule, SelectModule, CheckboxModule, ProgressBarModule, MessageModule, TooltipModule],
   template: `
     <div class="page">
@@ -41,6 +43,7 @@ const cle = (v: { valeurRef: number | null; valeurTexte: string | null; niveauZo
         <div>
           <h1>Mes campagnes et préférences</h1>
           <p class="lead">Positionnez-vous sur une campagne, indiquez votre capacité puis vos préférences pour chaque critère.</p>
+          <p class="help seul-mobile" style="margin:.3rem 0 0"><i class="pi pi-hand-pointer"></i> « Mes préférences » ou « Consulter » ouvre le positionnement de la campagne en plein écran.</p>
         </div>
       </div>
       <app-filtre-campagnes [campagnes]="f.toutes()" [(periode)]="f.periode" [(etat)]="f.etat" [(recherche)]="f.recherche" [avecRecherche]="true" />
@@ -58,7 +61,7 @@ const cle = (v: { valeurRef: number | null; valeurTexte: string | null; niveauZo
               @if (c.etat === 'NON_POSITIONNE') {
                 @if (c.statut < 3) { <p-button label="Me positionner" size="small" (onClick)="ouvrirPositionnement(c)" /> }
               } @else {
-                <p-button [label]="c.statut !== 7 && (c.etat === 'BROUILLON' || c.etat === 'VALIDE') ? 'Mes préférences' : 'Consulter'" size="small" [outlined]="true" (onClick)="charger(c.idCampagne)" />
+                <p-button [label]="c.statut !== 7 && (c.etat === 'BROUILLON' || c.etat === 'VALIDE') ? 'Mes préférences' : 'Consulter'" size="small" [outlined]="true" (onClick)="ouvrir(c.idCampagne)" />
               }
             </td>
           </tr>
@@ -67,10 +70,32 @@ const cle = (v: { valeurRef: number | null; valeurTexte: string | null; niveauZo
       </p-table>
 
       @if (courante(); as p) {
+        <div class="detail-ordi">
+          <ng-container [ngTemplateOutlet]="detailPositionnement" [ngTemplateOutletContext]="{ $implicit: p }" />
+        </div>
+      }
+    </div>
+
+    <!-- Téléphone : le positionnement de la campagne choisie s'ouvre en plein écran (sinon il reste caché sous la liste) -->
+    <p-drawer [(visible)]="detailMobile" position="full" [modal]="true" styleClass="detail-mobile" [showCloseIcon]="false" [blockScroll]="true">
+      <ng-template #headless>
+        @if (courante(); as p) {
+          <div class="dcm-tete" style="background:#2563eb">
+            <button type="button" class="dcm-retour" (click)="detailMobile.set(false)" aria-label="Retour à la liste"><i class="pi pi-chevron-left"></i></button>
+            <div class="dcm-titre"><small>Mes préférences</small><b>{{ p.campagne.titre }}</b></div>
+          </div>
+          <div class="dcm-corps">
+            <ng-container [ngTemplateOutlet]="detailPositionnement" [ngTemplateOutletContext]="{ $implicit: p }" />
+          </div>
+        }
+      </ng-template>
+    </p-drawer>
+
+    <ng-template #detailPositionnement let-p>
         <div class="card">
           <div class="page-head">
             <div>
-              <h2>{{ p.campagne.titre }}</h2>
+              <h2 class="titre-detail">{{ p.campagne.titre }}</h2>
               @if (p.campagne.statut === 7) { <p-message severity="error" text="Cette campagne a été annulée : le positionnement n'est plus possible." /> }
               <p class="small">
                 @if (p.jeu?.dateFigeage) { Positionnement figé le {{ p.jeu?.dateFigeage | date: 'dd/MM/yyyy' }}. }
@@ -142,10 +167,9 @@ const cle = (v: { valeurRef: number | null; valeurTexte: string | null; niveauZo
           </div>
           @if (nonEnregistres()) { <p class="help" style="text-align:right">Enregistrez les critères modifiés (« Enregistrer tout » ou critère par critère) avant de valider.</p> }
         }
-      }
-    </div>
+    </ng-template>
 
-    <p-dialog [(visible)]="dialogue" [modal]="true" [style]="{ width: '28rem' }" [header]="creation ? 'Me positionner' : 'Capacité et disponibilité'">
+    <p-dialog [(visible)]="dialogue" [modal]="true" [style]="{ width: '28rem' }" [breakpoints]="{ '640px': '95vw' }" [header]="creation ? 'Me positionner' : 'Capacité et disponibilité'">
       <div style="display:flex;flex-direction:column;gap:.8rem">
         <div class="field"><label>Nombre maximum de sujets *</label><p-inputnumber [(ngModel)]="cap.nombreMaxSujets" [min]="1" [max]="50" [showButtons]="true" /></div>
         <div class="grid">
@@ -173,6 +197,8 @@ export class MesCampagnesComponent implements OnInit {
   readonly f = new FiltreListe<Ligne>(inject(PeriodeFiltreService));
   readonly campagnes = computed(() => this.f.liste());
   readonly courante = signal<Positionnement | null>(null);
+  /** Positionnement en plein écran sur téléphone (≤ 640 px). */
+  readonly detailMobile = signal(false);
   readonly saisies = signal<Record<number, Saisie>>({});
   readonly chargement = signal(true);
   readonly enCours = signal(false);
@@ -204,6 +230,12 @@ export class MesCampagnesComponent implements OnInit {
       next: (l) => { this.f.alimenter(l); this.chargement.set(false); },
       error: (e) => { this.chargement.set(false); this.erreur(e); },
     });
+  }
+
+  /** Ouvre le positionnement d'une campagne (en plein écran sur téléphone). */
+  ouvrir(idCampagne: number): void {
+    this.charger(idCampagne);
+    if (window.matchMedia('(max-width: 640px)').matches) this.detailMobile.set(true);
   }
 
   charger(idCampagne: number): void {
@@ -410,7 +442,7 @@ export class MesCampagnesComponent implements OnInit {
     this.enCours.set(true);
     const appel = this.creation ? this.api.sePositionner(id, this.cap) : this.api.modifierCapacite(id, this.cap);
     appel.subscribe({
-      next: () => { this.enCours.set(false); this.dialogue = false; this.listerCampagnes(); this.charger(id); },
+      next: () => { this.enCours.set(false); this.dialogue = false; this.listerCampagnes(); this.ouvrir(id); },
       error: (e) => { this.enCours.set(false); this.erreur(e); },
     });
   }
