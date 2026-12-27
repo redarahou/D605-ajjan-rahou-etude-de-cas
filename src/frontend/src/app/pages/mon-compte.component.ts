@@ -4,8 +4,10 @@ import { InputTextModule } from 'primeng/inputtext';
 import { PasswordModule } from 'primeng/password';
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
+import { MessageModule } from 'primeng/message';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '../core/auth.service';
+import { PushService } from '../core/push.service';
 import { InscriptionApiService } from '../core/inscription-api.service';
 import { messageErreur } from '../core/admin-api.service';
 import { libelleRole } from '../core/models';
@@ -14,7 +16,7 @@ import { libelleRole } from '../core/models';
 @Component({
   selector: 'app-mon-compte',
   standalone: true,
-  imports: [FormsModule, InputTextModule, PasswordModule, ButtonModule, TagModule],
+  imports: [FormsModule, InputTextModule, PasswordModule, ButtonModule, TagModule, MessageModule],
   template: `
     <div class="page">
       <div class="page-head">
@@ -56,6 +58,31 @@ import { libelleRole } from '../core/models';
         </div>
 
         <div class="col-side">
+          <div class="card">
+            <h2><i class="pi pi-bell"></i> Notifications sur cet appareil</h2>
+            @switch (push.etat()) {
+              @case ('ACTIF') {
+                <p class="help">Activées : vous recevez les notifications de la plate-forme sur cet appareil, même application fermée.</p>
+                <div class="actions-push">
+                  <p-button label="Envoyer un test" icon="pi pi-send" size="small" [outlined]="true" (onClick)="testerPush()" />
+                  <p-button label="Désactiver" icon="pi pi-bell-slash" size="small" severity="secondary" [text]="true" [loading]="push.enCours()" (onClick)="push.desactiver()" />
+                </div>
+              }
+              @case ('INACTIF') {
+                <p class="help">Recevez une notification sur cet appareil à chaque nouvelle information (sujet validé, affectation, demande à traiter…).</p>
+                <p-button label="Activer les notifications" icon="pi pi-bell" size="small" [loading]="push.enCours()" (onClick)="activerPush()" />
+              }
+              @case ('REFUSE') {
+                <p-message severity="warn" text="Les notifications sont bloquées pour ce site. Autorisez-les dans les réglages du navigateur (ou de l'iPhone : Réglages › Notifications), puis revenez ici." />
+              }
+              @case ('INSTALLER') {
+                <p-message severity="info" text="Sur iPhone et iPad, ajoutez d'abord l'application à l'écran d'accueil (Partager › Sur l'écran d'accueil), ouvrez-la depuis l'icône, puis activez les notifications ici." />
+              }
+              @default {
+                <p class="help">Ce navigateur ne permet pas les notifications push.</p>
+              }
+            }
+          </div>
           <!-- Téléphone : le menu du compte de la barre du haut est remplacé par ces actions -->
           <div class="card seul-mobile actions-compte">
             <p-button label="Thème clair / sombre" icon="pi pi-moon" [outlined]="true" severity="secondary" styleClass="w-full" (onClick)="basculerTheme()" />
@@ -88,7 +115,24 @@ import { libelleRole } from '../core/models';
 })
 export class MonCompteComponent implements OnInit {
   readonly auth = inject(AuthService);
+  readonly push = inject(PushService);
+  private readonly toastPush = inject(MessageService);
   private readonly api = inject(InscriptionApiService);
+
+  async activerPush(): Promise<void> {
+    try {
+      await this.push.activer();
+      if (this.push.etat() === 'ACTIF') this.toastPush.add({ severity: 'success', summary: 'Notifications activées sur cet appareil' });
+    } catch {
+      this.toastPush.add({ severity: 'error', summary: 'Activation impossible', detail: 'Réessayez ; vérifiez que les notifications sont autorisées.', life: 6000 });
+    }
+  }
+
+  testerPush(): void {
+    this.push.tester().then(
+      () => this.toastPush.add({ severity: 'info', summary: 'Notification de test envoyée', detail: 'Elle doit arriver dans quelques secondes.' }),
+      () => this.toastPush.add({ severity: 'error', summary: 'Envoi impossible', life: 6000 }));
+  }
 
   basculerTheme(): void {
     document.documentElement.classList.toggle('app-dark');

@@ -24,7 +24,7 @@ export function chiffrer(texte: string): string {
   return [iv, c.getAuthTag(), donnees].map((b) => b.toString('base64')).join(':');
 }
 
-function dechiffrer(valeur: string): string {
+export function dechiffrer(valeur: string): string {
   const [iv, tag, donnees] = valeur.split(':').map((x) => Buffer.from(x, 'base64'));
   const d = createDecipheriv('aes-256-gcm', cle(), iv);
   d.setAuthTag(tag);

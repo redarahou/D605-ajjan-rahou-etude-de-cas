@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, Injector, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -6,11 +6,13 @@ import type { Session } from '@supabase/supabase-js';
 import { environment } from '../../environments/environment';
 import { supabase } from './supabase';
 import { CodeRole, Moi } from './models';
+import { PushService } from './push.service';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly injecteur = inject(Injector);
 
   private readonly session = signal<Session | null>(null);
   readonly moi = signal<Moi | null>(null);
@@ -79,6 +81,7 @@ export class AuthService {
   }
 
   async deconnexion(): Promise<void> {
+    await this.injecteur.get(PushService).detacher().catch(() => undefined);
     await supabase.auth.signOut();
     this.moi.set(null);
     this.chargement = null;

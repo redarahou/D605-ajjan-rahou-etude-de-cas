@@ -1,6 +1,7 @@
 import './env';
 import { Prisma, PrismaClient } from '@prisma/client';
 import { contexte } from './contexte';
+import { envoisEnAttente, envoyerPush, type EnvoiPush } from './push';
 
 export const prisma = new PrismaClient();
 
@@ -11,6 +12,14 @@ export const prisma = new PrismaClient();
  * auteur des modifications, attributions de rôles).
  */
 export async function enTantQue<T>(idUtilisateur: string, fn: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+  // Notifications push : envoyées seulement une fois la transaction validée
+  const envois: EnvoiPush[] = [];
+  const r = await envoisEnAttente.run(envois, () => transactionEnTantQue(idUtilisateur, fn));
+  if (envois.length) await envoyerPush(envois);
+  return r;
+}
+
+function transactionEnTantQue<T>(idUtilisateur: string, fn: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
   return prisma.$transaction(async (tx) => {
     const claims = JSON.stringify({ sub: idUtilisateur, role: 'authenticated' });
     await tx.$executeRaw`select set_config('request.jwt.claims', ${claims}, true)`;

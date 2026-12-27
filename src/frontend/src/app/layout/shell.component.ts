@@ -13,6 +13,7 @@ import { AuthService } from '../core/auth.service';
 import { libelleRole } from '../core/models';
 import { construireMenu, espaceDeUrl } from './menu';
 import { NotificationsService } from '../core/notifications.service';
+import { PushService } from '../core/push.service';
 import { ClocheNotificationsComponent } from '../shared/cloche-notifications.component';
 
 @Component({
@@ -28,6 +29,7 @@ export class ShellComponent {
   private readonly titre = inject(Title);
 
   readonly notifs = inject(NotificationsService);
+  private readonly push = inject(PushService);
   readonly moi = this.auth.moi;
   /** URL courante (barre du bas et en-tête coloré sur téléphone). */
   readonly url = signal(this.router.url);
@@ -51,6 +53,8 @@ export class ShellComponent {
   ];
 
   constructor() {
+    // Notifications push : rattache l'abonnement existant de l'appareil au compte connecté
+    this.push.actualiser().catch(() => undefined);
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => {
       this.titrePage.set(this.titre.getTitle());
       this.tiroirOuvert.set(false);

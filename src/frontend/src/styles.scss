@@ -250,3 +250,6 @@ pre.json { margin: 0; font-size: .75rem; white-space: pre-wrap; word-break: brea
 .cn-demande { color: #16a34a; }
 .cn-grille { line-height: 1.45; }
 .changement-niveau .cn-fleche { display: block; margin: .15rem 0 .15rem .4rem; color: var(--p-text-muted-color); font-size: .8rem; }
+
+/* Mon compte : notifications push de l'appareil */
+.actions-push { display: flex; flex-wrap: wrap; gap: .5rem; }
