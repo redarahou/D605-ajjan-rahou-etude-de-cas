@@ -1,4 +1,8 @@
-import 'dotenv/config';
+import { existsSync } from 'node:fs';
+import dotenv from 'dotenv';
+
+// En local : .env.development (s'il existe) puis .env ; sur Vercel, aucun fichier, les variables du projet sont utilisées.
+dotenv.config({ path: ['.env.development', '.env'].filter((f) => existsSync(f)), quiet: true } as dotenv.DotenvConfigOptions);
 
 /**
  * Variables d'environnement. Sur Vercel, l'intégration Supabase fournit des variables préfixées
