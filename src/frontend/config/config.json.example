@@ -1,5 +1,5 @@
 {
-  "apiUrl": "http://mon-serveur:3000/api",
+  "apiUrl": "https://mon-serveur:3000/api",
   "supabaseUrl": "https://suhxudagxtdhltxywwqn.supabase.co",
-  "supabasePublishableKey": "<cle-publishable : la reprendre dans src/frontend/public/config.json>"
+  "supabasePublishableKey": "sb_publishable_IjfHyKZI2AmjX-KHN6ettQ_B8mWM1-G"
 }

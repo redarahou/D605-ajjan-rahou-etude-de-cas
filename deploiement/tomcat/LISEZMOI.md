@@ -31,7 +31,7 @@ Le front doit être déployé à la racine (`ROOT`) : l'application installable 
 cd src\backend
 npm install
 npm run build
-node dist\index.js --config=C:\tuteurs\conf\api.env
+node dist\src\index.js --config=C:\tuteurs\conf\api.env
 ```
 
 `api.env` (modèle : `src\backend\config\api.env.example`) contient l'accès à la base, la clé service_role et `FRONTEND_URL`

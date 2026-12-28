@@ -1,0 +1,47 @@
+name: Livrable
+# Construit un livrable versionné (sql, backend, frontend, guide) et le commite sur develop
+# dans docs/livrables/<version>/ et docs/guides/livrables/<version>/.
+# Déclenchement : pousser une étiquette « livrable-<nom> » (ex. livrable-v1.0.0_2026-12-28),
+# ou « Run workflow » dans l'onglet Actions (une fois le fichier présent sur la branche par défaut).
+on:
+  push:
+    tags: ['livrable-*']
+  workflow_dispatch:
+    inputs:
+      nom:
+        description: "Nom du dossier de version (vide : v<version>_<AAAA-MM-JJ>)"
+        required: false
+        default: ""
+permissions:
+  contents: write
+jobs:
+  livrable:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Construction du livrable
+        run: |
+          NOM="${{ inputs.nom }}"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then NOM="${GITHUB_REF_NAME#livrable-}"; fi
+          deploiement/livrable/creer-livrable.sh "$NOM"
+      - name: Commit du livrable sur develop
+        run: |
+          mkdir -p /tmp/sortie
+          cp -r docs/livrables /tmp/sortie/livrables
+          cp -r docs/guides/livrables /tmp/sortie/guides
+          git reset -q --hard && git clean -qfd
+          git fetch -q origin develop
+          git checkout -q -B develop origin/develop
+          mkdir -p docs/livrables docs/guides/livrables
+          cp -r /tmp/sortie/livrables/. docs/livrables/
+          cp -r /tmp/sortie/guides/. docs/guides/livrables/
+          git config user.name "Mohamed Reda RAHOU"
+          git config user.email "noreply@anthropic.com"
+          git add docs/livrables docs/guides/livrables
+          git commit -m "Livrable ${GITHUB_REF_NAME#livrable-} [skip ci]" || { echo "Rien à commiter"; exit 0; }
+          git push origin develop

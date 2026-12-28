@@ -1,4 +1,4 @@
-# Compile le front et le copie dans Tomcat (webapps\ROOT) en conservant le config.json du serveur.
+﻿# Compile le front et le copie dans Tomcat (webapps\ROOT) en conservant le config.json du serveur.
 # Usage : .\deploiement\tomcat\deployer-front.ps1 -Tomcat "C:\apache-tomcat-10.1"
 param([Parameter(Mandatory = $true)][string]$Tomcat)
 $ErrorActionPreference = 'Stop'

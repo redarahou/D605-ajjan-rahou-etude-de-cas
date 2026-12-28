@@ -9,7 +9,7 @@
     "dev": "tsx watch src/index.ts",
     "dev:main": "tsx watch src/index.ts --main",
     "build": "prisma generate && tsc -p tsconfig.json",
-    "start": "node dist/index.js",
+    "start": "node dist/src/index.js",
     "prisma:generate": "prisma generate",
     "prisma:pull": "prisma db pull",
     "typecheck": "tsc -p tsconfig.json --noEmit"
