@@ -1,10 +1,14 @@
-# Guide d'installation — Plate-forme d'attribution des tuteurs de stage
+# Guide d'installation avec les scripts PowerShell
+
+**Plate-forme d'attribution des tuteurs de stage — D605 AJJAN / RAHOU**
 
 | Livrable | Version | Commit | Date |
 |---|---|---|---|
 | `{{LIVRABLE}}` | {{VERSION}} | `{{COMMIT}}` | {{DATE}} |
 
-Ce guide installe la livraison `docs/livrables/{{LIVRABLE}}/` sur un serveur Windows :
+Ce guide installe le paquet `{{LIVRABLE}}` sur un serveur Windows à l'aide des scripts PowerShell fournis. Pour une installation entièrement manuelle, voir `guides/Guide-deploiement-manuel.pdf`.
+
+Étapes :
 
 1. **la base de données** dans un projet Supabase (PostgreSQL) ;
 2. **le backend** (API Node.js) comme **service Windows** ;
@@ -18,31 +22,37 @@ Ce guide installe la livraison `docs/livrables/{{LIVRABLE}}/` sur un serveur Win
 
 ```
 {{LIVRABLE}}/
-├── VERSION.txt            version, commit, date de construction
+├── VERSION.txt            version, commit, date de construction, contenu
 ├── SHA256SUMS.txt         empreintes de contrôle de tous les fichiers
-├── sql.zip / backend.zip / frontend.zip   les mêmes dossiers, en archives
-├── sql/
-│   ├── migrations/        01_… à 24_… : schéma complet, à exécuter dans l'ordre
-│   ├── donnees/           formations, secteurs d'activité, premier administrateur
-│   └── installer-base.ps1 exécution des scripts avec psql
-├── backend/
-│   ├── dist/              API compilée (JavaScript) : point d'entrée dist\src\index.js
-│   ├── prisma/            schéma Prisma (génération du client sur le serveur)
-│   ├── package.json, package-lock.json   dépendances exactes
-│   ├── config/api.env.example            modèle de configuration
-│   ├── installer-service.ps1             installation du service Windows
-│   ├── installer-taches.ps1              tâches planifiées (calendrier, rappels)
-│   └── mettre-a-jour-service.ps1         mise à jour d'une installation existante
-└── frontend/
-    ├── ROOT/              application à copier dans Tomcat (index.html, config.json, WEB-INF\web.xml)
-    ├── config/config.json.example        modèle de configuration du front
-    └── installer-frontend.ps1            installation dans Tomcat
+├── guides/
+│   ├── Guide-deploiement-manuel.pdf      installation pas à pas, sans script
+│   └── Guide-installation-scripts.pdf    ce guide
+├── sources/
+│   └── sources.zip        code source complet (Angular, Node.js, SQL, scripts)
+└── binaires/
+    ├── sql.zip / backend.zip / frontend.zip   les trois dossiers ci-dessous, en archives
+    ├── sql/
+    │   ├── migrations/    01_… à 24_… : schéma complet, à exécuter dans l'ordre
+    │   ├── donnees/       formations, secteurs d'activité, premier administrateur
+    │   └── installer-base.ps1
+    ├── backend/
+    │   ├── dist/          API compilée : point d'entrée dist\src\index.js
+    │   ├── prisma/        schéma Prisma (génération du client sur le serveur)
+    │   ├── package.json   dépendances
+    │   ├── config/api.env.example
+    │   ├── installer-service.ps1        service Windows
+    │   ├── installer-taches.ps1         tâches planifiées (calendrier, rappels)
+    │   └── mettre-a-jour-service.ps1    mise à jour
+    └── frontend/
+        ├── ROOT/          application pour Tomcat (index.html, config.json, WEB-INF\web.xml)
+        ├── config/config.json.example
+        └── installer-frontend.ps1
 ```
 
-Vérifier l'intégrité après copie sur le serveur (PowerShell, dans le dossier du livrable) :
+Vérifier l'intégrité après copie sur le serveur (PowerShell, dans le dossier du paquet) :
 
 ```powershell
-Get-FileHash .\backend.zip -Algorithm SHA256   # comparer avec la ligne backend.zip de SHA256SUMS.txt
+Get-FileHash .\binaires\backend.zip -Algorithm SHA256   # comparer avec la ligne ./binaires/backend.zip de SHA256SUMS.txt
 ```
 
 ### 0.2 Prérequis du serveur
@@ -64,7 +74,7 @@ Ports utilisés : **8080 / 8443** (Tomcat), **3000** (API). Arborescence conseil
 C:\tuteurs\api\       backend (contenu de backend\)
 C:\tuteurs\conf\      configuration secrète de l'API (api.env)
 C:\tuteurs\logs\      journaux de l'API
-C:\tuteurs\livrables\ livrables reçus (un dossier par version)
+C:\tuteurs\livrables\ paquets reçus (un dossier par version)
 ```
 
 ### 0.3 Informations à réunir
@@ -95,7 +105,7 @@ Les scripts utilisent les fonctions propres à Supabase (`auth.users`, `auth.uid
 
    **a) Avec psql** (dossier `sql\` du livrable) :
    ```powershell
-   cd C:\tuteurs\livrables\{{LIVRABLE}}\sql
+   cd C:\tuteurs\livrables\{{LIVRABLE}}\binaires\sql
    .\installer-base.ps1 -Connexion "postgresql://postgres.<ref>:<mot-de-passe>@<hote-pooler>:5432/postgres"
    ```
    Le script exécute `migrations\01_…` à `24_…`, puis `donnees\donnees_*.sql`, et s'arrête à la première erreur.
@@ -137,7 +147,7 @@ select tablename from pg_publication_tables where pubname = 'supabase_realtime';
 
 ```powershell
 New-Item -ItemType Directory -Force C:\tuteurs\api, C:\tuteurs\conf, C:\tuteurs\logs
-Expand-Archive C:\tuteurs\livrables\{{LIVRABLE}}\backend.zip -DestinationPath C:\tuteurs\api
+Expand-Archive C:\tuteurs\livrables\{{LIVRABLE}}\binaires\backend.zip -DestinationPath C:\tuteurs\api
 ```
 
 ### 2.2 Configuration (hors du dossier de l'application)
@@ -220,7 +230,7 @@ L'API répond en HTTP. Pour la publier en HTTPS (obligatoire si le front est en 
 
 ### 2.7 Mise à jour et retour arrière
 
-Depuis le dossier `backend\` du nouveau livrable, en administrateur :
+Depuis le dossier `binaires\backend\` du nouveau paquet, en administrateur :
 
 ```powershell
 .\mettre-a-jour-service.ps1 -Dossier C:\tuteurs\api -Nssm C:\outils\nssm\win64\nssm.exe
@@ -251,10 +261,10 @@ Le script arrête le service, sauvegarde l'installation (`C:\tuteurs\api.avant-<
 
 ### 3.2 Déployer l'application
 
-Depuis le dossier `frontend\` du livrable, PowerShell en administrateur :
+Depuis le dossier `binaires\frontend\` du paquet, PowerShell en administrateur :
 
 ```powershell
-cd C:\tuteurs\livrables\{{LIVRABLE}}\frontend
+cd C:\tuteurs\livrables\{{LIVRABLE}}\binaires\frontend
 .\installer-frontend.ps1 -Tomcat "C:\Program Files\Apache Software Foundation\Tomcat 10.1"
 ```
 

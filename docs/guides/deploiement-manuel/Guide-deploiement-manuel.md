@@ -4,7 +4,7 @@
 
 Version 0.1.0 · 28 décembre 2026 · Mohamed Reda RAHOU
 
-Ce guide décrit l'installation **pas à pas, sans script** : chaque fichier est copié et chaque réglage est fait à la main. Il complète le guide du livrable (`docs/guides/livrables/<version>/`), qui automatise les mêmes étapes avec des scripts PowerShell.
+Ce guide décrit l'installation **pas à pas, sans script** : chaque fichier est copié et chaque réglage est fait à la main. Il accompagne le paquet `livrables_sources_v0-1-0` ; le second guide, `Guide-installation-scripts.pdf`, automatise les mêmes étapes avec des scripts PowerShell.
 
 | Étape | Composant | Résultat |
 |---|---|---|
@@ -71,6 +71,18 @@ Flux réseau sortants du serveur : HTTPS 443 vers `*.supabase.co`, PostgreSQL 54
 > **Sécurité** : ne jamais copier la clé service_role ni le mot de passe de la base dans le frontend, dans un courriel, dans une capture d'écran ou dans Git.
 
 ## 3. Construire les binaires (poste de construction)
+
+> **Avec le paquet `livrables_sources_v0-1-0`, les binaires sont déjà construits** : cette étape est facultative (elle sert à reconstruire depuis les sources). Correspondance entre le paquet et le dossier `livraison\` utilisé dans la suite du guide :
+>
+> | Dans la suite du guide | Dans le paquet |
+> |---|---|
+> | `livraison\sql\` | `binaires\sql\` |
+> | `livraison\api\` (dist, prisma, package.json) | `binaires\backend\` |
+> | `livraison\api\api.env.example` | `binaires\backend\config\api.env.example` |
+> | `livraison\ROOT\` (avec `WEB-INF\web.xml`) | `binaires\frontend\ROOT\` |
+> | `livraison\config.json.example` | `binaires\frontend\config\config.json.example` |
+>
+> Les sources complètes sont dans `sources\sources.zip` (à décompresser à la place du `git clone` ci-dessous).
 
 ### 3.1 Récupérer la version à livrer
 
