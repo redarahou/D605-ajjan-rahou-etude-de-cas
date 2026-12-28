@@ -1,4 +1,3 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
 import webpush from 'web-push';
 import { prisma } from './prisma';
 import { chiffrer, dechiffrer } from './mail';
@@ -11,8 +10,6 @@ import { env } from './env';
  */
 export interface EnvoiPush { destinataires: string[]; titre: string; message: string; type: string }
 
-/** Envois en attente de la transaction en cours : partis seulement après sa validation (voir enTantQue). */
-export const envoisEnAttente = new AsyncLocalStorage<EnvoiPush[]>();
 
 let vapid: Promise<{ publique: string; privee: string }> | null = null;
 
@@ -37,11 +34,24 @@ function sujetVapid(): string {
   return u && u.startsWith('https://') ? u : 'mailto:noreply@tuteurs-stage.example.org';
 }
 
-/** Met un envoi en file (transaction en cours) ou l'envoie tout de suite. Ne lève jamais d'erreur. */
-export async function planifierPush(envoi: EnvoiPush): Promise<void> {
-  const file = envoisEnAttente.getStore();
-  if (file) { file.push(envoi); return; }
-  await envoyerPush([envoi]);
+/** Envoie en push les notifications créées par une transaction validée (identifiée par son numéro). */
+export async function pushDeLaTransaction(xid: string): Promise<void> {
+  try {
+    type N = { id_destinataire: string; type_notification: string; titre: string; message: string };
+    const l = await prisma.$queryRaw<N[]>`select id_destinataire::text, type_notification, titre, message
+      from public.notification where xmin = (${xid}::xid8)::xid`;
+    if (!l.length) return;
+    const groupes = new Map<string, EnvoiPush>();
+    for (const n of l) {
+      const cle = `${n.type_notification}|${n.titre}|${n.message}`;
+      const g = groupes.get(cle) ?? { destinataires: [], titre: n.titre, message: n.message, type: n.type_notification };
+      g.destinataires.push(n.id_destinataire);
+      groupes.set(cle, g);
+    }
+    await envoyerPush([...groupes.values()]);
+  } catch (err) {
+    console.warn('Notifications push de la transaction non envoyées', err);
+  }
 }
 
 /** Envoie les notifications push aux appareils abonnés des destinataires (abonnements expirés supprimés). */

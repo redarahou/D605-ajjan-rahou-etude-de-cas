@@ -1,7 +1,6 @@
 import type { Prisma } from '@prisma/client';
-import { planifierPush } from './push';
 
-/** Crée une notification in-app pour chacun des destinataires (doublons ignorés) et l'envoie en push sur leurs appareils abonnés. */
+/** Crée une notification in-app pour chacun des destinataires (doublons ignorés) (envoyée en push après validation de la transaction, voir transactionAvecPush). */
 export async function notifier(
   tx: Prisma.TransactionClient,
   destinataires: string[],
@@ -15,5 +14,4 @@ export async function notifier(
   await tx.notification.createMany({
     data: ids.map((idDestinataire) => ({ idDestinataire, typeNotification: type, titre, message, idCampagne: idCampagne ?? null })),
   });
-  await planifierPush({ destinataires: ids, titre, message, type });
 }

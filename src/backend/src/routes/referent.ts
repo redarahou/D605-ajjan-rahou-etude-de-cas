@@ -137,6 +137,9 @@ async function accepterDemande(idDemande: number, idReferent: string): Promise<{
         data: { statut: 1, idEnseignantValideur: idReferent, dateTraitement: new Date(), idUtilisateurCree: idUtilisateur },
       });
       if (maj.count !== 1) throw new HttpError(409, 'Cette demande a déjà été traitée.');
+      // Visible dès la première connexion (l'invitation part par e-mail : l'appareil n'est pas encore abonné au push)
+      await notifier(tx, [idUtilisateur], 'INSCRIPTION_ACCEPTEE', 'Inscription acceptée',
+        `Bienvenue : votre inscription en ${d.niveau.formation.libelle} – ${d.niveau.libelle} est acceptée. Activez les notifications dans Mon compte pour être prévenu sur votre téléphone.`);
     });
   } catch (e) {
     // Pas de compte orphelin : on annule la création du compte Auth

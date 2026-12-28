@@ -1,5 +1,5 @@
 import type { Prisma } from '@prisma/client';
-import { prisma } from './prisma';
+import { prisma, transactionAvecPush } from './prisma';
 import { notifier } from './notifications';
 import { etudiantsDeLaCampagne } from './campagnes';
 
@@ -99,7 +99,7 @@ export async function synchroniserCalendrier(idCampagne?: number): Promise<numbe
   let n = 0;
   for (const { id_campagne } of echues) {
     try {
-      await prisma.$transaction(async (tx) => {
+      await transactionAvecPush(async (tx) => {
         const c = await tx.campagneStage.findUniqueOrThrow({ where: { idCampagne: id_campagne } });
         if (c.statut === 1 && echeanceDepassee(c.dateClotureSoumission)) {
           if (await cloturerSoumission(tx, c, null, true)) n++;
