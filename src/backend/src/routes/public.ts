@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { envoyerLienMotDePasse } from '../lib/comptes';
 import { z } from 'zod';
-import { prisma } from '../lib/prisma';
+import { prisma, transactionAvecPush } from '../lib/prisma';
 import { HttpError, asyncHandler } from '../lib/http';
 import { notifier } from '../lib/notifications';
 
@@ -59,7 +59,7 @@ publicRouter.post('/inscriptions', asyncHandler(async (req, res) => {
     throw new HttpError(409, 'Une demande est déjà en attente pour cet e-mail.');
   }
 
-  await prisma.$transaction(async (tx) => {
+  await transactionAvecPush(async (tx) => {
     await tx.demandeInscription.create({
       data: {
         email: d.email,
