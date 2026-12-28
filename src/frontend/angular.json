@@ -22,7 +22,7 @@
             "polyfills": ["zone.js"],
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
-            "assets": [{ "glob": "**/*", "input": "public" }],
+            "assets": [{ "glob": "**/*", "input": "public" }, { "glob": "config.json", "input": "config", "output": "/" }],
             "styles": ["node_modules/primeicons/primeicons.css", "src/styles.scss"],
             "allowedCommonJsDependencies": ["papaparse"]
           },

@@ -43,7 +43,7 @@ menu latéral `p-panelmenu` filtré par rôle, accueil. Les écrans des autres r
 ```bash
 # API
 cd src/backend
-cp .env.example .env        # renseigner DATABASE_URL, DIRECT_URL, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+cp config/.env.development.example config/.env.development   # renseigner le mot de passe de la base et SUPABASE_SERVICE_ROLE_KEY
 npm install
 npm run prisma:generate
 npm run dev                 # http://localhost:3000/api

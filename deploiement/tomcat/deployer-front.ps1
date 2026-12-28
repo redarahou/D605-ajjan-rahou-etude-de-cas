@@ -18,7 +18,7 @@ if (Test-Path $conf) { $sauvegarde = Get-Content $conf -Raw }
 if (Test-Path $root) { Remove-Item "$root\*" -Recurse -Force }
 New-Item -ItemType Directory -Force -Path (Join-Path $root 'WEB-INF') | Out-Null
 Copy-Item (Join-Path $racine 'src\frontend\dist\tuteurs-stage\browser\*') $root -Recurse -Force
-Copy-Item (Join-Path $PSScriptRoot 'web.xml') (Join-Path $root 'WEB-INF\web.xml') -Force
+Copy-Item (Join-Path $racine 'src\frontend\config\web.xml') (Join-Path $root 'WEB-INF\web.xml') -Force
 
 if ($sauvegarde) { Set-Content -Path $conf -Value $sauvegarde -NoNewline; Write-Host "config.json du serveur conservé." }
 else { Write-Host "Premier déploiement : adaptez $conf (apiUrl : adresse de l'API)." }

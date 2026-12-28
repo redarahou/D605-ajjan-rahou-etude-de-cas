@@ -2,6 +2,7 @@ import { environment } from '../../environments/environment';
 
 /**
  * Configuration du front, externalisée dans « config.json » à côté de index.html (dist/browser).
+ * Source dans le projet : src/frontend/config/config.json (copié tel quel à la compilation).
  * En production, le fichier est lu au démarrage, avant Angular : on peut donc changer l'adresse de l'API
  * ou du projet Supabase sur le serveur (Tomcat, Vercel…) sans recompiler. Les valeurs compilées
  * (environment.ts) servent de repli si le fichier est absent ; en développement (ng serve), seules

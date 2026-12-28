@@ -1,14 +1,16 @@
 import { existsSync } from 'node:fs';
 import dotenv from 'dotenv';
 
-// En local : .env.development (npm run dev) ou .env.main (npm run dev:main), s'il existe, puis .env.
+// En local : config/.env.development (npm run dev) ou config/.env.main (npm run dev:main), s'il existe, puis config/.env.
 // Sur Vercel, aucun de ces fichiers n'existe : les variables du projet sont utilisées.
 // Configuration externalisée (serveur Tomcat/Windows…) : fichier donné par --config=<chemin> ou API_CONFIG ;
 // il est alors le seul lu, et doit exister.
 const explicite = process.argv.find((a) => a.startsWith('--config='))?.slice('--config='.length) ?? process.env['API_CONFIG'];
 if (explicite && !existsSync(explicite)) throw new Error(`Fichier de configuration introuvable : ${explicite}`);
 const fichier = process.argv.includes('--main') || process.env['APP_ENV'] === 'main' ? '.env.main' : '.env.development';
-dotenv.config({ path: explicite ? [explicite] : [fichier, '.env'].filter((f) => existsSync(f)), quiet: true } as dotenv.DotenvConfigOptions);
+// Dossier config/ du backend ; l'ancien emplacement (racine du backend) reste lu en repli.
+const candidats = [`config/${fichier}`, fichier, 'config/.env', '.env'];
+dotenv.config({ path: explicite ? [explicite] : candidats.filter((f) => existsSync(f)), quiet: true } as dotenv.DotenvConfigOptions);
 
 /**
  * Variables d'environnement. Sur Vercel, l'intégration Supabase fournit des variables préfixées

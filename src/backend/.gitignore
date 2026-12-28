@@ -4,3 +4,8 @@ dist
 .env.development
 .env.*.local
 .env.main
+config/.env
+config/.env.development
+config/.env.main
+config/*.local
+config/api.env
