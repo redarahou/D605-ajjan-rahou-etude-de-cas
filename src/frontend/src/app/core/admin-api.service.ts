@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
-import { environment } from '../../environments/environment';
+import { config } from './config';
 import {
   EnseignantResume, Formation, LigneImport, OptionsImport, PageAudit, ResultatImport,
   Utilisateur, UtilisateurSaisie, Verification,
@@ -29,7 +29,7 @@ function params(filtres: Record<string, string | number | null | undefined>): Ht
 @Injectable({ providedIn: 'root' })
 export class AdminApiService {
   private readonly http = inject(HttpClient);
-  private readonly url = `${environment.apiUrl}/admin`;
+  private readonly url = `${config().apiUrl}/admin`;
 
   // Utilisateurs et rôles
   utilisateurs(filtres: { recherche?: string; role?: string | null; statut?: string | null }): Observable<Utilisateur[]> {

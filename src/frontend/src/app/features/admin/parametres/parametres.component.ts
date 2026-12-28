@@ -3,6 +3,7 @@ import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
 import { environment } from '../../../../environments/environment';
+import { config } from '../../../core/config';
 import { SmtpComponent } from './smtp.component';
 import { ModelesEmailComponent } from './modeles-email.component';
 
@@ -64,8 +65,8 @@ import { ModelesEmailComponent } from './modeles-email.component';
   `,
 })
 export class ParametresComponent {
-  readonly refProjet = new URL(environment.supabaseUrl).hostname.split('.')[0];
-  readonly apiUrl = environment.apiUrl;
+  readonly refProjet = new URL(config().supabaseUrl).hostname.split('.')[0];
+  readonly apiUrl = config().apiUrl;
   readonly production = environment.production;
 
 

@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { environment } from '../../environments/environment';
+import { config } from './config';
 import { silencieux } from './chargement';
 
 export type EtatPush = 'INDISPONIBLE' | 'INSTALLER' | 'REFUSE' | 'INACTIF' | 'ACTIF';
@@ -13,7 +13,7 @@ export type EtatPush = 'INDISPONIBLE' | 'INSTALLER' | 'REFUSE' | 'INACTIF' | 'AC
 @Injectable({ providedIn: 'root' })
 export class PushService {
   private readonly http = inject(HttpClient);
-  private readonly api = `${environment.apiUrl}/notifications/push`;
+  private readonly api = `${config().apiUrl}/notifications/push`;
   readonly etat = signal<EtatPush>('INACTIF');
   readonly enCours = signal(false);
 

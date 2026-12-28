@@ -1,14 +1,14 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { environment } from '../../environments/environment';
+import { config } from './config';
 import { DemandeInscription, DemandeInscriptionSaisie, EtudiantFormation, FormationPublique, Moi } from './models';
 
 /** API publique (visiteur), espace référent et compte de l'utilisateur connecté. */
 @Injectable({ providedIn: 'root' })
 export class InscriptionApiService {
   private readonly http = inject(HttpClient);
-  private readonly url = environment.apiUrl;
+  private readonly url = config().apiUrl;
 
   // Visiteur
   formationsPubliques(): Observable<FormationPublique[]> {

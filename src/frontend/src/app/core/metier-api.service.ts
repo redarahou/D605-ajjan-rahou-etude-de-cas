@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { environment } from '../../environments/environment';
+import { config } from './config';
 import { silencieux } from './chargement';
 import { TableauDeBord, CampagneResume, ChampEligible, Critere, NotificationApp, Positionnement, PreferenceSaisie, Solution, SujetEtudiant, ValeurProposee, Delegation,
 } from './metier';
@@ -12,7 +12,7 @@ type Ligne = Record<string, any>; // eslint-disable-line @typescript-eslint/no-e
 @Injectable({ providedIn: 'root' })
 export class MetierApiService {
   private readonly http = inject(HttpClient);
-  private readonly api = environment.apiUrl;
+  private readonly api = config().apiUrl;
 
   // ---------- Référentiels ----------
   referentiel(nom: 'secteurs' | 'types-stage' | 'domaines' | 'periodes'): Observable<Ligne[]> {

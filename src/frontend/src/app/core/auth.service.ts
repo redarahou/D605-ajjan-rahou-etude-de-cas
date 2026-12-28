@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { Session } from '@supabase/supabase-js';
-import { environment } from '../../environments/environment';
+import { config } from './config';
 import { supabase } from './supabase';
 import { CodeRole, Moi } from './models';
 import { PushService } from './push.service';
@@ -44,7 +44,7 @@ export class AuthService {
       if (!data.session) return null;
       this.session.set(data.session);
       try {
-        const moi = await firstValueFrom(this.http.get<Moi>(`${environment.apiUrl}/me`));
+        const moi = await firstValueFrom(this.http.get<Moi>(`${config().apiUrl}/me`));
         this.moi.set(moi);
         return moi;
       } catch {

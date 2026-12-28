@@ -1,7 +1,24 @@
-import { createClient } from '@supabase/supabase-js';
-import { environment } from '../../environments/environment';
+import { SupabaseClient, createClient } from '@supabase/supabase-js';
+import { config } from './config';
 
-/** Client Supabase du navigateur : authentification uniquement (les données passent par l'API). */
-export const supabase = createClient(environment.supabaseUrl, environment.supabasePublishableKey, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+let client: SupabaseClient | null = null;
+
+/** Crée le client au premier usage, une fois config.json lu (voir chargerConfig dans main.ts). */
+function obtenir(): SupabaseClient {
+  if (!client) {
+    const c = config();
+    client = createClient(c.supabaseUrl, c.supabasePublishableKey, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+    });
+  }
+  return client;
+}
+
+/** Client Supabase du navigateur : authentification et temps réel (les données passent par l'API). */
+export const supabase: SupabaseClient = new Proxy({} as SupabaseClient, {
+  get(_cible, prop) {
+    const c = obtenir();
+    const v = Reflect.get(c, prop, c);
+    return typeof v === 'function' ? v.bind(c) : v;
+  },
 });

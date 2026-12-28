@@ -4,7 +4,7 @@
  * - pages : réseau d'abord, page « Hors ligne » si pas de connexion ;
  * - jamais de cache pour l'API ni pour Supabase (données toujours à jour, rien de personnel stocké).
  */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = `tuteurs-${VERSION}`;
 const PRECACHE = ['/offline.html', '/icons/icon-192.png', '/manifest.webmanifest'];
 
@@ -30,7 +30,8 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   // Données : jamais en cache
-  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+  // API et configuration externalisée (config.json) : toujours depuis le réseau, jamais mises en cache
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname.endsWith('/config.json')) return;
 
   // Fichiers statiques (noms versionnés par la compilation) : cache d'abord, mis à jour en arrière-plan
   if (/\.(js|css|woff2?|ttf|png|svg|ico|webmanifest)$/.test(url.pathname)) {

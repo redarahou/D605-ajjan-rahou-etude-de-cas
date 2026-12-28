@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Front Angular servi par Tomcat 10.1 / 11 (webapps/ROOT/WEB-INF/web.xml).
+     Toute adresse qui n'est pas un fichier (ex. /pilotage/campagnes) renvoie vers index.html. -->
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
+         version="6.0">
+  <display-name>Tuteurs de stage</display-name>
+  <welcome-file-list><welcome-file>index.html</welcome-file></welcome-file-list>
+  <error-page><error-code>404</error-code><location>/index.html</location></error-page>
+  <mime-mapping><extension>webmanifest</extension><mime-type>application/manifest+json</mime-type></mime-mapping>
+  <mime-mapping><extension>mjs</extension><mime-type>text/javascript</mime-type></mime-mapping>
+</web-app>
