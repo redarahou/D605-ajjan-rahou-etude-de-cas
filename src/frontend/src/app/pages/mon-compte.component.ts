@@ -14,10 +14,11 @@ import { messageErreur } from '../core/admin-api.service';
 import { libelleRole } from '../core/models';
 
 /** « Mon compte » : profil, coordonnées et mot de passe (accessible à tout utilisateur connecté). */
+import { VersionComponent } from '../shared/version.component';
 @Component({
   selector: 'app-mon-compte',
   standalone: true,
-  imports: [FormsModule, InputTextModule, PasswordModule, ButtonModule, TagModule, MessageModule, CheckboxModule],
+  imports: [VersionComponent, FormsModule, InputTextModule, PasswordModule, ButtonModule, TagModule, MessageModule, CheckboxModule],
   template: `
     <div class="page">
       <div class="page-head">
@@ -98,6 +99,7 @@ import { libelleRole } from '../core/models';
           <div class="card seul-mobile actions-compte">
             <p-button label="Thème clair / sombre" icon="pi pi-moon" [outlined]="true" severity="secondary" styleClass="w-full" (onClick)="basculerTheme()" />
             <p-button label="Se déconnecter" icon="pi pi-sign-out" severity="danger" [outlined]="true" styleClass="w-full" (onClick)="auth.deconnexion()" />
+            <app-version [centre]="true" />
           </div>
           <div class="card">
             <h2>Rôles</h2>

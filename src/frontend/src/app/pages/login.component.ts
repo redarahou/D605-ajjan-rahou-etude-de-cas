@@ -8,10 +8,11 @@ import { MessageModule } from 'primeng/message';
 import { AuthService } from '../core/auth.service';
 import { InscriptionApiService } from '../core/inscription-api.service';
 
+import { VersionComponent } from '../shared/version.component';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule, RouterLink, InputTextModule, PasswordModule, ButtonModule, MessageModule],
+  imports: [VersionComponent, FormsModule, RouterLink, InputTextModule, PasswordModule, ButtonModule, MessageModule],
   template: `
     <div class="centre">
       <form class="card connexion" (ngSubmit)="valider()" #f="ngForm">
@@ -36,10 +37,11 @@ import { InscriptionApiService } from '../core/inscription-api.service';
           Le lien pour définir votre mot de passe est envoyé par e-mail après l'acceptation par le référent de votre formation.
         </p>
       </form>
+      <app-version [centre]="true" class="version-connexion" />
     </div>
   `,
   styles: `
-    .centre { min-height: 100vh; display: grid; place-items: center; padding: 1rem; }
+    .centre { min-height: 100vh; display: grid; place-items: center; align-content: center; padding: 1rem; }
     .connexion { width: 100%; max-width: 400px; }
     .brand { display: flex; align-items: center; gap: .6rem; }
     .logo { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-weight: 700;

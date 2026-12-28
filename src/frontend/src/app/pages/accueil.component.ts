@@ -10,10 +10,11 @@ import { construireTuiles } from '../layout/menu';
 
 interface Carte { titre: string; texte: string; lien: string; action: string }
 
+import { VersionComponent } from '../shared/version.component';
 @Component({
   selector: 'app-accueil',
   standalone: true,
-  imports: [RouterLink, ButtonModule, DatePipe],
+  imports: [VersionComponent, RouterLink, ButtonModule, DatePipe],
   template: `
     <!-- Téléphone : bandeau et menu en tuiles (§ 6.3) -->
     <div class="accueil-mobile">
@@ -60,6 +61,7 @@ interface Carte { titre: string; texte: string; lien: string; action: string }
       @if (derniere(); as n) {
         <a class="card derniere" routerLink="/notifications"><i class="pi pi-bell"></i><span><b>{{ n.titre }}</b><small>{{ n.dateCreation | date: 'dd/MM HH:mm' }}</small></span></a>
       }
+      <div class="version-mobile"><app-version [centre]="true" /></div>
     </div>
 
     <div class="page accueil-ordi">

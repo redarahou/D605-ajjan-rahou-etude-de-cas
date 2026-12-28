@@ -16,10 +16,11 @@ import { NotificationsService } from '../core/notifications.service';
 import { PushService } from '../core/push.service';
 import { ClocheNotificationsComponent } from '../shared/cloche-notifications.component';
 
+import { VersionComponent } from '../shared/version.component';
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [NgTemplateOutlet, RouterOutlet, RouterLink, RouterLinkActive, PanelMenuModule, DrawerModule, ButtonModule, AvatarModule, MenuModule, ClocheNotificationsComponent],
+  imports: [NgTemplateOutlet, RouterOutlet, RouterLink, RouterLinkActive, PanelMenuModule, DrawerModule, ButtonModule, AvatarModule, MenuModule, ClocheNotificationsComponent, VersionComponent],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
 })

@@ -3,9 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "prestart": "node scripts/version.mjs",
     "ng": "ng",
     "start": "ng serve",
+    "prebuild": "node scripts/version.mjs",
     "build": "ng build",
+    "prewatch": "node scripts/version.mjs",
     "watch": "ng build --watch --configuration development"
   },
   "dependencies": {
