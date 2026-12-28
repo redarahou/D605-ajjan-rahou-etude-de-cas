@@ -960,7 +960,7 @@ async function simulerSolutions(idCampagne: number, idDemande: number) {
     const ev = t ? evaluer(ctx, sujet, t) : { eligible: false, score: 0 };
     const charge = ch.get(dm.idEnseignantDemandeur)?.charge ?? 0;
     const depasse = t ? charge + 1 > t.capacite : false;
-    const nom = await nomDe(dm.idEnseignantDemandeur);
+    const nom = (await nomDe(dm.idEnseignantDemandeur)) ?? "";
     const solutions: Solution[] = [{
       id: `P-${dm.idEnseignantDemandeur}`,
       type: depasse ? 'DEROGATION' : 'REAFFECTATION',

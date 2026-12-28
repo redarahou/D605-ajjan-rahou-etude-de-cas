@@ -81,7 +81,7 @@ meRouter.patch('/me', asyncHandler(async (req, res) => {
  */
 meRouter.get('/me/tableau-de-bord', asyncHandler(async (req, res) => {
   const moi = req.utilisateur!;
-  const a = (r: string) => moi.roles.includes(r);
+  const a = (r: string) => (moi.roles as string[]).includes(r);
   const compteurs: Record<string, number> = {};
   const nb = async (q: Promise<{ n: number }[]>) => (await q)[0]?.n ?? 0;
 
