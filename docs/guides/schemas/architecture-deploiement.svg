@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 760" font-family="DejaVu Sans, Arial, sans-serif" font-size="12">
+<defs>
+ <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker>
+ <marker id="fb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
+ <marker id="fv" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker>
+ <marker id="fo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ea580c"/></marker>
+</defs>
+<rect width="1000" height="760" fill="#fff"/>
+<text x="500" y="24" text-anchor="middle" font-size="16" font-weight="bold" fill="#1e3a8a">Déploiement : binaires, serveurs, fichiers de configuration</text>
+
+<!-- Paquet -->
+<rect x="20" y="45" width="230" height="300" rx="10" fill="#f8fafc" stroke="#64748b" stroke-dasharray="5 3"/>
+<text x="135" y="66" text-anchor="middle" font-weight="bold" fill="#334155">Paquet livrables_sources_v0-1-0</text>
+<rect x="35" y="80" width="200" height="70" rx="6" fill="#ede9fe" stroke="#7c3aed"/>
+<text x="45" y="98" font-weight="bold" fill="#5b21b6">binaires\frontend\</text>
+<text x="45" y="116" font-size="11">ROOT\ (index.html, JS, CSS)</text>
+<text x="45" y="131" font-size="11">ROOT\WEB-INF\web.xml</text>
+<text x="45" y="146" font-size="11">config\config.json.example</text>
+<rect x="35" y="160" width="200" height="85" rx="6" fill="#dcfce7" stroke="#16a34a"/>
+<text x="45" y="178" font-weight="bold" fill="#166534">binaires\backend\</text>
+<text x="45" y="196" font-size="11">dist\src\index.js (API)</text>
+<text x="45" y="211" font-size="11">prisma\, package.json</text>
+<text x="45" y="226" font-size="11">config\api.env.example</text>
+<text x="45" y="241" font-size="11">installer-*.ps1 (facultatif)</text>
+<rect x="35" y="255" width="200" height="75" rx="6" fill="#ffedd5" stroke="#ea580c"/>
+<text x="45" y="273" font-weight="bold" fill="#9a3412">binaires\sql\</text>
+<text x="45" y="291" font-size="11">migrations\01…24 (schéma)</text>
+<text x="45" y="306" font-size="11">donnees\ (référentiels,</text>
+<text x="45" y="321" font-size="11">premier administrateur)</text>
+
+<!-- Serveur Windows -->
+<rect x="300" y="45" width="420" height="470" rx="12" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+<text x="510" y="68" text-anchor="middle" font-weight="bold" font-size="14" fill="#1e3a8a">Serveur Windows</text>
+
+<rect x="320" y="85" width="380" height="150" rx="8" fill="#fff" stroke="#7c3aed" stroke-width="1.5"/>
+<text x="335" y="105" font-weight="bold" fill="#5b21b6">Service « Tomcat10 » — Tomcat 10.1 (Java 17/21)</text>
+<text x="335" y="122" font-size="11" fill="#475569">ports 8080 (HTTP) / 8443 (HTTPS)</text>
+<rect x="335" y="132" width="170" height="90" rx="5" fill="#ede9fe" stroke="#a78bfa"/>
+<text x="345" y="150" font-weight="bold" font-size="11">webapps\ROOT\</text>
+<text x="345" y="166" font-size="11">index.html, *.js, *.css</text>
+<text x="345" y="181" font-size="11">sw.js, manifest, icônes</text>
+<text x="345" y="196" font-size="11">WEB-INF\web.xml</text>
+<text x="345" y="211" font-size="11" fill="#64748b">(routes → index.html)</text>
+<rect x="515" y="132" width="170" height="40" rx="5" fill="#fef9c3" stroke="#ca8a04"/>
+<text x="525" y="149" font-weight="bold" font-size="11">ROOT\config.json</text>
+<text x="525" y="164" font-size="10.5">apiUrl, supabaseUrl, clé publ.</text>
+<rect x="515" y="180" width="170" height="40" rx="5" fill="#fef9c3" stroke="#ca8a04"/>
+<text x="525" y="197" font-weight="bold" font-size="11">conf\server.xml</text>
+<text x="525" y="212" font-size="10.5">ports, certificat HTTPS</text>
+
+<rect x="320" y="250" width="380" height="165" rx="8" fill="#fff" stroke="#16a34a" stroke-width="1.5"/>
+<text x="335" y="270" font-weight="bold" fill="#166534">Service « TuteursAPI » — créé avec NSSM</text>
+<text x="335" y="287" font-size="11" fill="#475569">démarrage automatique, redémarrage si arrêt, port 3000</text>
+<rect x="335" y="297" width="170" height="70" rx="5" fill="#dcfce7" stroke="#4ade80"/>
+<text x="345" y="315" font-weight="bold" font-size="11">C:\tuteurs\api\</text>
+<text x="345" y="331" font-size="11">node.exe dist\src\index.js</text>
+<text x="345" y="346" font-size="11">node_modules\ (Prisma)</text>
+<text x="345" y="361" font-size="10.5" fill="#64748b">--config=…\api.env</text>
+<rect x="515" y="297" width="170" height="70" rx="5" fill="#fef9c3" stroke="#ca8a04"/>
+<text x="525" y="315" font-weight="bold" font-size="11">C:\tuteurs\conf\api.env</text>
+<text x="525" y="331" font-size="10.5">DATABASE_URL, DIRECT_URL</text>
+<text x="525" y="346" font-size="10.5">SUPABASE_URL, service_role</text>
+<text x="525" y="361" font-size="10.5">FRONTEND_URL, PORT</text>
+<rect x="335" y="375" width="350" height="28" rx="5" fill="#f1f5f9" stroke="#94a3b8"/>
+<text x="345" y="393" font-size="11">C:\tuteurs\logs\api.log, api-erreurs.log (rotation 10 Mo)</text>
+<line x1="505" y1="332" x2="513" y2="332" stroke="#ca8a04" stroke-width="2" marker-end="url(#f)"/>
+
+<rect x="320" y="430" width="380" height="70" rx="8" fill="#fff" stroke="#64748b"/>
+<text x="335" y="450" font-weight="bold" fill="#334155">Planificateur de tâches (compte SYSTEM)</text>
+<text x="335" y="468" font-size="11">00 h 05 « Tuteurs - calendrier » → GET /api/cron/calendrier</text>
+<text x="335" y="485" font-size="11">08 h 10 « Tuteurs - rappels » → GET /api/cron/rappels</text>
+<path d="M320,470 C292,470 292,345 333,345" fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#f)"/><text x="330" y="425" font-size="9.5" fill="#334155">appel HTTP local (localhost:3000)</text>
+
+<!-- Copies -->
+<path d="M235,115 L318,160" stroke="#7c3aed" stroke-width="2" fill="none" marker-end="url(#f)"/>
+<text x="250" y="128" font-size="10.5" fill="#5b21b6">copie</text>
+<path d="M235,200 L318,320" stroke="#16a34a" stroke-width="2" fill="none" marker-end="url(#f)"/>
+<text x="246" y="250" font-size="10.5" fill="#166534">copie</text>
+
+<!-- Supabase -->
+<rect x="770" y="250" width="210" height="250" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<text x="875" y="273" text-anchor="middle" font-weight="bold" font-size="14" fill="#065f46">Supabase (cloud)</text>
+<rect x="785" y="285" width="180" height="80" rx="6" fill="#fff" stroke="#10b981"/>
+<text x="795" y="304" font-weight="bold" font-size="11">PostgreSQL</text>
+<text x="795" y="320" font-size="10.5">tables, RLS, déclencheurs</text>
+<text x="795" y="335" font-size="10.5">pooler 6543 (requêtes)</text>
+<text x="795" y="350" font-size="10.5">pooler 5432 (migrations)</text>
+<rect x="785" y="375" width="180" height="70" rx="6" fill="#fff" stroke="#10b981"/>
+<text x="795" y="394" font-weight="bold" font-size="11">Supabase Auth</text>
+<text x="795" y="410" font-size="10.5">comptes, connexion,</text>
+<text x="795" y="425" font-size="10.5">jetons JWT, invitations</text>
+<text x="795" y="470" font-size="10.5" fill="#065f46">URL Configuration :</text>
+<text x="795" y="485" font-size="10.5" fill="#065f46">Site URL / Redirect URLs</text>
+
+<!-- SQL to DB -->
+<path d="M135,330 L135,560 L940,560 L940,368 L967,330" stroke="#ea580c" stroke-width="2" fill="none" stroke-dasharray="6 3" marker-end="url(#fo)"/>
+<text x="300" y="552" font-size="10.5" fill="#9a3412">exécution une fois : SQL Editor ou psql (port 5432)</text>
+
+<!-- API to Supabase -->
+<line x1="700" y1="315" x2="783" y2="320" stroke="#16a34a" stroke-width="2" marker-end="url(#fv)"/>
+<text x="750" y="335" font-size="10" fill="#166534">Prisma</text>
+<line x1="700" y1="355" x2="783" y2="400" stroke="#16a34a" stroke-width="2" marker-end="url(#fv)"/>
+<text x="750" y="410" font-size="10" fill="#166534">jeton</text>
+
+<!-- Navigateur -->
+<rect x="300" y="590" width="420" height="80" rx="10" fill="#fff7ed" stroke="#1e293b" stroke-width="1.5"/>
+<text x="510" y="612" text-anchor="middle" font-weight="bold" font-size="14">Navigateur / application installée (PWA)</text>
+<text x="510" y="632" text-anchor="middle" font-size="11">1. charge les fichiers et config.json depuis Tomcat</text>
+<text x="510" y="648" text-anchor="middle" font-size="11">2. se connecte à Supabase Auth  ·  3. appelle l'API avec le jeton</text>
+<path d="M300,620 L280,620 L280,200 L318,200" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#fb)"/>
+<text x="226" y="608" font-size="10.5" fill="#1d4ed8">① HTTPS</text>
+<path d="M690,590 L690,575 L745,575 L745,280 L702,280" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#fb)"/>
+<text x="520" y="585" font-size="10.5" fill="#1d4ed8">③ HTTPS apiUrl + Bearer</text>
+<path d="M720,630 C880,630 880,520 875,447" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#fb)"/>
+<text x="770" y="652" font-size="10.5" fill="#1d4ed8">② supabaseUrl + clé publishable</text>
+
+<!-- Légende -->
+<rect x="20" y="690" width="960" height="55" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+<rect x="35" y="703" width="14" height="14" fill="#fef9c3" stroke="#ca8a04"/><text x="55" y="714" font-size="11">fichier de configuration (propre au serveur, conservé lors des mises à jour)</text>
+<line x1="520" y1="710" x2="550" y2="710" stroke="#2563eb" stroke-width="2"/><text x="556" y="714" font-size="11">flux du navigateur</text>
+<line x1="700" y1="710" x2="730" y2="710" stroke="#16a34a" stroke-width="2"/><text x="736" y="714" font-size="11">flux de l'API</text>
+<text x="35" y="736" font-size="11" fill="#b91c1c">Secrets uniquement dans api.env (mot de passe de la base, clé service_role) ; config.json ne contient que des valeurs publiques.</text>
+</svg>

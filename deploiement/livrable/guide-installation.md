@@ -14,6 +14,38 @@ Ce guide installe le paquet `{{LIVRABLE}}` sur un serveur Windows à l'aide des 
 2. **le backend** (API Node.js) comme **service Windows** ;
 3. **le frontend** (Angular compilé) dans **Apache Tomcat**.
 
+## Architecture du déploiement
+
+### Schéma de déploiement
+
+![Schéma de déploiement](schemas/architecture-deploiement.svg)
+
+Liens entre les composants et leurs fichiers de configuration :
+
+| Fichier | Lu par | Contient | Pointe vers |
+|---|---|---|---|
+| `webapps\ROOT\config.json` | le frontend, dans le navigateur, à chaque chargement | `apiUrl`, `supabaseUrl`, clé publishable (valeurs publiques) | l'API (service TuteursAPI) et Supabase Auth |
+| `webapps\ROOT\WEB-INF\web.xml` | Tomcat | renvoi des adresses de l'application vers `index.html` | — |
+| `Tomcat\conf\server.xml` | Tomcat | ports 8080 / 8443, certificat HTTPS | — |
+| `C:\tuteurs\conf\api.env` | l'API (option `--config` du service NSSM) | `DATABASE_URL`, `DIRECT_URL`, `SUPABASE_URL`, clé service_role, `FRONTEND_URL`, `PORT` | la base PostgreSQL, Supabase Auth, et l'adresse du front (CORS, liens des e-mails) |
+| Supabase › Authentication › URL Configuration | Supabase Auth | Site URL, Redirect URLs | l'adresse du front (Tomcat) |
+| Tâches planifiées | Planificateur de tâches Windows | heure et adresse appelée | `http://localhost:3000/api/cron/…` |
+
+Les deux valeurs qui doivent toujours concorder : `apiUrl` (front) ↔ adresse publique de l'API, et `FRONTEND_URL` (API) ↔ adresse publique du front.
+
+### Rappel : authentification et gestion du jeton
+
+L'objectif du déploiement est que chaque composant joue son rôle dans ce parcours : Tomcat sert l'application, Supabase Auth délivre les jetons, l'API (service Windows) les vérifie avant tout accès à la base.
+
+![Diagramme de séquence du jeton](schemas/sequence-jeton.svg)
+
+Conséquences pour l'installation :
+
+- le front n'a besoin que de valeurs **publiques** (`config.json`) : il peut être copié tel quel sur n'importe quel serveur web ;
+- l'API détient les **secrets** (`api.env`) : elle seule peut vérifier un jeton et accéder à la base ;
+- si `SUPABASE_URL` ou la clé service_role de `api.env` sont fausses, toutes les requêtes échouent en 401 ;
+- l'adresse du front doit être déclarée dans Supabase (Site URL / Redirect URLs) pour que les liens d'invitation et de mot de passe fonctionnent.
+
 ---
 
 ## 0. Avant de commencer
