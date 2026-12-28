@@ -1,6 +1,4 @@
-# Guide d'installation avec les scripts PowerShell
-
-**Plate-forme d'attribution des tuteurs de stage — D605 AJJAN / RAHOU**
+## Présentation
 
 | Livrable | Version | Commit | Date |
 |---|---|---|---|

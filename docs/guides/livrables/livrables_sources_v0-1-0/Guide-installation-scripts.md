@@ -1,10 +1,8 @@
-# Guide d'installation avec les scripts PowerShell
-
-**Plate-forme d'attribution des tuteurs de stage — D605 AJJAN / RAHOU**
+## Présentation
 
 | Livrable | Version | Commit | Date |
 |---|---|---|---|
-| `livrables_sources_v0-1-0` | 0.1.0 | `(voir VERSION.txt)` | 28/12/2026 |
+| `livrables_sources_v0-1-0` | 0.1.0 | `(voir VERSION.txt)` | 29/12/2026 |
 
 Ce guide installe le paquet `livrables_sources_v0-1-0` sur un serveur Windows à l'aide des scripts PowerShell fournis. Pour une installation entièrement manuelle, voir `guides/Guide-deploiement-manuel.pdf`.
 

@@ -1,8 +1,4 @@
-# Guide de déploiement manuel
-
-**Plate-forme d'attribution des tuteurs de stage — D605 AJJAN / RAHOU**
-
-Version 0.1.0 · 28 décembre 2026 · Mohamed Reda RAHOU
+## Présentation
 
 Ce guide décrit l'installation **pas à pas, sans script** : chaque fichier est copié et chaque réglage est fait à la main. Il accompagne le paquet `livrables_sources_v0-1-0` ; le second guide, `Guide-installation-scripts.pdf`, automatise les mêmes étapes avec des scripts PowerShell.
 
