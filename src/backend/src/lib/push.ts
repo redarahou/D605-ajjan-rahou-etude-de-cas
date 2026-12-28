@@ -11,6 +11,25 @@ import { env } from './env';
 export interface EnvoiPush { destinataires: string[]; titre: string; message: string; type: string }
 
 
+/** Catégories de notifications que l'utilisateur peut choisir de ne pas recevoir en push (Mon compte). */
+export const CATEGORIES_PUSH = [
+  { code: 'ETAPES', libelle: 'Étapes des campagnes', description: 'Ouverture et clôture des phases, résultats, annulation, changement de dates.' },
+  { code: 'SUJETS', libelle: 'Sujets et affectations', description: 'Statut de vos sujets, binôme, tuteur attribué ou modifié, capacité dépassée.' },
+  { code: 'DEMANDES', libelle: 'Demandes', description: 'Demandes d’inscription, de changement de niveau et de modification, et leurs réponses.' },
+  { code: 'RAPPELS', libelle: 'Rappels et récapitulatifs', description: 'Rappels d’échéance, récapitulatif quotidien, demandes en attente.' },
+  { code: 'DELEGATIONS', libelle: 'Délégations', description: 'Délégations reçues, modifiées, retirées ou arrivant à échéance.' },
+] as const;
+
+/** Catégorie push d'un type de notification (null : toujours envoyée). */
+export function categorieDe(type: string): string | null {
+  if (type === 'TEST') return null;
+  if (/^(STATUT_CAMPAGNE|SOUMISSION_|VALIDATION_|RESULTATS_|CAMPAGNE_|DATES_CAMPAGNE)/.test(type)) return 'ETAPES';
+  if (/^(RAPPEL_|RECAP_|ALERTE_)/.test(type)) return 'RAPPELS';
+  if (/^DELEGATION_/.test(type)) return 'DELEGATIONS';
+  if (/^(DEMANDE_|CHANGEMENT_NIVEAU|INSCRIPTION_)/.test(type)) return 'DEMANDES';
+  return 'SUJETS';
+}
+
 let vapid: Promise<{ publique: string; privee: string }> | null = null;
 
 /** Clés VAPID de l'application (créées une seule fois). */
@@ -63,6 +82,10 @@ export async function envoyerPush(envois: EnvoiPush[]): Promise<void> {
     const abonnements = await prisma.$queryRaw<A[]>`select id_abonnement, id_utilisateur::text, endpoint, cle_p256dh, cle_auth
       from public.abonnement_push where id_utilisateur = any(${ids}::uuid[])`;
     if (!abonnements.length) return;
+    // Préférences : catégories que chaque destinataire ne veut pas recevoir en push
+    const prefs = await prisma.$queryRaw<{ id_utilisateur: string; categories_desactivees: string[] }[]>`
+      select id_utilisateur::text, categories_desactivees from public.preference_push where id_utilisateur = any(${ids}::uuid[])`;
+    const refus = new Map(prefs.map((p) => [p.id_utilisateur, new Set(p.categories_desactivees)]));
     const k = await clesVapid();
     const options = { TTL: 24 * 3600, timeout: 5000, urgency: 'normal' as const,
       vapidDetails: { subject: sujetVapid(), publicKey: k.publique, privateKey: k.privee } };
@@ -70,6 +93,7 @@ export async function envoyerPush(envois: EnvoiPush[]): Promise<void> {
     const reussis: bigint[] = [];
     await Promise.allSettled(envois.flatMap((e) => abonnements
       .filter((a) => e.destinataires.includes(a.id_utilisateur))
+      .filter((a) => { const cat = categorieDe(e.type); return !cat || !refus.get(a.id_utilisateur)?.has(cat); })
       .map(async (a) => {
         const charge = JSON.stringify({ titre: e.titre, message: e.message.slice(0, 300), type: e.type, lien: '/notifications' });
         try {

@@ -15,6 +15,7 @@ import { etudiantRouter } from './routes/etudiant';
 import { notificationsRouter } from './routes/notifications';
 import { delegationsRouter } from './routes/pilotage/delegations';
 import { contexte } from './lib/contexte';
+import { executerRappels } from './lib/rappels';
 import { synchroniserCalendrier, synchroniserSiNecessaire } from './lib/calendrier';
 import { aDelegationEnVigueur } from './lib/campagnes';
 import { asyncHandler, HttpError } from './lib/http';
@@ -47,6 +48,12 @@ app.get('/api/cron/calendrier', asyncHandler(async (req, res) => {
   const secret = process.env['CRON_SECRET'];
   if (secret && req.headers.authorization !== `Bearer ${secret}`) throw new HttpError(401, 'Non autorisé.');
   res.json({ transitions: await synchroniserCalendrier() });
+}));
+// Tâche planifiée du matin : rappels d'échéance, récapitulatif du responsable, alertes (sans doublon dans la journée)
+app.get('/api/cron/rappels', asyncHandler(async (req, res) => {
+  const secret = process.env['CRON_SECRET'];
+  if (secret && req.headers.authorization !== `Bearer ${secret}`) throw new HttpError(401, 'Non autorisé.');
+  res.json({ notifications: await executerRappels() });
 }));
 app.use('/api/public', publicRouter);
 

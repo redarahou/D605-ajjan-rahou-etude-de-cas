@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
 import { asyncHandler, jsonSafe } from '../lib/http';
-import { clesVapid, envoyerPush } from '../lib/push';
+import { CATEGORIES_PUSH, clesVapid, envoyerPush } from '../lib/push';
 
 /** Notifications in-app de l'utilisateur connecté. */
 export const notificationsRouter = Router();
@@ -69,4 +69,20 @@ notificationsRouter.post('/push/test', asyncHandler(async (req, res) => {
   await envoyerPush([{ destinataires: [req.utilisateur!.id], type: 'TEST', titre: 'Notifications activées',
     message: 'Vous recevrez ici les notifications de la plate-forme des tuteurs de stage.' }]);
   res.json({ ok: true });
+}));
+
+/** Catégories de notifications reçues en push par l'utilisateur (les notifications restent toutes dans l'application). */
+notificationsRouter.get('/push/preferences', asyncHandler(async (req, res) => {
+  const l = await prisma.$queryRaw<{ c: string[] }[]>`select categories_desactivees as c from public.preference_push where id_utilisateur = ${req.utilisateur!.id}::uuid`;
+  res.json({ categories: CATEGORIES_PUSH, desactivees: l[0]?.c ?? [] });
+}));
+
+notificationsRouter.put('/push/preferences', asyncHandler(async (req, res) => {
+  const codes = CATEGORIES_PUSH.map((c) => c.code as string);
+  const { desactivees } = z.object({ desactivees: z.array(z.string().refine((c) => codes.includes(c), 'Catégorie inconnue')).max(10) }).parse(req.body);
+  const liste = [...new Set(desactivees)];
+  await prisma.$executeRaw`insert into public.preference_push (id_utilisateur, categories_desactivees)
+    values (${req.utilisateur!.id}::uuid, ${liste}::text[])
+    on conflict (id_utilisateur) do update set categories_desactivees = excluded.categories_desactivees, date_modification = now()`;
+  res.json({ desactivees: liste });
 }));

@@ -5,6 +5,7 @@ import { PasswordModule } from 'primeng/password';
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
+import { CheckboxModule } from 'primeng/checkbox';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '../core/auth.service';
 import { PushService } from '../core/push.service';
@@ -16,7 +17,7 @@ import { libelleRole } from '../core/models';
 @Component({
   selector: 'app-mon-compte',
   standalone: true,
-  imports: [FormsModule, InputTextModule, PasswordModule, ButtonModule, TagModule, MessageModule],
+  imports: [FormsModule, InputTextModule, PasswordModule, ButtonModule, TagModule, MessageModule, CheckboxModule],
   template: `
     <div class="page">
       <div class="page-head">
@@ -63,6 +64,16 @@ import { libelleRole } from '../core/models';
             @switch (push.etat()) {
               @case ('ACTIF') {
                 <p class="help">Activées : vous recevez les notifications de la plate-forme sur cet appareil, même application fermée.</p>
+                <div class="prefs-push">
+                  <span class="small"><b>Recevoir en push :</b></span>
+                  @for (c of categoriesPush(); track c.code) {
+                    <label class="pref-push">
+                      <p-checkbox [binary]="true" [ngModel]="!desactivees().includes(c.code)" (ngModelChange)="basculerCategorie(c.code, $event)" />
+                      <span><b>{{ c.libelle }}</b><small>{{ c.description }}</small></span>
+                    </label>
+                  }
+                  <p class="help" style="margin:.2rem 0 0">Les notifications non reçues en push restent visibles dans l’écran Notifications.</p>
+                </div>
                 <div class="actions-push">
                   <p-button label="Envoyer un test" icon="pi pi-send" size="small" [outlined]="true" (onClick)="testerPush()" />
                   <p-button label="Désactiver" icon="pi pi-bell-slash" size="small" severity="secondary" [text]="true" [loading]="push.enCours()" (onClick)="push.desactiver()" />
@@ -119,10 +130,25 @@ export class MonCompteComponent implements OnInit {
   private readonly toastPush = inject(MessageService);
   private readonly api = inject(InscriptionApiService);
 
+  readonly categoriesPush = signal<{ code: string; libelle: string; description: string }[]>([]);
+  readonly desactivees = signal<string[]>([]);
+
+  private chargerPreferencesPush(): void {
+    this.push.preferences().then((p) => { this.categoriesPush.set(p.categories); this.desactivees.set(p.desactivees); }, () => undefined);
+  }
+
+  basculerCategorie(code: string, recue: boolean): void {
+    const l = recue ? this.desactivees().filter((c) => c !== code) : [...new Set([...this.desactivees(), code])];
+    this.desactivees.set(l);
+    this.push.enregistrerPreferences(l).then(
+      () => undefined,
+      () => this.toastPush.add({ severity: 'error', summary: 'Préférence non enregistrée', life: 5000 }));
+  }
+
   async activerPush(): Promise<void> {
     try {
       await this.push.activer();
-      if (this.push.etat() === 'ACTIF') this.toastPush.add({ severity: 'success', summary: 'Notifications activées sur cet appareil' });
+      if (this.push.etat() === 'ACTIF') { this.toastPush.add({ severity: 'success', summary: 'Notifications activées sur cet appareil' }); this.chargerPreferencesPush(); }
     } catch {
       this.toastPush.add({ severity: 'error', summary: 'Activation impossible', detail: 'Réessayez ; vérifiez que les notifications sont autorisées.', life: 6000 });
     }
@@ -150,6 +176,7 @@ export class MonCompteComponent implements OnInit {
   mdp2 = '';
 
   ngOnInit(): void {
+    this.push.actualiser().then(() => { if (this.push.etat() === 'ACTIF') this.chargerPreferencesPush(); }, () => undefined);
     const m = this.moi();
     this.prenom = m?.prenom ?? '';
     this.nom = m?.nom ?? '';

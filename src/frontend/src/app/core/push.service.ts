@@ -83,6 +83,15 @@ export class PushService {
     if (abo) await firstValueFrom(this.http.post(`${this.api}/desabonnement`, { endpoint: abo.endpoint }, { context: silencieux() })).catch(() => undefined);
   }
 
+  /** Catégories reçues en push (les notifications restent toutes visibles dans l'application). */
+  preferences(): Promise<{ categories: { code: string; libelle: string; description: string }[]; desactivees: string[] }> {
+    return firstValueFrom(this.http.get<{ categories: { code: string; libelle: string; description: string }[]; desactivees: string[] }>(`${this.api}/preferences`, { context: silencieux() }));
+  }
+
+  enregistrerPreferences(desactivees: string[]): Promise<unknown> {
+    return firstValueFrom(this.http.put(`${this.api}/preferences`, { desactivees }, { context: silencieux() }));
+  }
+
   tester(): Promise<unknown> {
     return firstValueFrom(this.http.post(`${this.api}/test`, {}));
   }

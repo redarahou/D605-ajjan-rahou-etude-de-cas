@@ -139,6 +139,9 @@ etudiantRouter.put('/sujets/:id', asyncHandler(async (req, res) => {
     const idSecteur = await resoudreSecteur(tx, d, moi(req));
     await tx.sujetStage.update({ where: { idSujet: actuel.idSujet }, data: { ...donneesSujet(d, idSecteur), statut: 0, idUtilisateurModification: moi(req), ...(idNiveau ? { idNiveauFormation: idNiveau } : {}) } });
     await tx.sujetEtudiant.updateMany({ where: { idSujet: actuel.idSujet }, data: { dateConfirmation: null } });
+    const autres = await tx.sujetEtudiant.findMany({ where: { idSujet: actuel.idSujet, NOT: { idEtudiant: e.idEtudiant } } });
+    await notifier(tx, autres.map((x) => x.idEtudiant), 'BINOME_SUJET_MODIFIE', 'Votre binôme a modifié le sujet',
+      `Le sujet « ${d.titre ?? actuel.titre} » a été modifié par votre binôme : relisez-le puis confirmez-le à nouveau.`, c.idCampagne);
   });
   res.json(await sujetDetail(actuel.idSujet, e.idEtudiant));
 }));

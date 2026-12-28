@@ -338,6 +338,7 @@ campagnesRouter.post('/campagnes/:id/phase-suivante', asyncHandler(async (req, r
         });
         await notifier(tx, await tuteursAffectes(tx, c.idCampagne), 'VALIDATION_OUVERTE', 'Affectations proposées',
           `Consultez vos sujets affectés pour « ${c.titre} ». Sans contestation, la proposition fait foi.`, c.idCampagne);
+        await notifierSujetsSansTuteur(tx, c.idCampagne, c.titre);
         break;
       }
       case 4: {
@@ -452,6 +453,10 @@ campagnesRouter.post('/campagnes/:id/sujets', asyncHandler(async (req, res) => {
       tuteur = idEnseignant;
       await notifier(tx, [idEnseignant], 'AFFECTATION_MODIFIEE', 'Nouveau sujet affecté',
         `Le responsable vous a affecté le sujet « ${sujet.titre} » (ajout exceptionnel)${c.statut === 6 ? ' : l’affectation est définitive' : ''}.`, c.idCampagne);
+    }
+    if (!idEnseignant && (c.statut === 4 || c.statut === 5)) {
+      await notifier(tx, await tuteursPositionnes(tx, c.idCampagne), 'SUJET_SANS_TUTEUR', 'Nouveau sujet sans tuteur',
+        `Le sujet « ${sujet.titre} » (« ${c.titre} ») n’a pas de tuteur : proposez-vous pour l’encadrer depuis « Mes sujets affectés ».`, c.idCampagne);
     }
     await notifier(tx, ids, 'SUJET_AJOUTE_RESPONSABLE', 'Sujet de stage enregistré par le responsable',
       `Le responsable de stage a enregistré votre sujet « ${sujet.titre} » pour « ${c.titre} »${c.statut === 6 && tuteur ? ' et vous a attribué un tuteur : consultez « Mon tuteur »' : ''}.`, c.idCampagne);
@@ -1320,3 +1325,20 @@ campagnesRouter.get('/personnes', asyncHandler(async (req, res) => {
     formations: formations.map((f) => ({ id: f.idFormation, libelle: f.libelle, niveaux: f.niveaux.map((n) => ({ id: n.idNiveauFormation, libelle: n.libelle })) })),
   }));
 }));
+
+/** Tuteurs positionnés (non retirés) d'une campagne. */
+async function tuteursPositionnes(tx: Prisma.TransactionClient, idCampagne: number): Promise<string[]> {
+  const l = await tx.jeuPreferencesTuteur.findMany({ where: { idCampagne, dateRetrait: null }, select: { idEnseignant: true } });
+  return l.map((j) => j.idEnseignant);
+}
+
+/** À l'ouverture de la validation : les tuteurs positionnés sont prévenus des sujets restés sans tuteur. */
+async function notifierSujetsSansTuteur(tx: Prisma.TransactionClient, idCampagne: number, titre: string): Promise<void> {
+  const l = await tx.$queryRaw<{ n: number }[]>`select count(*)::int as n from public.sujet_stage s
+    where s.id_campagne = ${idCampagne} and s.statut = 2
+      and not exists (select 1 from public.affectation a where a.id_sujet = s.id_sujet and a.est_courante)`;
+  const n = l[0]?.n ?? 0;
+  if (!n) return;
+  await notifier(tx, await tuteursPositionnes(tx, idCampagne), 'SUJET_SANS_TUTEUR', 'Sujets sans tuteur',
+    `« ${titre} » : ${n} sujet(s) sans tuteur après le calcul. Proposez-vous pour l’encadrer depuis « Mes sujets affectés ».`, idCampagne);
+}

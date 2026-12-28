@@ -253,3 +253,7 @@ pre.json { margin: 0; font-size: .75rem; white-space: pre-wrap; word-break: brea
 
 /* Mon compte : notifications push de l'appareil */
 .actions-push { display: flex; flex-wrap: wrap; gap: .5rem; }
+.prefs-push { display: flex; flex-direction: column; gap: .45rem; margin: .4rem 0 .8rem; }
+.pref-push { display: flex; gap: .55rem; align-items: flex-start; cursor: pointer; }
+.pref-push > span { display: flex; flex-direction: column; font-size: .88rem; }
+.pref-push small { color: var(--p-text-muted-color); font-size: .78rem; }
