@@ -1,8 +1,10 @@
 import { existsSync } from 'node:fs';
 import dotenv from 'dotenv';
 
-// En local : .env.development (s'il existe) puis .env ; sur Vercel, aucun fichier, les variables du projet sont utilisées.
-dotenv.config({ path: ['.env.development', '.env'].filter((f) => existsSync(f)), quiet: true } as dotenv.DotenvConfigOptions);
+// En local : .env.development (npm run dev) ou .env.main (npm run dev:main), s'il existe, puis .env.
+// Sur Vercel, aucun de ces fichiers n'existe : les variables du projet sont utilisées.
+const fichier = process.argv.includes('--main') || process.env['APP_ENV'] === 'main' ? '.env.main' : '.env.development';
+dotenv.config({ path: [fichier, '.env'].filter((f) => existsSync(f)), quiet: true } as dotenv.DotenvConfigOptions);
 
 /**
  * Variables d'environnement. Sur Vercel, l'intégration Supabase fournit des variables préfixées
@@ -31,8 +33,9 @@ const urlVercel = lire('VERCEL_BRANCH_URL', 'VERCEL_URL');
 export const env = {
   supabaseUrl: requis('SUPABASE_URL', 'DB_CNX_D605_SUPABASE_URL'),
   supabaseServiceRoleKey: requis('SUPABASE_SERVICE_ROLE_KEY', 'DB_CNX_D605_SUPABASE_SERVICE_ROLE_KEY'),
-  /** Origines autorisées (CORS) ; vide = même domaine uniquement (déploiement Vercel unique). */
-  frontendUrl: lire('FRONTEND_URL') ?? (urlVercel ? `https://${urlVercel}` : 'http://localhost:4200'),
-  corsOrigines: lire('FRONTEND_URL')?.split(',') ?? ['http://localhost:4200'],
+  /** Adresse des liens envoyés par e-mail : la première de FRONTEND_URL. */
+  frontendUrl: lire('FRONTEND_URL')?.split(',')[0].trim() ?? (urlVercel ? `https://${urlVercel}` : 'http://localhost:4200'),
+  /** Origines autorisées (CORS) : toutes celles de FRONTEND_URL, séparées par des virgules. */
+  corsOrigines: lire('FRONTEND_URL')?.split(',').map((o) => o.trim()) ?? ['http://localhost:4200'],
   port: Number(process.env.PORT ?? 3000),
 };
