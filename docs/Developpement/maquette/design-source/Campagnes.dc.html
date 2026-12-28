@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Campagnes de stage</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#f8fafc}
+a{color:#4338ca}a:hover{color:#312e81}
+.inp{height:40px;border:1px solid #cbd5e1;border-radius:6px;padding:0 12px;font:inherit;font-size:14px;color:#0f172a;background:#fff;box-sizing:border-box}
+.btn{height:40px;padding:0 16px;border-radius:6px;font:inherit;font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:8px;cursor:pointer;border:1px solid #cbd5e1;background:#fff;color:#334155;text-decoration:none;box-sizing:border-box}
+.tag{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;white-space:nowrap}
+.t-ok{background:#dcfce7;color:#166534}.t-info{background:#e0f2fe;color:#075985}.t-warn{background:#ffedd5;color:#9a3412}.t-err{background:#fee2e2;color:#991b1b}.t-sec{background:#f1f5f9;color:#334155}.t-pri{background:#e0e7ff;color:#3730a3}
+.nav{display:flex;align-items:center;gap:10px;padding:0 12px;height:40px;border-radius:6px;color:#334155;text-decoration:none;font-size:14px}
+.nav:hover{background:#f1f5f9;color:#0f172a}
+.navh{font-size:12px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.04em;padding:16px 12px 6px}
+th{text-align:left;font-size:13px;font-weight:600;color:#334155;padding:12px 16px;background:#f8fafc;border-bottom:1px solid #e2e8f0;white-space:nowrap}
+td{font-size:14px;color:#0f172a;padding:12px 16px;border-bottom:1px solid #e2e8f0;vertical-align:middle}
+.lbl{font-size:14px;font-weight:500;color:#334155}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; color: #0f172a; background: #f8fafc">
+  <nav aria-label="Menu principal" style="flex: 1 1 240px; max-width: 100%; background: #ffffff; border-right: 1px solid #e2e8f0; padding: 20px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 12px 16px">
+      <div style="width: 32px; height: 32px; border-radius: 8px; background: {{accent}}; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px">TS</div>
+      <div style="font-weight: 700; font-size: 15px">Tuteurs de stage</div>
+    </div>
+    <div class="navh">Pilotage</div>
+    <a class="nav" href="Campagnes.dc.html" aria-current="page" style="background: #eef2ff; color: #3730a3; font-weight: 600">Campagnes de stage</a>
+    <a class="nav" href="Referentiels.dc.html">Référentiels et enseignants</a>
+    <a class="nav" href="Inscriptions.dc.html">Demandes d’inscription</a>
+    <div class="navh">Administration</div>
+    <a class="nav" href="Main.dc.html">Utilisateurs et rôles</a>
+    <a class="nav" href="Main.dc.html">Journal d’audit</a>
+    <a class="nav" href="Main.dc.html">Paramètres</a>
+  </nav>
+  <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <header style="height: 64px; background: #ffffff; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; padding: 0 32px; gap: 16px">
+      <div style="font-size: 14px; color: #64748b">Pilotage / <span style="color: #0f172a; font-weight: 500">Campagnes de stage</span></div>
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span class="tag t-warn">Responsable de stage</span>
+        <div style="width: 36px; height: 36px; border-radius: 50%; background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: #334155">CD</div>
+      </div>
+    </header>
+    <main style="padding: 32px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+      <section style="flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+          <div>
+            <h1 style="margin: 0; font-size: 24px; font-weight: 700">Mes campagnes de stage</h1>
+            <p style="margin: 4px 0 0; font-size: 14px; color: #475569">Seules les campagnes dont vous êtes responsable sont affichées.</p>
+          </div>
+          <button class="btn" type="button" style="background: {{accent}}; border-color: {{accent}}; color: #ffffff">+ Nouvelle campagne</button>
+        </div>
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden">
+          <div style="display: flex; flex-wrap: wrap; gap: 12px; padding: 16px; border-bottom: 1px solid #e2e8f0">
+            <label style="flex: 1 1 240px; display: flex"><span style="position: absolute; left: -9999px">Rechercher</span><input class="inp" type="search" placeholder="Rechercher une campagne" style="width: 100%"></label>
+            <label style="display: flex"><span style="position: absolute; left: -9999px">Période académique</span><select class="inp" style="width: 190px"><option>Toutes les périodes</option><option>PFE 2026/2027</option><option>S2 2026</option></select></label>
+            <label style="display: flex"><span style="position: absolute; left: -9999px">Statut</span><select class="inp" style="width: 210px"><option>Tous les statuts</option><option>Initialisation</option><option>Soumission ouverte</option><option>Validation des tuteurs ouverte</option><option>Validation finale</option></select></label>
+          </div>
+          <div style="overflow-x: auto">
+            <table style="width: 100%; border-collapse: collapse; min-width: 860px">
+              <thead><tr><th>Campagne</th><th>Formation</th><th>Statut</th><th>Soumission</th><th>Sujets</th><th>Tuteurs</th><th>Affectés</th><th><span style="position: absolute; left: -9999px">Actions</span></th></tr></thead>
+              <tbody>
+                <sc-for list="{{rows}}" as="c" hint-placeholder-count="5">
+                  <tr>
+                    <td><div style="font-weight: 600">{{c.title}}</div><div style="font-size: 12px; color: #64748b">{{c.period}}</div></td>
+                    <td>{{c.level}}</td>
+                    <td><span class="tag {{c.cls}}">{{c.status}}</span><div style="font-size: 12px; color: #64748b; margin-top: 4px">Étape {{c.step}} / 7</div></td>
+                    <td style="color: #475569; white-space: nowrap">{{c.sub}}</td>
+                    <td>{{c.topics}}</td>
+                    <td>{{c.tutors}}</td>
+                    <td style="min-width: 140px"><div style="display: flex; align-items: center; gap: 8px"><div style="flex: 1; height: 6px; border-radius: 3px; background: #e2e8f0; overflow: hidden"><div style="height: 6px; width: {{c.pct}}; background: {{accent}}"></div></div><span style="font-size: 13px; color: #334155">{{c.pct}}</span></div></td>
+                    <td><a href="CampagneDetail.dc.html" class="btn" style="height: 32px; padding: 0 12px">Ouvrir</a></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+      <aside aria-label="Nouvelle campagne" style="flex: 1 1 340px; max-width: 420px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px">
+        <h2 style="margin: 0; font-size: 18px; font-weight: 700">Nouvelle campagne</h2>
+        <label style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Titre *</span><input class="inp" placeholder="Stage PFE 2027/2028 - MIAGE M2"></label>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+          <label style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Formation *</span><select class="inp"><option>MIAGE</option></select></label>
+          <label style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Niveau *</span><select class="inp"><option>MIAGE M2</option><option>MIAGE M1</option></select></label>
+        </div>
+        <label style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Période académique *</span><select class="inp"><option>PFE 2027/2028</option></select></label>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+          <label style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Début *</span><input class="inp" type="date"></label>
+          <label style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Fin</span><input class="inp" type="date"></label>
+        </div>
+        <div style="font-size: 13px; font-weight: 600; color: #334155; padding-top: 4px">Phase de soumission des sujets</div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+          <label style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Ouverture *</span><input class="inp" type="date"></label>
+          <label style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Clôture *</span><input class="inp" type="date"></label>
+        </div>
+        <div style="font-size: 13px; font-weight: 600; color: #334155; padding-top: 4px">Phase de validation des tuteurs</div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+          <label style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Ouverture</span><input class="inp" type="date"></label>
+          <label style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Clôture</span><input class="inp" type="date"></label>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 8px; border-top: 1px solid #e2e8f0">
+          <button class="btn" type="button">Annuler</button>
+          <button class="btn" type="button" style="background: {{accent}}; border-color: {{accent}}; color: #ffffff">Créer la campagne</button>
+        </div>
+      </aside>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#4f46e5","options":["#4f46e5","#0f766e","#1d4ed8","#b45309"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const rows = [
+      {title:'Stage PFE 2026/2027 - MIAGE M2',period:'PFE 2026/2027',level:'MIAGE M2',status:'Validation des tuteurs ouverte',cls:'t-info',step:5,sub:'01/10 → 31/10/2026',topics:42,tutors:14,pct:'100%'},
+      {title:'Stage S2 2027 - MIAGE M1',period:'S2 2027',level:'MIAGE M1',status:'Soumission ouverte',cls:'t-warn',step:2,sub:'02/11 → 15/12/2026',topics:18,tutors:11,pct:'0%'},
+      {title:'Alternance 2026/2027 - MIAGE M1',period:'2026/2027',level:'MIAGE M1',status:'Affectation lancée',cls:'t-pri',step:4,sub:'01/09 → 30/09/2026',topics:25,tutors:9,pct:'92%'},
+      {title:'Stage PFE 2025/2026 - MIAGE M2',period:'PFE 2025/2026',level:'MIAGE M2',status:'Validation finale',cls:'t-ok',step:7,sub:'01/10 → 31/10/2025',topics:39,tutors:13,pct:'100%'},
+      {title:'Stage S2 2028 - MIAGE M1',period:'S2 2028',level:'MIAGE M1',status:'Initialisation',cls:'t-sec',step:1,sub:'À planifier',topics:0,tutors:0,pct:'0%'}
+    ];
+    return { accent: this.props.accent ?? '#4f46e5', rows };
+  }
+}
+</script>
+</body>
+</html>
