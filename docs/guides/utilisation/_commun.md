@@ -28,9 +28,9 @@ Sur **ordinateur**, le menu est à gauche ; il est organisé en **espaces**, un 
 
 Le numéro de version de l'application est affiché en bas du menu.
 
-Sur **téléphone**, le menu latéral est remplacé par un **accueil en tuiles** (un bloc par espace, une pastille indique les actions en attente) et une **barre en bas de l'écran** : Accueil, Notifications, Mon compte. Les listes s'affichent en cartes ; la sélection d'une ligne ouvre son détail **en plein écran**, fermé par le bouton de retour.
+**Option mobile** : la plate-forme est aussi utilisable sur téléphone et tablette, avec les mêmes écrans adaptés (accueil en tuiles, barre Accueil / Notifications / Mon compte en bas de l'écran, détail d'une ligne en plein écran). Ce guide présente les écrans sur ordinateur.
 
-![Accueil et menu sur téléphone](images/menu_mobile.jpg)
+![Option mobile : accueil en tuiles](images/menu_mobile.jpg)
 
 ### Notifications
 
@@ -41,8 +41,8 @@ Chaque événement qui vous concerne (changement de phase d'une campagne, décis
 
 **Notifications push** (sur l'appareil, même application fermée) : dans **Mon compte**, carte « Notifications sur cet appareil », cliquez sur **« Activer les notifications »** et acceptez la demande du navigateur. **« Envoyer un test »** vérifie la réception. Les cases à cocher permettent de choisir les catégories reçues : étapes des campagnes, sujets, demandes, rappels, délégations. Les notifications restent toujours visibles dans l'application, même pour les catégories décochées.
 
-![Paramétrage des notifications push](images/push_preferences.jpg)
-
 ### Mon compte
 
-L'écran **Mon compte** regroupe : votre profil (nom, prénom, téléphone, département, bureau), vos rôles, le changement de mot de passe (**« Changer mon mot de passe »**), les notifications sur cet appareil, le thème **clair / sombre** et **« Se déconnecter »**.
+L'écran **Mon compte** regroupe : votre profil (nom, prénom, téléphone, département, bureau ; **« Enregistrer »**), vos rôles, le changement de mot de passe (nouveau mot de passe, confirmation, **« Changer mon mot de passe »**), les notifications sur cet appareil, le thème **clair / sombre** et **« Se déconnecter »**.
+
+![Mon compte et notifications sur cet appareil](images/mon_compte_pc.jpg)

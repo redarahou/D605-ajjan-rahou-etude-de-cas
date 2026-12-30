@@ -39,7 +39,7 @@ Chaque changement d'étape fait l'objet d'une notification, et des rappels sont 
 
 ## Se positionner sur une campagne
 
-L'écran **Mes campagnes et préférences** liste à gauche les campagnes ouvertes avec l'état de votre positionnement : *non positionné*, *brouillon*, *validé*, *figé*. Le formulaire de la campagne sélectionnée s'affiche à droite (en plein écran sur téléphone).
+L'écran **Mes campagnes et préférences** liste à gauche les campagnes ouvertes avec l'état de votre positionnement : *non positionné*, *brouillon*, *validé*, *figé*. Le formulaire de la campagne sélectionnée s'affiche à droite.
 
 ![Positionnement d'un tuteur](images/positionnement.jpg)
 
@@ -127,7 +127,7 @@ Le référent est nommé par l'administrateur pour une formation et une période
 | Lien d'inscription | lien à communiquer aux étudiants |
 | Historique des décisions | demandes déjà traitées |
 
-Sur téléphone, une pastille sur la tuile indique le nombre de demandes à traiter, et chaque nouvelle demande déclenche une notification.
+Chaque nouvelle demande déclenche une notification.
 
 ## Lien d'inscription
 
@@ -149,7 +149,7 @@ Pour un changement de niveau, le **niveau actuel** (en bleu) et le **niveau dema
 
 ![Demandes de changement de niveau](images/demandes_niveau.jpg)
 
-1. Sélectionnez une demande : la fiche affiche l'identité, l'e-mail, le numéro étudiant et le niveau demandé (sur téléphone, en plein écran).
+1. Sélectionnez une demande : la fiche affiche l'identité, l'e-mail, le numéro étudiant et le niveau demandé.
 2. **« Accepter »** :
    - inscription : le compte est créé avec la formation et le niveau demandés, et l'étudiant reçoit l'e-mail pour définir son mot de passe ;
    - changement de niveau : la formation et le niveau de l'étudiant sont mis à jour.

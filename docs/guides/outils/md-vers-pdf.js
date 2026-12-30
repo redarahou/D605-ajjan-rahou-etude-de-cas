@@ -9,7 +9,7 @@ const plain=h=>h.replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&#39;/g,"
 let md=fs.readFileSync(src,'utf8');const dir=path.dirname(path.resolve(src));
 md=md.replace('{{COMMUN}}',()=>fs.existsSync(dir+'/_commun.md')?fs.readFileSync(dir+'/_commun.md','utf8'):'');
 let body=marked.parse(md);
-body=body.replace(/<img[^>]*src="([^"]+\.(?:jpg|png))"[^>]*alt="([^"]*)"[^>]*>|<img[^>]*alt="([^"]*)"[^>]*src="([^"]+\.(?:jpg|png))"[^>]*>/g,(m,s1,a1,a2,s2)=>{const f=path.resolve(dir,s1||s2),alt=a1||a2;const d=fs.readFileSync(f).toString('base64');const typ=f.endsWith('.png')?'png':'jpeg';const cls=/menu_(admin|rs|tuteur|etudiant|visiteur)\./.test(f)?'fig etroit':'fig';return `<figure class="${cls}"><img src="data:image/${typ};base64,${d}"><figcaption>${alt}</figcaption></figure>`;});
+body=body.replace(/<img[^>]*src="([^"]+\.(?:jpg|png))"[^>]*alt="([^"]*)"[^>]*>|<img[^>]*alt="([^"]*)"[^>]*src="([^"]+\.(?:jpg|png))"[^>]*>/g,(m,s1,a1,a2,s2)=>{const f=path.resolve(dir,s1||s2),alt=a1||a2;const d=fs.readFileSync(f).toString('base64');const typ=f.endsWith('.png')?'png':'jpeg';const cls=/menu_(admin|rs|tuteur|etudiant|visiteur)\./.test(f)?'fig etroit':(/menu_mobile/.test(f)?'fig mobile':'fig');return `<figure class="${cls}"><img src="data:image/${typ};base64,${d}"><figcaption>${alt}</figcaption></figure>`;});
 body=body.replace(/<img[^>]*src="[^"]*?([\w-]+)\.svg"[^>]*>/g,(m,n)=>'<div class="schema">'+fs.readFileSync(SCH+n+'.svg','utf8')+'</div>');
 const heads=[];let k=0;
 body=body.replace(/<h([123])>([\s\S]*?)<\/h\1>/g,(m,l,t)=>{const id='s'+(++k);heads.push({l:+l,t:plain(t),id});return `<h${l} id="${id}"${l==1?' class="partie"':''}>${t}</h${l}>`;});
@@ -22,7 +22,7 @@ tr:nth-child(even) td{background:#f1f5f9}
 code{font-family:"DejaVu Sans Mono",monospace;font-size:8.8pt;background:#eef2ff;padding:1px 3px;border-radius:3px}
 pre{background:#0f172a;color:#e2e8f0;padding:8px 10px;border-radius:5px;white-space:pre-wrap;word-break:break-all}
 pre code{background:none;color:inherit;padding:0}
-figure.fig{break-inside:avoid;margin:10px 0 14px;text-align:center}figure.fig img{max-width:100%;max-height:150mm;border:1px solid #cbd5e1;border-radius:4px}figure.etroit img{max-width:45%}figcaption{font-size:8.8pt;color:#475569;font-style:italic;margin-top:4px}
+figure.fig{break-inside:avoid;margin:10px 0 14px;text-align:center}figure.fig img{max-width:100%;max-height:150mm;border:1px solid #cbd5e1;border-radius:4px}figure.etroit img{max-width:45%}figure.mobile img{max-width:55%}figcaption{font-size:8.8pt;color:#475569;font-style:italic;margin-top:4px}
 h1.partie{break-before:page;color:#fff;background:#1e3a8a;padding:10px 14px;border-radius:6px;font-size:18pt}
 .toc .e1{font-weight:bold;margin-top:12px;color:#1e3a8a;text-transform:uppercase;font-size:10pt}
 div.schema{break-inside:avoid;margin:10px 0}div.schema svg{width:100%;height:auto}
