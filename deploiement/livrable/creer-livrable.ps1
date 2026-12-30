@@ -57,6 +57,9 @@ Construit avec: Node.js $(node -v) (exécution : Node.js 22 LTS)
 Contenu
   guides\Guide-deploiement-manuel.pdf      installation pas à pas, sans script
   guides\Guide-installation-scripts.pdf    installation avec les scripts PowerShell fournis
+  guides\Guide-administration.pdf         utilisation : administrateur
+  guides\Guide-responsable-stage.pdf      utilisation : responsable de stage
+  guides\Guide-enseignant.pdf             utilisation : enseignant tuteur et référent
   sources\sources.zip                      code source complet (frontend Angular, backend Node.js, SQL, scripts)
   binaires\sql\                            schéma (24 migrations) et données de référence
   binaires\backend\                        API compilée (dist\src\index.js) + configuration + scripts de service

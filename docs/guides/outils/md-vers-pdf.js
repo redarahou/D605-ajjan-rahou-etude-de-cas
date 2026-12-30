@@ -6,10 +6,13 @@ const [src,out,metaF]=process.argv.slice(2);const meta=JSON.parse(fs.readFileSyn
 const SCH='/home/claude/d605-ajjan-rahou-etude-de-cas/docs/guides/schemas/';
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const plain=h=>h.replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
-let body=marked.parse(fs.readFileSync(src,'utf8'));
+let md=fs.readFileSync(src,'utf8');const dir=path.dirname(path.resolve(src));
+md=md.replace('{{COMMUN}}',()=>fs.existsSync(dir+'/_commun.md')?fs.readFileSync(dir+'/_commun.md','utf8'):'');
+let body=marked.parse(md);
+body=body.replace(/<img[^>]*src="([^"]+\.(?:jpg|png))"[^>]*alt="([^"]*)"[^>]*>|<img[^>]*alt="([^"]*)"[^>]*src="([^"]+\.(?:jpg|png))"[^>]*>/g,(m,s1,a1,a2,s2)=>{const f=path.resolve(dir,s1||s2),alt=a1||a2;const d=fs.readFileSync(f).toString('base64');const typ=f.endsWith('.png')?'png':'jpeg';const cls=/menu_(admin|rs|tuteur|etudiant|visiteur)\./.test(f)?'fig etroit':'fig';return `<figure class="${cls}"><img src="data:image/${typ};base64,${d}"><figcaption>${alt}</figcaption></figure>`;});
 body=body.replace(/<img[^>]*src="[^"]*?([\w-]+)\.svg"[^>]*>/g,(m,n)=>'<div class="schema">'+fs.readFileSync(SCH+n+'.svg','utf8')+'</div>');
 const heads=[];let k=0;
-body=body.replace(/<h([23])>([\s\S]*?)<\/h\1>/g,(m,l,t)=>{const id='s'+(++k);heads.push({l:+l,t:plain(t),id});return `<h${l} id="${id}">${t}</h${l}>`;});
+body=body.replace(/<h([123])>([\s\S]*?)<\/h\1>/g,(m,l,t)=>{const id='s'+(++k);heads.push({l:+l,t:plain(t),id});return `<h${l} id="${id}"${l==1?' class="partie"':''}>${t}</h${l}>`;});
 const css=`body{font-family:"DejaVu Sans",Arial,sans-serif;font-size:10.5pt;line-height:1.45;color:#1f2937}
 h2{color:#1e3a8a;font-size:15pt;border-bottom:1px solid #cbd5e1;padding-bottom:3px;margin-top:22px;break-after:avoid}
 h3{color:#1d4ed8;font-size:12pt;break-after:avoid}
@@ -19,6 +22,9 @@ tr:nth-child(even) td{background:#f1f5f9}
 code{font-family:"DejaVu Sans Mono",monospace;font-size:8.8pt;background:#eef2ff;padding:1px 3px;border-radius:3px}
 pre{background:#0f172a;color:#e2e8f0;padding:8px 10px;border-radius:5px;white-space:pre-wrap;word-break:break-all}
 pre code{background:none;color:inherit;padding:0}
+figure.fig{break-inside:avoid;margin:10px 0 14px;text-align:center}figure.fig img{max-width:100%;max-height:150mm;border:1px solid #cbd5e1;border-radius:4px}figure.etroit img{max-width:45%}figcaption{font-size:8.8pt;color:#475569;font-style:italic;margin-top:4px}
+h1.partie{break-before:page;color:#fff;background:#1e3a8a;padding:10px 14px;border-radius:6px;font-size:18pt}
+.toc .e1{font-weight:bold;margin-top:12px;color:#1e3a8a;text-transform:uppercase;font-size:10pt}
 div.schema{break-inside:avoid;margin:10px 0}div.schema svg{width:100%;height:auto}
 blockquote{border-left:4px solid #f59e0b;background:#fffbeb;margin:8px 0;padding:6px 10px}
 .toc h1{color:#1e3a8a;font-size:20pt;border-bottom:3px solid #2563eb;padding-bottom:6px;margin-top:0}
@@ -50,7 +56,7 @@ table{border-collapse:collapse;font-size:11.5pt;width:100%}td{padding:7px 0;bord
 <tr><td class="l">Application</td><td>version ${esc(meta.appli)}</td></tr>
 <tr><td class="l">Guide associé</td><td>${esc(meta.associe)}</td></tr>
 </table></div>
-<div class="pied">Document destiné à l'installation de la plate-forme sur un serveur Windows (Apache Tomcat, service Windows, base Supabase).</div></div></body></html>`;
+<div class="pied">${esc(meta.pied||"Document destiné à l'installation de la plate-forme sur un serveur Windows (Apache Tomcat, service Windows, base Supabase).")}</div></div></body></html>`;
 (async()=>{const b=await chromium.launch();const p=await b.newPage();
 const opts={format:'A4',printBackground:true,margin:{top:'18mm',bottom:'18mm',left:'16mm',right:'16mm'},displayHeaderFooter:true,headerTemplate:'<div></div>',footerTemplate:footer};
 const tmp='/tmp/_contenu.pdf';
