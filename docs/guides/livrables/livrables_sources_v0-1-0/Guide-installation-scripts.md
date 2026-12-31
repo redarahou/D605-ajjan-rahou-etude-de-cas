@@ -2,7 +2,7 @@
 
 | Livrable | Version | Commit | Date |
 |---|---|---|---|
-| `livrables_sources_v0-1-0` | 0.1.0 | `(voir VERSION.txt)` | 29/12/2026 |
+| `livrables_sources_v0-1-0` | 0.1.0 | `(voir VERSION.txt)` | 31/12/2026 |
 
 Ce guide installe le paquet `livrables_sources_v0-1-0` sur un serveur Windows à l'aide des scripts PowerShell fournis. Pour une installation entièrement manuelle, voir `guides/Guide-deploiement-manuel.pdf`.
 
@@ -280,6 +280,27 @@ Le script arrête le service, sauvegarde l'installation (`C:\tuteurs\api.avant-<
 | Erreur CORS dans le navigateur | `FRONTEND_URL` ne contient pas l'adresse exacte du front (schéma, nom, port) |
 
 ---
+
+### 2.9 Port de l'API
+
+L'API est une **application Node.js autonome** : son serveur HTTP (Express) est intégré, comme un microservice ou une application Spring Boot avec serveur embarqué. Elle ne se déploie pas dans Tomcat ; le service Windows lance simplement `node dist\src\index.js`, qui écoute sur son propre port.
+
+- **Port par défaut : 3000**, utilisé si la variable `PORT` n'est pas définie.
+- **Le port est configurable** par la variable `PORT` de `C:\tuteurs\conf\api.env`.
+
+Pour changer de port (exemple : 8081) :
+
+1. modifier `PORT=8081` dans `api.env` ;
+2. `Restart-Service TuteursAPI`, puis vérifier `http://localhost:8081/api/sante`.
+
+Une variable `PORT` définie dans l'environnement du système l'emporte sur le fichier.
+
+À adapter en même temps :
+
+- **front** : `apiUrl` de `webapps\ROOT\config.json` s'il contient le port (ex. `http://mon-serveur:8081/api`) ; avec un serveur frontal (`apiUrl` = `/api`), modifier sa règle de transmission vers `http://localhost:8081` ;
+- **pare-feu** : `.\installer-service.ps1 -Config C:\tuteurs\conf\api.env -Port 8081` recrée la règle sur le nouveau port, ou modifier la règle « Tuteurs API » à la main ;
+- **tâches planifiées** : `.\installer-taches.ps1 -Api http://localhost:8081/api` (ajouter `-Secret` si `CRON_SECRET` est défini) ;
+- **recette** : utiliser le nouveau port dans les contrôles (§ recette).
 
 ## 3. Frontend dans Apache Tomcat
 

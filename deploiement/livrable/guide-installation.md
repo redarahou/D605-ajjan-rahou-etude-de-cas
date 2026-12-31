@@ -281,6 +281,27 @@ Le script arrête le service, sauvegarde l'installation (`C:\tuteurs\api.avant-<
 
 ---
 
+### 2.9 Port de l'API
+
+L'API est une **application Node.js autonome** : son serveur HTTP (Express) est intégré, comme un microservice ou une application Spring Boot avec serveur embarqué. Elle ne se déploie pas dans Tomcat ; le service Windows lance simplement `node dist\src\index.js`, qui écoute sur son propre port.
+
+- **Port par défaut : 3000**, utilisé si la variable `PORT` n'est pas définie.
+- **Le port est configurable** par la variable `PORT` de `C:\tuteurs\conf\api.env`.
+
+Pour changer de port (exemple : 8081) :
+
+1. modifier `PORT=8081` dans `api.env` ;
+2. `Restart-Service TuteursAPI`, puis vérifier `http://localhost:8081/api/sante`.
+
+Une variable `PORT` définie dans l'environnement du système l'emporte sur le fichier.
+
+À adapter en même temps :
+
+- **front** : `apiUrl` de `webapps\ROOT\config.json` s'il contient le port (ex. `http://mon-serveur:8081/api`) ; avec un serveur frontal (`apiUrl` = `/api`), modifier sa règle de transmission vers `http://localhost:8081` ;
+- **pare-feu** : `.\installer-service.ps1 -Config C:\tuteurs\conf\api.env -Port 8081` recrée la règle sur le nouveau port, ou modifier la règle « Tuteurs API » à la main ;
+- **tâches planifiées** : `.\installer-taches.ps1 -Api http://localhost:8081/api` (ajouter `-Secret` si `CRON_SECRET` est défini) ;
+- **recette** : utiliser le nouveau port dans les contrôles (§ recette).
+
 ## 3. Frontend dans Apache Tomcat
 
 ### 3.1 Installer Java et Tomcat
