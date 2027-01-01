@@ -1,0 +1,10 @@
+{
+ "titre": "Guide d'administration",
+ "soustitre": "Comptes et rôles, import des enseignants, formations et référents, journal d'audit, paramètres d'envoi des e-mails",
+ "version": "1.0",
+ "date": "30 décembre 2026",
+ "livrable": "livrables_sources_v0-1-0",
+ "appli": "0.1.0",
+ "associe": "Guide du responsable de stage · Guide de l'enseignant tuteur et référent",
+ "pied": "Guide d'utilisation de la plate-forme d'attribution des tuteurs de stage. Les écrans présentés sont issus du prototype ; les noms, entreprises et chiffres sont des données d'exemple."
+}
