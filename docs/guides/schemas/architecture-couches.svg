@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" font-family="Calibri, DejaVu Sans, Arial" font-size="15">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F3A5F"/></marker></defs>
+<rect width="1000" height="560" fill="#fff"/>
+<text x="500" y="28" text-anchor="middle" font-size="20" font-weight="bold" fill="#1F3A5F">Architecture applicative en couches (version réalisée)</text>
+<rect x="30" y="50" width="940" height="120" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+<text x="50" y="76" font-weight="bold" font-size="17" fill="#5b21b6">Présentation — Angular 19 (composants autonomes, signals) + PrimeNG 19</text>
+<g font-size="14"><rect x="50" y="90" width="210" height="62" rx="6" fill="#fff" stroke="#a78bfa"/><text x="62" y="114">Espaces par rôle</text><text x="62" y="134" fill="#475569">étudiant, tuteur, référent,</text><text x="62" y="150" fill="#475569" font-size="13">pilotage, administration</text>
+<rect x="275" y="90" width="210" height="62" rx="6" fill="#fff" stroke="#a78bfa"/><text x="287" y="114">PWA installable</text><text x="287" y="134" fill="#475569">service worker, Web Push,</text><text x="287" y="150" fill="#475569" font-size="13">affichage mobile</text>
+<rect x="500" y="90" width="210" height="62" rx="6" fill="#fff" stroke="#a78bfa"/><text x="512" y="114">supabase-js</text><text x="512" y="134" fill="#475569">connexion, jetons JWT,</text><text x="512" y="150" fill="#475569" font-size="13">temps réel</text>
+<rect x="725" y="90" width="225" height="62" rx="6" fill="#fff" stroke="#a78bfa"/><text x="737" y="114">config.json externe</text><text x="737" y="134" fill="#475569">apiUrl, URL Supabase,</text><text x="737" y="150" fill="#475569" font-size="13">clé publique</text></g>
+<line x1="500" y1="170" x2="500" y2="205" stroke="#1F3A5F" stroke-width="2.5" marker-end="url(#a)"/><text x="512" y="193" font-size="13" fill="#1F3A5F">HTTPS JSON /api + Authorization: Bearer</text>
+<rect x="30" y="208" width="940" height="150" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+<text x="50" y="234" font-weight="bold" font-size="17" fill="#166534">Application — Node.js 22 + Express 4 (TypeScript)</text>
+<g font-size="14"><rect x="50" y="248" width="280" height="92" rx="6" fill="#fff" stroke="#4ade80"/><text x="62" y="271">Routes par espace</text><text x="62" y="291" fill="#475569">me, étudiant, tuteur, référent,</text><text x="62" y="309" fill="#475569">pilotage, admin, public, cron</text><text x="62" y="327" fill="#475569" font-size="13">validation des entrées (zod)</text>
+<rect x="345" y="248" width="280" height="92" rx="6" fill="#fff" stroke="#4ade80"/><text x="357" y="271">Sécurité</text><text x="357" y="291" fill="#475569">vérification du jeton (Supabase),</text><text x="357" y="309" fill="#475569">contrôle des rôles, délégations,</text><text x="357" y="327" fill="#475569" font-size="13">helmet, CORS</text>
+<rect x="640" y="248" width="310" height="92" rx="6" fill="#fff" stroke="#4ade80"/><text x="652" y="271">Services métier</text><text x="652" y="291" fill="#475569">affectation (flot à coût minimal),</text><text x="652" y="309" fill="#475569">calendrier, rappels, notifications,</text><text x="652" y="327" fill="#475569" font-size="13">e-mails (Nodemailer), push (web-push)</text></g>
+<line x1="500" y1="358" x2="500" y2="393" stroke="#1F3A5F" stroke-width="2.5" marker-end="url(#a)"/><text x="512" y="381" font-size="13" fill="#1F3A5F">Prisma 6 (requêtes typées, transactions)</text>
+<rect x="30" y="396" width="940" height="128" rx="10" fill="#ecfeff" stroke="#0891b2" stroke-width="2"/>
+<text x="50" y="422" font-weight="bold" font-size="17" fill="#155e75">Données — Supabase (PostgreSQL managé + Auth)</text>
+<g font-size="14"><rect x="50" y="436" width="430" height="72" rx="6" fill="#fff" stroke="#22d3ee"/><text x="62" y="459">PostgreSQL : 24 migrations SQL</text><text x="62" y="479" fill="#475569">contraintes, RLS, déclencheurs (notifications, journal),</text><text x="62" y="497" fill="#475569" font-size="13">journal d’audit, publication temps réel</text>
+<rect x="500" y="436" width="450" height="72" rx="6" fill="#fff" stroke="#22d3ee"/><text x="512" y="459">Supabase Auth</text><text x="512" y="479" fill="#475569">comptes, mots de passe, invitations, jetons JWT</text><text x="512" y="497" fill="#475569" font-size="13">(aucun mot de passe géré par l'application)</text></g>
+<text x="500" y="548" text-anchor="middle" font-size="13" fill="#475569">Hébergement : Vercel (front statique + API en fonction serverless + crons) ou serveur de l'établissement (Tomcat 10.1 + service Windows)</text>
+</svg>
